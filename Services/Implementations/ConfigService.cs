@@ -89,7 +89,7 @@ namespace TrustNTE.Services.Implementations
             {
                 config.Fishing, config.Music, config.Paw, config.Apartment,
                 config.Fountain, config.Market, config.Gift, config.VolleyballHeart,
-                config.Hunt, config.Pilgrimage, config.Combat,config.Dps
+                config.Hunt, config.Pilgrimage, config.Combat, config.Dps, config.Dungeon
             };
             foreach (var n in nested)
                 if (n is INotifyPropertyChanged inpc)

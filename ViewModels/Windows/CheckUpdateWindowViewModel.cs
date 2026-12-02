@@ -4,9 +4,11 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
+using TrustNTE.Helpers;
 using TrustNTE.Models.Update;
 using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
+using TrustNTE.Views.Windows;
 
 namespace TrustNTE.ViewModels
 {
@@ -15,7 +17,6 @@ namespace TrustNTE.ViewModels
         private readonly UpdateService _updateService;
         private readonly IConfigService _configService;
         private readonly IDialogService _dialogService;
-
         private readonly string _remoteVersion;
         private readonly string? _downloadUrl;
         private readonly string? _sha256;
@@ -45,49 +46,106 @@ namespace TrustNTE.ViewModels
             _dialogService = dialogService;
 
             WindowTitle = $"TrustNTE ! 发现新版本 {result.RemoteVersion}";
-
             string finalReleaseNote = result.ReleaseNote;
             string localTxtPath = Path.Combine(AppContext.BaseDirectory, "Assets", "TrustNTE.update.txt");
-
             if (File.Exists(localTxtPath))
             {
-                try
-                {
-                    finalReleaseNote = File.ReadAllText(localTxtPath);
-                }
-                catch { }
+                try { finalReleaseNote = File.ReadAllText(localTxtPath); } catch { }
             }
-
             ReleaseNote = string.IsNullOrWhiteSpace(finalReleaseNote)
                 ? "更新内容：\n暂无详细说明。"
                 : $"更新内容：\n{finalReleaseNote}";
         }
 
+        // ===== GitHub 更新 =====
         [RelayCommand]
         private async Task UpdateFromGithubAsync()
         {
             bool confirmed = await _dialogService.ShowConfirmAsync("警告", "国外服务器下载可能较慢，确定继续吗？");
             if (!confirmed) return;
-
             if (string.IsNullOrWhiteSpace(_downloadUrl))
             {
                 await _dialogService.ShowInfoAsync("提示", "未从服务器获取到下载地址，请稍后重试。");
                 return;
             }
-
             string args = BuildUpdaterArgs("github");
             if (_updateService.TryLaunchUpdater(args, out string? error))
-            {
                 CloseApplicationRequested?.Invoke(this, EventArgs.Empty);
-            }
             else
-            {
                 await _dialogService.ShowInfoAsync("错误", error ?? "启动更新程序失败！");
-            }
         }
 
+        // ===== Mirror酱 更新：声明 → CDK 输入 → 校验 → 启动更新器 =====
         [RelayCommand]
-        private void OpenLanZou() => Process.Start(new ProcessStartInfo("https://www.ilanzou.com/s/VtD6Tsip") { UseShellExecute = true });
+        private async Task UpdateFromMirrorAsync()
+        {
+            // 1. 声明弹窗
+            var disclaimer = new MirrorDisclaimerWindow();
+            if (disclaimer.ShowDialog() != true) return;
+
+            // 2. CDK 输入弹窗
+            var input = new MirrorCdkInputDialog();
+            if (input.ShowDialog() != true) return;
+            string cdk = input.Cdk ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(cdk)) return;
+
+            // 3. 调 Mirror酱 接口
+            MirrorChyanResponse resp;
+            try { resp = await _updateService.CheckMirrorAsync(cdk); }
+            catch (TimeoutException tex) { await _dialogService.ShowInfoAsync("错误", tex.Message); return; }
+            catch (Exception ex) { await _dialogService.ShowInfoAsync("错误", $"查询 Mirror酱 失败：{ex.Message}"); return; }
+
+            if (resp.Code != 0)
+            {
+                await _dialogService.ShowInfoAsync("提示", $"Mirror酱：{resp.Msg}（code={resp.Code}）");
+                return;
+            }
+
+            var data = resp.Data;
+            if (data == null || string.IsNullOrWhiteSpace(data.VersionName))
+            {
+                await _dialogService.ShowInfoAsync("提示", "Mirror酱 未返回版本号，请稍后重试。");
+                return;
+            }
+
+            // 去掉 v 前缀后比较，Mirror酱 版本不得低于弹窗目标版本
+            string mirrorVer = data.VersionName.TrimStart('v', 'V');
+            string remoteVer = _remoteVersion.TrimStart('v', 'V');
+            if (Global.IsNewVersion(remoteVer, mirrorVer))
+            {
+                await _dialogService.ShowInfoAsync("提示", $"Mirror酱尚未同步到 {remoteVer}，当前镜像版本：{mirrorVer}。");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(data.Url))
+            {
+                await _dialogService.ShowInfoAsync("提示", "CDK 无效、已过期或次数用尽，未获取到下载地址。");
+                return;
+            }
+            if (string.IsNullOrWhiteSpace(data.Sha256))
+            {
+                await _dialogService.ShowInfoAsync("提示", "下载地址或校验值缺失，已取消更新。");
+                return;
+            }
+            if (!string.Equals(data.UpdateType, "full", StringComparison.OrdinalIgnoreCase))
+            {
+                await _dialogService.ShowInfoAsync("提示", "Mirror酱 当前提供的是增量包，本版本暂不支持，请使用 GitHub 更新。");
+                return;
+            }
+
+            // 4. 复用现有更新器：CDK 不传给更新器，只把临时 URL + SHA256 交给它
+            string args = $"-I --source mirror --version {mirrorVer}";
+            args += $" --url=\"{data.Url}\"";
+            args += $" --sha256=\"{data.Sha256}\"";
+
+            if (_updateService.TryLaunchUpdater(args, out string? error))
+                CloseApplicationRequested?.Invoke(this, EventArgs.Empty);
+            else
+                await _dialogService.ShowInfoAsync("错误", error ?? "启动更新程序失败！");
+        }
+
+        // ===== 网盘 / QQ 群 / 跳过 / 忽略 / 取消 =====
+        [RelayCommand]
+        private void OpenLanZou() => Process.Start(new ProcessStartInfo("https://www.ilanzou.com/s/xXvytm9Fz") { UseShellExecute = true });
 
         [RelayCommand]
         private void OpenQuark() => Process.Start(new ProcessStartInfo("https://pan.quark.cn/s/efefad6d7475") { UseShellExecute = true });
@@ -101,15 +159,10 @@ namespace TrustNTE.ViewModels
             try
             {
                 string htmlPath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Docs", "Web", "Nte_QQGroup.html");
-
                 if (System.IO.File.Exists(htmlPath))
-                {
                     Process.Start(new ProcessStartInfo(htmlPath) { UseShellExecute = true });
-                }
                 else
-                {
                     Process.Start(new ProcessStartInfo("https://qm.qq.com/q/ZiqhFvJio2") { UseShellExecute = true });
-                }
             }
             catch (Exception ex)
             {
@@ -142,10 +195,10 @@ namespace TrustNTE.ViewModels
         private string BuildUpdaterArgs(string source)
         {
             string args = $"-I --source {source} --version {_remoteVersion}";
-
-            if (!string.IsNullOrWhiteSpace(_downloadUrl)) args += $" --url=\"{_downloadUrl}\"";
-            if (!string.IsNullOrWhiteSpace(_sha256)) args += $" --sha256=\"{_sha256}\"";
-
+            if (!string.IsNullOrWhiteSpace(_downloadUrl))
+                args += $" --url=\"{_downloadUrl}\"";
+            if (!string.IsNullOrWhiteSpace(_sha256))
+                args += $" --sha256=\"{_sha256}\"";
             return args;
         }
     }

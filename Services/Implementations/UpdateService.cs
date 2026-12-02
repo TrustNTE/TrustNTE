@@ -19,6 +19,10 @@ namespace TrustNTE.Services
         private readonly IConfigService _configService;
         private const string NoticeUrl = "https://raw.githubusercontent.com/TrustNTE/TrustNTE/main/notice.json";
 
+        // Mirror酱：一期只支持全量 ZIP（os=win / arch 留空 / channel=stable）
+        private const string MirrorApiUrl =
+            "https://mirrorchyan.com/api/resources/TrustNTE/latest?current_version=&os=win&arch=&channel=stable&user_agent=TrustNTE&cdk={0}";
+
         public UpdateService(IConfigService configService)
         {
             _configService = configService;
@@ -70,8 +74,8 @@ namespace TrustNTE.Services
                 if (option.Trigger == UpdateTrigger.Auto)
                 {
                     var config = _configService.Load();
-                    if (!string.IsNullOrEmpty(config.NotShowNewVersionNoticeEndVersion) &&
-                        !Global.IsNewVersion(remoteVersion, config.NotShowNewVersionNoticeEndVersion))
+                    if (!string.IsNullOrEmpty(config.NotShowNewVersionNoticeEndVersion)
+                        && !Global.IsNewVersion(remoteVersion, config.NotShowNewVersionNoticeEndVersion))
                     {
                         needPrompt = false;
                     }
@@ -91,7 +95,6 @@ namespace TrustNTE.Services
             }
             catch (TaskCanceledException)
             {
-                // 捕获超时
                 throw new TimeoutException("连接更新服务器超时，请检查网络连接。");
             }
         }
@@ -103,11 +106,10 @@ namespace TrustNTE.Services
                 var response = await _httpClient.GetStringAsync(NoticeUrl);
                 using var doc = JsonDocument.Parse(response);
                 var root = doc.RootElement;
-                // 全员可见
+
                 int gray = root.TryGetProperty("gray", out var grayProp) && grayProp.ValueKind == JsonValueKind.Number
                     ? grayProp.GetInt32()
                     : 100;
-
                 if (gray < 100)
                 {
                     string deviceId = DeviceIdHelper.GetDeviceId();
@@ -116,9 +118,7 @@ namespace TrustNTE.Services
                     if (bucket >= gray) return (null, null, null, null);
                 }
 
-
                 string version = root.GetProperty("version").GetString() ?? "";
-
                 string releaseNote = "";
                 if (root.TryGetProperty("release_note", out var noteProp))
                 {
@@ -132,9 +132,9 @@ namespace TrustNTE.Services
                 }
 
                 string? sha256 = null;
-                if (root.TryGetProperty("sha256", out var shaProp) &&
-                    shaProp.ValueKind == JsonValueKind.Object &&
-                    shaProp.TryGetProperty(version, out var versionSha))
+                if (root.TryGetProperty("sha256", out var shaProp)
+                    && shaProp.ValueKind == JsonValueKind.Object
+                    && shaProp.TryGetProperty(version, out var versionSha))
                 {
                     sha256 = versionSha.GetString();
                 }
@@ -143,8 +143,38 @@ namespace TrustNTE.Services
             }
             catch (TaskCanceledException)
             {
-                // HttpClient 超时引发的 TaskCanceledException
                 throw new TimeoutException("连接更新服务器超时，请检查网络连接。");
+            }
+        }
+
+        // ===== Mirror酱 =====
+        // 注意：Mirror酱 在 HTTP 403 / 404 等状态下也会返回 JSON 错误体（code=7001~7005 等），
+        // 不能用 GetStringAsync（HTTP 非 2xx 直接抛 HttpRequestException，读不到 body），
+        // 必须先 GetAsync 再 ReadAsStringAsync，统一交给 ViewModel 按 code/msg 提示。
+        public async Task<MirrorChyanResponse> CheckMirrorAsync(string cdk)
+        {
+            string url = string.Format(MirrorApiUrl, Uri.EscapeDataString(cdk));
+            try
+            {
+                using var resp = await _httpClient.GetAsync(url);
+                string body = await resp.Content.ReadAsStringAsync();
+
+                MirrorChyanResponse? parsed;
+                try
+                {
+                    parsed = JsonSerializer.Deserialize<MirrorChyanResponse>(body,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+                }
+                catch (JsonException)
+                {
+                    throw new Exception($"Mirror酱 返回数据无法解析 (HTTP {(int)resp.StatusCode})。");
+                }
+
+                return parsed ?? throw new Exception("Mirror酱 返回空数据。");
+            }
+            catch (TaskCanceledException)
+            {
+                throw new TimeoutException("连接 Mirror酱 服务器超时，请检查网络连接。");
             }
         }
 
@@ -168,7 +198,6 @@ namespace TrustNTE.Services
                     WorkingDirectory = AppContext.BaseDirectory
                 };
                 using var proc = Process.Start(psi);
-
                 if (proc == null || proc.HasExited)
                 {
                     error = "更新程序启动失败！";

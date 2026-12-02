@@ -7,8 +7,11 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Text.Json.Serialization;
 using TrustNTE.Models;
+using TrustNTE.Models.Macro;
 using TrustNTE.Services.Interfaces;
+using TrustNTE.Services.Macro;
 using TrustNTE.Services.Scripting;
 
 namespace TrustNTE.Services
@@ -29,6 +32,9 @@ namespace TrustNTE.Services
 
         /// <summary>   脚本目录（UserData\Scripts）。</summary>
         public static string ScriptsDir => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "UserData", "Scripts");
+
+        /// <summary>键鼠宏目录（Data\Macros），与录制页共用。</summary>
+        public static string MacrosDir => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "Macros");
 
         public static IReadOnlyList<SchedulerGroupDoc> List() =>
             Directory.Exists(Dir)
@@ -82,8 +88,15 @@ namespace TrustNTE.Services
     /// </summary>
     public sealed class SchedulerService
     {
+        private static readonly JsonSerializerOptions MacroJsonOpts = new()
+        {
+            Converters = { new JsonStringEnumConverter() }
+        };
+
         private readonly ScriptEngineService _jsEngine;
         private readonly ILogService _log;
+        private readonly AutomationService _automation;
+        private readonly MacroPlayer _macroPlayer;
         private readonly SemaphoreSlim _runnerLock = new(1, 1);
         private readonly object _sync = new();
         private CancellationTokenSource? _groupCts;
@@ -98,8 +111,14 @@ namespace TrustNTE.Services
         /// <summary>执行状态变化（true 开始 / false 结束）。</summary>
         public event Action<bool>? OnRunningChanged;
 
-        public SchedulerService(ScriptEngineService jsEngine, ILogService log)
-        { _jsEngine = jsEngine; _log = log; }
+        public SchedulerService(ScriptEngineService jsEngine, ILogService log,
+            AutomationService automation, MacroPlayer macroPlayer)
+        {
+            _jsEngine = jsEngine;
+            _log = log;
+            _automation = automation;
+            _macroPlayer = macroPlayer;
+        }
 
         /// <summary>执行单个配置组（组内按顺序、按 RunNum 循环）。</summary>
         public async Task RunGroupAsync(string groupName, CancellationToken external)
@@ -145,11 +164,16 @@ namespace TrustNTE.Services
             foreach (var t in group.Tasks.ToList())
             {
                 if (groupToken.IsCancellationRequested) break;
-                if (!t.Enabled) { _log.LogInfo($"[{group.Name}] {t.Name} 已禁用，跳过"); continue; }
+                if (!t.Enabled)
+                {
+                    _log.LogInfo($"[{group.Name}] {t.Name} 已禁用，跳过");
+                    continue;
+                }
 
                 for (int i = 0; i < Math.Max(1, t.RunNum); i++)
                 {
                     if (groupToken.IsCancellationRequested) break;
+
                     using var taskCts = CancellationTokenSource.CreateLinkedTokenSource(groupToken);
                     lock (_sync) _currentTaskCts = taskCts;
                     var sw = Stopwatch.StartNew();
@@ -157,7 +181,31 @@ namespace TrustNTE.Services
                     {
                         Notify(group.Name, t.Name, $"执行中 {i + 1}/{Math.Max(1, t.RunNum)}");
                         _log.LogInfo($"[{group.Name}] ▶ {t.Name}（第{i + 1}/{Math.Max(1, t.RunNum)}次）");
-                        await RunTaskAsync(t, taskCts.Token);
+
+                        // 失败重试：RetryCount = 失败后的额外尝试次数（0 = 不重试）。
+                        // 停止/跳过（OperationCanceledException）不重试，直接交给外层；
+                        // 超时与普通异常在未耗尽重试次数时重试，最后一次失败抛给外层走原语义。
+                        var maxAttempt = Math.Max(0, t.RetryCount);
+                        for (int attempt = 0; ; attempt++)
+                        {
+                            try
+                            {
+                                if (attempt > 0)
+                                {
+                                    Notify(group.Name, t.Name, $"失败重试 {attempt}/{maxAttempt}");
+                                    _log.LogWarning($"[{group.Name}] {t.Name} 第{i + 1}次执行失败，{t.RetryDelayMs}ms 后重试（{attempt}/{maxAttempt}）");
+                                    await Task.Delay(Math.Max(0, t.RetryDelayMs), taskCts.Token);
+                                }
+                                await RunTaskAsync(t, i + 1, group.Name, taskCts.Token);
+                                break; // 本轮成功，退出重试循环
+                            }
+                            catch (OperationCanceledException) { throw; }
+                            catch (Exception ex) when (attempt < maxAttempt)
+                            {
+                                _log.LogDebug($"[{group.Name}] {t.Name} 第 {attempt + 1} 次尝试失败（将重试）: {ex.Message}");
+                            }
+                        }
+
                         Notify(group.Name, t.Name, $"完成 {sw.Elapsed.TotalSeconds:F0}s");
                         _log.LogInfo($"[{group.Name}] ✔ {t.Name} 完成，耗时 {sw.Elapsed.TotalSeconds:F1}s");
                     }
@@ -183,12 +231,15 @@ namespace TrustNTE.Services
                         _log.LogError($"[{group.Name}] ✘ {t.Name} 异常: {ex.Message}");
                         break;
                     }
-                    finally { lock (_sync) _currentTaskCts = null; }
+                    finally
+                    {
+                        lock (_sync) _currentTaskCts = null;
+                    }
                 }
             }
         }
 
-        private async Task RunTaskAsync(SchedulerTaskItem t, CancellationToken ct)
+        private async Task RunTaskAsync(SchedulerTaskItem t, int iteration, string groupName, CancellationToken ct)
         {
             switch (t.Type)
             {
@@ -197,7 +248,8 @@ namespace TrustNTE.Services
                     if (!File.Exists(path)) throw new FileNotFoundException($"脚本不存在: {t.Target}");
                     var code = await File.ReadAllTextAsync(path, ct);
                     var timeoutMs = t.TimeoutSeconds > 0 ? t.TimeoutSeconds * 1000 : 0;
-                    await _jsEngine.ExecuteScriptAsync(code, timeoutMs, ct);
+                    _log.LogDebug($"[{groupName}] {t.Name} 执行脚本 | iteration={iteration} | 超时={timeoutMs}ms");
+                    await _jsEngine.ExecuteScriptAsync(code, timeoutMs, ct, iteration, groupName);
                     break;
 
                 case "Shell":
@@ -205,13 +257,51 @@ namespace TrustNTE.Services
                     break;
 
                 case "KeyMouse":
-                    _log.LogWarning($"[{t.Name}] KeyMouse 宏回放尚未接线，跳过");
+                    await ExecuteMacroAsync(t, ct);
                     break;
 
                 default:
                     _log.LogWarning($"未知任务类型 {t.Type}，跳过");
                     break;
             }
+        }
+
+        /// <summary>回放 Data\Macros 下的键鼠宏；Target 只接受文件名，防止路径穿越。</summary>
+        private async Task ExecuteMacroAsync(SchedulerTaskItem t, CancellationToken ct)
+        {
+            if (string.IsNullOrWhiteSpace(t.Target))
+                throw new InvalidOperationException("键鼠宏任务未指定宏文件");
+            var fileName = Path.GetFileName(t.Target);
+            if (!string.Equals(fileName, t.Target, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"宏路径只允许文件名，不接受目录: {t.Target}");
+
+            var path = Path.Combine(SchedulerGroupService.MacrosDir, fileName);
+            if (!File.Exists(path)) throw new FileNotFoundException($"宏文件不存在: {t.Target}");
+
+            var macro = JsonSerializer.Deserialize<MacroFile>(await File.ReadAllTextAsync(path, ct), MacroJsonOpts)
+                ?? throw new InvalidOperationException($"宏文件解析失败: {t.Target}");
+            if (macro.MacroEvents == null || macro.MacroEvents.Count == 0)
+                throw new InvalidOperationException($"宏文件没有事件: {t.Target}");
+
+            var hwnd = _automation.CurrentHwnd;
+            if (hwnd == IntPtr.Zero || !_automation.TryGetClientRegion(out _, out _, out var w, out var h, out _))
+                throw new InvalidOperationException("未绑定游戏窗口或截图引擎未就绪，无法回放键鼠宏");
+
+            CancellationTokenSource? timeoutCts = null;
+            try
+            {
+                if (t.TimeoutSeconds > 0)
+                {
+                    timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    timeoutCts.CancelAfter(TimeSpan.FromSeconds(t.TimeoutSeconds));
+                }
+                await _macroPlayer.PlayAsync(macro, hwnd, w, h, timeoutCts?.Token ?? ct);
+            }
+            catch (OperationCanceledException) when (timeoutCts?.IsCancellationRequested == true && !ct.IsCancellationRequested)
+            {
+                throw new TimeoutException($"键鼠宏回放超过 {t.TimeoutSeconds} 秒");
+            }
+            finally { timeoutCts?.Dispose(); }
         }
 
         private async Task ExecuteShellAsync(SchedulerTaskItem t, CancellationToken ct)
@@ -248,6 +338,7 @@ namespace TrustNTE.Services
             CancellationTokenSource? cts; lock (_sync) cts = _groupCts;
             try { cts?.Cancel(); } catch { }
             try { _jsEngine.StopScript(); } catch { }
+            try { _macroPlayer.Stop(); } catch { }
             KillCurrentProcess();
         }
 
@@ -257,6 +348,7 @@ namespace TrustNTE.Services
             CancellationTokenSource? cts; lock (_sync) cts = _currentTaskCts;
             try { cts?.Cancel(); } catch { }
             try { _jsEngine.StopScript(); } catch { }
+            try { _macroPlayer.Stop(); } catch { }
             KillCurrentProcess();
         }
 

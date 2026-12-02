@@ -1,15 +1,22 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
+using System.Windows;
 using TrustNTE.Helpers;
 using TrustNTE.Models;
+using TrustNTE.Models.Fonts;
 using TrustNTE.Models.Update;
 using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
+using TrustNTE.ViewModels.Windows;
+using TrustNTE.Views.Windows;
 using Wpf.Ui.Appearance;
-using CommunityToolkit.Mvvm.Messaging;
 
 namespace TrustNTE.ViewModels.Pages
 {
@@ -24,41 +31,32 @@ namespace TrustNTE.ViewModels.Pages
         private readonly IStartupService _startupService;
         private readonly IDialogService _dialogService;
         private readonly IWindowService _windowService;
+        private readonly IFontService _fontService;
+        private readonly IFontDownloadService _fontDownloadService;
 
-        /// <summary>
-        /// 当前配置实例。
-        /// </summary>
+        /// <summary>当前配置实例。</summary>
         public AppConfig Config { get; set; }
 
-        /// <summary>
-        /// 界面语言选项。
-        /// </summary>
         public string[] Languages { get; } = { "简体中文", "繁體中文", "English", "日本語", "한국어" };
-
-        /// <summary>
-        /// 主题选项。
-        /// </summary>
         public string[] Themes { get; } = { "浅色", "深色", "跟随系统" };
 
-        /// <summary>
-        /// 开机自启是否已启用。
-        /// </summary>
-        [ObservableProperty]
-        private bool _isAutoStartEnabled;
+        /// <summary>开机自启是否已启用。</summary>
+        [ObservableProperty] private bool _isAutoStartEnabled;
+
+        [ObservableProperty] private IReadOnlyList<UiFontInfo> _uiFonts = Array.Empty<UiFontInfo>();
+        [ObservableProperty] private UiFontInfo? _selectedUiFont;
 
         private bool _isInitializing;
-        private bool _isUpdatingToggle;
 
-        /// <summary>
-        /// 初始化 <see cref="SettingsPageViewModel"/> 实例。
-        /// </summary>
         public SettingsPageViewModel(
             IConfigService configService,
             ILogService logService,
             UpdateService updateService,
             IStartupService startupService,
             IDialogService dialogService,
-            IWindowService windowService)
+            IWindowService windowService,
+            IFontService fontService,
+            IFontDownloadService fontDownloadService)
         {
             _configService = configService;
             _logService = logService;
@@ -66,12 +64,19 @@ namespace TrustNTE.ViewModels.Pages
             _startupService = startupService;
             _dialogService = dialogService;
             _windowService = windowService;
+            _fontService = fontService;
+            _fontDownloadService = fontDownloadService;
 
             Config = _configService.Load();
             Config.PropertyChanged += Config_PropertyChanged;
 
             _isInitializing = true;
             IsAutoStartEnabled = _startupService.IsEnabled();
+
+            UiFonts = _fontService.GetFonts();
+            SelectedUiFont = UiFonts.FirstOrDefault(f => f.Id == Config.UiFontId)
+                             ?? UiFonts.FirstOrDefault(f => f.Id == "system");
+
             _isInitializing = false;
         }
 
@@ -83,13 +88,10 @@ namespace TrustNTE.ViewModels.Pages
             {
                 WeakReferenceMessenger.Default.Send(new LanguageChangedMessage { NewLanguage = Config.UiLanguage });
             }
-            // [模块F]    改原因：将原 SettingsPage.xaml.cs 中的主题应用逻辑迁入 ViewModel，
-            // 由配置属性变化驱动，消除 View 直接订阅 Model 的违规
             else if (e.PropertyName == nameof(AppConfig.AppTheme))
             {
                 ApplyTheme(Config.AppTheme);
             }
-            //     当“自启后自动挂机”开关改变时，如果自启任务已经创建，则重写一遍让参数生效
             else if (e.PropertyName == nameof(AppConfig.AutoStartEngineOnLogin))
             {
                 if (_startupService.IsEnabled())
@@ -105,53 +107,79 @@ namespace TrustNTE.ViewModels.Pages
         {
             try
             {
-                if (themeName == "浅色")
-                {
-                    ApplicationThemeManager.Apply(ApplicationTheme.Light);
-                }
-                else if (themeName == "深色")
-                {
-                    ApplicationThemeManager.Apply(ApplicationTheme.Dark);
-                }
-                else
-                {
-                    ApplicationThemeManager.Apply(ApplicationTheme.Unknown);
-                }
+                if (themeName == "浅色") { ApplicationThemeManager.Apply(ApplicationTheme.Light); }
+                else if (themeName == "深色") { ApplicationThemeManager.Apply(ApplicationTheme.Dark); }
+                else { ApplicationThemeManager.Apply(ApplicationTheme.Unknown); }
             }
             catch { }
         }
 
-        partial void OnIsAutoStartEnabledChanged(bool value)
+        partial void OnSelectedUiFontChanged(UiFontInfo? value)
         {
-            if (_isInitializing || _isUpdatingToggle) return;
+            if (_isInitializing || value is null) return;
 
-            _isUpdatingToggle = true;
+            string actual = _fontService.ApplyFont(value.Id);
+            Config.UiFontId = actual;
+
+            if (actual != value.Id)
+            {
+                _ = _dialogService.ShowInfoAsync("字体不可用", "所选字体文件缺失或无法读取，已自动回退。");
+                SelectedUiFont = UiFonts.FirstOrDefault(f => f.Id == actual);
+            }
+        }
+
+        [RelayCommand]
+        private void OpenFontFolder()
+        {
             try
             {
-                if (value)
+                Process.Start(new ProcessStartInfo
                 {
-                    if (!_startupService.Enable())
-                    {
-                        IsAutoStartEnabled = false;
-                        _ = _dialogService.ShowInfoAsync("开启失败", "开启自启失败，可能被安全软件拦截或权限不足。");
-                    }
-                }
-                else
-                {
-                    if (!_startupService.Disable())
-                    {
-                        IsAutoStartEnabled = true;
-                        _ = _dialogService.ShowInfoAsync("关闭失败", "关闭自启失败，可能被安全软件拦截。");
-                    }
-                }
-
-                Config.IsAutoStartEnabled = IsAutoStartEnabled;
-                _configService.Save(Config);
+                    FileName = _fontService.FontsDirectory,
+                    UseShellExecute = true,
+                });
             }
-            finally
+            catch (Exception ex)
             {
-                _isUpdatingToggle = false;
+                _logService.LogError($"[字体] 打开字体目录失败: {ex.Message}");
             }
+        }
+
+        // 从 GitHub 下载字体包 → 自动解压 → 关窗后刷新列表
+        [RelayCommand]
+        private void DownloadFont()
+        {
+            var vm = new FontDownloadWindowViewModel(_fontDownloadService);
+            var win = new FontDownloadWindow(vm, _logService);
+            win.ShowDialog();
+            RefreshFonts();
+        }
+
+        [RelayCommand]
+        private async Task DeleteFontAsync()
+        {
+            var font = SelectedUiFont;
+            if (font?.CanDelete != true) return;
+
+            if (!await _dialogService.ShowConfirmAsync(
+                    "删除字体", $"确定删除「{font.DisplayName}」吗？该操作不可恢复。"))
+                return;
+
+            _fontService.DeleteFont(font.Id);
+            RefreshFonts();
+            SelectedUiFont = UiFonts.FirstOrDefault(f => f.Id == "system");
+        }
+
+        [RelayCommand]
+        private void ResetFont()
+        {
+            SelectedUiFont = UiFonts.FirstOrDefault(f => f.Id == "system");
+        }
+
+        private void RefreshFonts()
+        {
+            UiFonts = _fontService.GetFonts();
+            OnPropertyChanged(nameof(UiFonts));
         }
 
         [RelayCommand]
@@ -173,8 +201,7 @@ namespace TrustNTE.ViewModels.Pages
         private async Task CheckBetaUpdateAsync()
         {
             bool confirmed = await _dialogService.ShowConfirmAsync(
-                "警告",
-                "测试版非常不稳定，请谨慎选择更新！\n\n是否继续检查测试版？");
+                "警告", "测试版非常不稳定，请谨慎选择更新！\n\n是否继续检查测试版？");
             if (!confirmed) return;
 
             try

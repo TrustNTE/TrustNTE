@@ -1,11 +1,10 @@
-using CommunityToolkit.Mvvm.ComponentModel;
-using System;
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using TrustNTE.ViewModels.Pages.TaskModules;
 
 namespace TrustNTE.ViewModels.Pages
 {
-    public partial class TaskSettingsPageViewModel : ObservableObject, IDisposable
+    public partial class TaskSettingsPageViewModel : ObservableObject
     {
         public ObservableCollection<object> Modules { get; } = new();
 
@@ -18,9 +17,7 @@ namespace TrustNTE.ViewModels.Pages
             AutoMarketViewModel marketVM,
             AutoGiftViewModel giftVM,
             AutoVolleyballHeartViewModel volleyballHeartVM,
-            AutoRedeemViewModel redeemVM,
-            AutoHuntViewModel huntVM,
-            AutoPilgrimageViewModel pilgrimageVM)
+            AutoRedeemViewModel redeemVM)
         {
             Modules.Add(fishingVM);
             Modules.Add(musicVM);
@@ -31,12 +28,6 @@ namespace TrustNTE.ViewModels.Pages
             Modules.Add(giftVM);
             Modules.Add(volleyballHeartVM);
             Modules.Add(redeemVM);
-            Modules.Add(huntVM);
-            Modules.Add(pilgrimageVM);
-        }
-
-        public void Dispose()
-        {
         }
     }
 }

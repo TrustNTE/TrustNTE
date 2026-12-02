@@ -1,0 +1,68 @@
+{
+    "Nte_Fishing": {
+        "x": 0,
+        "y": 161,
+        "w": 54,
+        "h": 19,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Torpedo": {
+        "x": 82,
+        "y": 0,
+        "w": 52,
+        "h": 55,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_ClickBlank": {
+        "x": 82,
+        "y": 65,
+        "w": 106,
+        "h": 25,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_FishingNet": {
+        "x": 0,
+        "y": 0,
+        "w": 72,
+        "h": 75,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Harpoon": {
+        "x": 0,
+        "y": 85,
+        "w": 65,
+        "h": 66,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_StartFishing": {
+        "x": 82,
+        "y": 100,
+        "w": 105,
+        "h": 23,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    }
+}

@@ -36,12 +36,6 @@
         <DataTemplate DataType="{x:Type vmModules:AutoRedeemViewModel}">
             <modules:AutoRedeemView />
         </DataTemplate>
-        <DataTemplate DataType="{x:Type vmModules:AutoHuntViewModel}">
-            <modules:AutoHuntView />
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type vmModules:AutoPilgrimageViewModel}">
-            <modules:AutoPilgrimageView />
-        </DataTemplate>
     </UserControl.Resources>
 
     <Grid Margin="42,16,0,12">
@@ -50,9 +44,8 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <ui:TextBlock Grid.Row="0" FontTypography="Subtitle" Text="{helpers:Trans '独立任务大模块设置'}" Margin="0,0,0,12"/>
+        <ui:TextBlock Grid.Row="0" FontTypography="Subtitle" Text="{helpers:Trans '常驻任务活动列表'}" Margin="0,0,0,12"/>
 
-        <!-- 使用 ListBox 开启 VirtualizingStackPanel 虚拟化，彻底解决首屏卡顿 -->
         <ListBox Grid.Row="1" 
                  ItemsSource="{Binding Modules}" 
                  Background="Transparent" 

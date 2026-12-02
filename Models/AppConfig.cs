@@ -9,7 +9,7 @@ namespace TrustNTE.Models
     public partial class AppConfig : ObservableObject
     {
         // ==========================================
-        // 独立任务模块配置
+        // 常驻活动模块配置
         // 这里的配置项会在玩家点击对应的任务卡片时生效
         // ==========================================
         public AutoFishingConfig Fishing { get; set; } = new();           // 自动钓鱼配置（包含键位、卖鱼买饵等）
@@ -24,6 +24,7 @@ namespace TrustNTE.Models
         public AutoPilgrimageConfig Pilgrimage { get; set; } = new();     // 异象巡礼配置
         public AutoCombatConfig Combat { get; set; } = new();             // 自动战斗配置（YOLO置信度、是否放大招）
         public AutoRedeemConfig AutoRedeem { get; set; } = new();         // 自动兑换码配置（兑换码列表、坐标等）
+        public AutoDungeonConfig Dungeon { get; set; } = new();           // 自动副本配置
 
         // ==========================================
         // 启动页配置
@@ -67,6 +68,7 @@ namespace TrustNTE.Models
         [ObservableProperty] private bool _autoStartEngineOnLogin = false;    // 自启后，是否直接自动开始挂机
         [ObservableProperty] private string _appTheme = "深色";               // 软件主题：深色 / 浅色 / 跟随系统
         [ObservableProperty] private string _uiLanguage = "简体中文";         // 软件UI语言
+        [ObservableProperty] private string _uiFontId = "system"; // 界面字体ID：system / builtin.misans / builtin.source-han-serif-sc / custom.*
         [ObservableProperty] private string _gameLanguage = "简体中文";       // 游戏内文本语言（用于OCR识别）
 
         // ==========================================

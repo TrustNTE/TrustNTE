@@ -12,7 +12,7 @@
 
 		<!-- 🚨 核心   ：强制作为控制台程序运行，并指定入口点 -->
 		<OutputType>Exe</OutputType>
-		<StartupObject>TrustNTE.Tests.Program</StartupObject>
+		<StartupObject>TrustNTE.Tests.ProgramTest</StartupObject>
 	</PropertyGroup>
 
 	<ItemGroup>
@@ -29,7 +29,13 @@
 		<ProjectReference Include="..\TrustNTE.csproj" />
 	</ItemGroup>
 
+	<!-- 主项目 Assets 全量同步到测试输出：以后新增文件夹不用再加规则 -->
 	<ItemGroup>
+		<None Include="..\Assets\**\*" Link="Assets\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Folder Include="Services\Templates\" />
 		<Folder Include="UnitTests\" />
 	</ItemGroup>
 

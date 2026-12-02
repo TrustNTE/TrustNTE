@@ -1,7 +1,9 @@
 ﻿using System;
 using System.ComponentModel;
 using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
 using TrustNTE.ViewModels;
+using TrustNTE.ViewModels.Pages;
 using TrustNTE.Views.Pages;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
@@ -59,9 +61,13 @@ namespace TrustNTE.Views
         {
             if (!_isExitRequested)
             {
-                e.Cancel = true;
-                this.Hide();
+                // 首次收到关闭请求（Alt+F4 / 右上角 X / 任务栏关闭）：
+                // 标记为主动退出，并走 Application.Shutdown 的完整清理流程。
+                // 不再 e.Cancel = true，也不再 Hide()。
+                _isExitRequested = true;
+                Application.Current.Shutdown();
             }
+
             base.OnClosing(e);
         }
 
@@ -102,7 +108,12 @@ namespace TrustNTE.Views
 
         private void OnShowWindowClick(object sender, RoutedEventArgs e) => ShowWindow();
 
-
+        private void OnOpenLogClick(object sender, RoutedEventArgs e)
+        {
+            // 复用启动页的单例命令：与主界面「打开日志」按钮共用同一窗口与开关状态，
+            // 避免托盘再开一个独立日志窗口。与热键 OpenLog 走同一入口。
+            App.ServiceProvider?.GetService<StartPageViewModel>()?.OpenLogWindowCommand.Execute(null);
+        }
 
         private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)
         {

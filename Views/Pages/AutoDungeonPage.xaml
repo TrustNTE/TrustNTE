@@ -1,0 +1,33 @@
+<UserControl x:Class="TrustNTE.Views.Pages.AutoDungeonPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:modules="clr-namespace:TrustNTE.Views.Pages.DungeonModules"
+             xmlns:helpers="clr-namespace:TrustNTE.Helpers"
+             Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}">
+    <Grid Margin="42,16,0,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <ui:TextBlock Grid.Row="0"
+                      FontTypography="Subtitle"
+                      Text="{helpers:Trans '自动副本'}"
+                      Margin="0,0,0,12" />
+
+        <ScrollViewer Grid.Row="1"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="0,0,42,0">
+                <modules:DungeonSettingsView DataContext="{Binding Settings}" />
+                <modules:ExperienceDungeonView DataContext="{Binding Experience}" />
+                <modules:AbilityMaterialDungeonView DataContext="{Binding AbilityMaterial}" />
+                <modules:ArcPlateDungeonView DataContext="{Binding ArcPlate}" />
+                <modules:EmptyCurtainDungeonView DataContext="{Binding EmptyCurtain}" />
+                <modules:PilgrimageDungeonView DataContext="{Binding Pilgrimage}" />
+                <modules:HuntDungeonView DataContext="{Binding Hunt}" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

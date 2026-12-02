@@ -48,8 +48,17 @@ namespace TrustNTE.Helpers.Presentation
                 group.MenuItems.Add(child);
             }
 
-            // 顶层最后一项(快捷键)之前 —— 布局依据当前 MainWindow.xaml;若日后调序,改这一行
-            var insertAt = Math.Max(0, nav.MenuItems.Count - 1);
+            // 插到「辅助操控」之前 → 顺序为 自动化 → 工具箱 → 辅助操控 → 快捷键。
+            // 不再用 MenuItems.Count-1 的"倒数第二"假设：导航项若被调序，按 Tag 定位依然正确。
+            const string assistantTag = "AssistantNavItem";
+            var assistantIndex = -1;
+            for (var i = 0; i < nav.MenuItems.Count; i++)
+                if (nav.MenuItems[i] is NavigationViewItem item && Equals(item.Tag, assistantTag))
+                { assistantIndex = i; break; }
+
+            var insertAt = assistantIndex >= 0
+                ? assistantIndex
+                : Math.Max(0, nav.MenuItems.Count - 1); // 找不到锚点时退回末项之前
             nav.MenuItems.Insert(insertAt, group);
         }
 

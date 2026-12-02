@@ -14,11 +14,22 @@ namespace TrustNTE.Services.Macro
 
         public bool IsPlaying { get; private set; }
 
-        public async Task PlayAsync(MacroFile macro, IntPtr targetHwnd, int gameWidth, int gameHeight)
+        /// <summary>
+        /// 回放宏。externalToken 取消时立即停止并释放所有按键；无令牌时只能由 Stop() 停止。
+        /// 已有回放在进行时抛 InvalidOperationException，避免静默跳过导致调用方误判成功。
+        /// </summary>
+        public async Task PlayAsync(MacroFile macro, IntPtr targetHwnd, int gameWidth, int gameHeight,
+            CancellationToken externalToken = default)
         {
-            if (IsPlaying) return;
+            if (IsPlaying) throw new InvalidOperationException("宏正在回放中，请先停止当前回放");
+            if (macro == null) throw new ArgumentNullException(nameof(macro));
+            if (macro.Info == null || macro.Info.Width <= 0 || macro.Info.Height <= 0)
+                throw new InvalidOperationException("宏文件缺少有效的画面尺寸信息，无法按窗口缩放回放");
+            if (gameWidth <= 0 || gameHeight <= 0)
+                throw new InvalidOperationException("当前游戏窗口尺寸无效，无法回放宏");
+
             IsPlaying = true;
-            _cts = new CancellationTokenSource();
+            _cts = CancellationTokenSource.CreateLinkedTokenSource(externalToken);
             var token = _cts.Token;
 
             double scaleX = (double)gameWidth / macro.Info.Width;
@@ -34,24 +45,26 @@ namespace TrustNTE.Services.Macro
                     {
                         if (token.IsCancellationRequested) break;
                         long targetTime = e.Time;
-                        
+
                         while (sw.ElapsedMilliseconds < targetTime)
                         {
                             long remain = targetTime - sw.ElapsedMilliseconds;
                             if (remain > 15) await Task.Delay(1, token);
                             else if (remain > 1) Thread.Sleep(1);
-                            else Thread.SpinWait(50); 
+                            else Thread.SpinWait(50);
                         }
 
                         if (token.IsCancellationRequested) break;
                         ExecuteEvent(e, scaleX, scaleY, targetHwnd);
                     }
+                    token.ThrowIfCancellationRequested();
                 }
-                catch (OperationCanceledException) { }
                 finally
                 {
                     Win32Input.timeEndPeriod(1);
                     IsPlaying = false;
+                    _cts?.Dispose();
+                    _cts = null;
                     ReleaseAllKeys(macro);
                 }
             }, token);
@@ -93,7 +106,11 @@ namespace TrustNTE.Services.Macro
             }
         }
 
-        public void Stop() => _cts?.Cancel();
+        public void Stop()
+        {
+            var cts = _cts;
+            try { cts?.Cancel(); } catch (ObjectDisposedException) { }
+        }
 
         private void ReleaseAllKeys(MacroFile macro)
         {

@@ -27,6 +27,7 @@
             <Style TargetType="{x:Type TextBlock}">
                 <Setter Property="FontFamily" Value="{DynamicResource AppFontRegular}" />
             </Style>
+            <helper:TransConverter x:Key="TransConverter" />
 
             <helper:ButtonAppearanceConverter x:Key="ButtonAppearanceConverter" />
             <helper:ButtonIconConverter x:Key="ButtonIconConverter" />

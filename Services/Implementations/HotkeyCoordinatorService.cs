@@ -5,6 +5,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using TrustNTE.Helpers;                 // 【新增】TranslationService（弹窗文案查翻译表用）
 using TrustNTE.Models;
 using TrustNTE.Services.Interfaces;
 
@@ -20,6 +21,7 @@ namespace TrustNTE.Services.Implementations
         private readonly ILogService _logService;
 
         public AppConfig Config { get; set; }
+
         public ObservableCollection<HotKeySettingModel> HotKeys { get; } = new();
 
         private readonly Dictionary<string, HotKey> _acceptedHotKeys = new();
@@ -28,14 +30,31 @@ namespace TrustNTE.Services.Implementations
 
         private readonly Dictionary<string, string> _nteKeyConflicts = new()
         {
-            { "F1", "异环探索指南" }, { "F2", "异环历练奖赏" }, { "F3", "异环斯卡布罗集市" }, { "F4", "异环活动页面" }, { "F5", "异环都市大亨" },
-            { "F7", "异环隐藏主界面" }, { "F8", "异环抓拍" }, { "F9", "异环拍照" }, { "F11", "异环全屏/窗口切换" },
-            { "D", "异环超强音 D 键音符" }, { "F", "异环超强音 F 键音符" }, { "J", "异环超强音 J 键音符" }, { "K", "异环超强音 K 键音符" }
+            { "F1", "异环探索指南" },
+            { "F2", "异环历练奖赏" },
+            { "F3", "异环斯卡布罗集市" },
+            { "F4", "异环活动页面" },
+            { "F5", "异环都市大亨" },
+            { "F7", "异环隐藏主界面" },
+            { "F8", "异环抓拍" },
+            { "F9", "异环拍照" },
+            // 【新增·待验证】你提到相机拍照可能是 F10（F6/F12 也有可能）。
+            // 进游戏按一下确认；若实际是 F6 或 F12，只改这里的键名即可。
+            { "F10", "异环相机拍照" },
+            { "F11", "异环全屏/窗口切换" },
+            { "D", "异环超强音 D 键音符" },
+            { "F", "异环超强音 F 键音符" },
+            { "J", "异环超强音 J 键音符" },
+            { "K", "异环超强音 K 键音符" }
         };
 
         public HotkeyCoordinatorService(
-            IHotKeyService hotKeyService, IConfigService configService, IDialogService dialogService,
-            IDispatcherService dispatcherService, AutomationService automationService, ILogService logService)
+            IHotKeyService hotKeyService,
+            IConfigService configService,
+            IDialogService dialogService,
+            IDispatcherService dispatcherService,
+            AutomationService automationService,
+            ILogService logService)
         {
             _hotKeyService = hotKeyService;
             _configService = configService;
@@ -47,7 +66,7 @@ namespace TrustNTE.Services.Implementations
             Config = _configService.Load();
             if (Config.HotKeyConfig == null) Config.HotKeyConfig = new HotKeyConfig();
 
-            //    录入闸门：录入框聚焦期间挂起/恢复全局热键注册
+            // 录入闸门：录入框聚焦期间挂起/恢复全局热键注册
             HotKeyCaptureGate.Started += SuspendGlobalForCapture;
             HotKeyCaptureGate.Ended += ResumeGlobalAfterCapture;
 
@@ -64,7 +83,7 @@ namespace TrustNTE.Services.Implementations
             var list = GetAllNonDirectoryHotkey(HotKeys);
             foreach (var model in list)
             {
-                //    老配置残留纠正：长按功能不允许全局热键（历史配置里可能是 GlobalRegister）
+                // 老配置残留纠正：长按功能不允许全局热键（历史配置里可能是 GlobalRegister）
                 if (!model.AllowGlobal && model.HotKeyType == HotKeyTypeEnum.GlobalRegister)
                 {
                     model.HotKeyType = HotKeyTypeEnum.KeyboardMonitor;
@@ -93,7 +112,7 @@ namespace TrustNTE.Services.Implementations
                             UpdateHotKeyConfig(m);
                             _acceptedHotKeys[m.ConfigPropertyName] = newHotKey;
 
-                            //    后绑获胜：无条件立即抢占（不再被弹窗劫持）
+                            // 后绑获胜：无条件立即抢占（不再被弹窗劫持）
                             var victim = RemoveDuplicateHotKey(m);
 
                             // 游戏键提醒：只是提醒，不阻塞绑定
@@ -110,6 +129,7 @@ namespace TrustNTE.Services.Implementations
                     // 注：UpdateHotKeyConfig 内部已 Save，这里不再重复落盘
                 };
             }
+
             _isInitializing = false;
         }
 
@@ -140,7 +160,7 @@ namespace TrustNTE.Services.Implementations
 
             var key = KeyInterop.KeyFromVirtualKey(it.Key);
 
-            //    历史垃圾键（如 Alt 单按录成的 System）不恢复，并从配置中自清理
+            // 历史垃圾键（如 Alt 单按录成的 System）不恢复，并从配置中自清理
             if (key is Key.None or Key.System or Key.Tab or Key.ImeProcessed or Key.DeadCharProcessed)
             {
                 Config.HotKeySettings.Remove(m.ConfigPropertyName);
@@ -155,7 +175,7 @@ namespace TrustNTE.Services.Implementations
 
         private void OnGlobalKeyPressed(HotKey pressedHotKey)
         {
-            if (HotKeyCaptureGate.IsCapturing) return;   //    录入中不触发任何功能
+            if (HotKeyCaptureGate.IsCapturing) return; // 录入中不触发任何功能
 
             var list = GetAllNonDirectoryHotkey(HotKeys);
             foreach (var m in list)
@@ -170,7 +190,7 @@ namespace TrustNTE.Services.Implementations
 
         private void OnGlobalKeyReleased(HotKey releasedHotKey)
         {
-            if (HotKeyCaptureGate.IsCapturing) return;   //    同上
+            if (HotKeyCaptureGate.IsCapturing) return; // 同上
 
             var list = GetAllNonDirectoryHotkey(HotKeys);
             foreach (var m in list)
@@ -212,14 +232,16 @@ namespace TrustNTE.Services.Implementations
 
         private void UpdateHotKeyConfig(HotKeySettingModel m)
         {
-            if (m.HotKey.IsEmpty) Config.HotKeySettings.Remove(m.ConfigPropertyName);
-            else Config.HotKeySettings[m.ConfigPropertyName] = new HotKeyConfigItem
-            {
-                Id = m.ConfigPropertyName,
-                Key = KeyInterop.VirtualKeyFromKey(m.HotKey.Key),
-                Modifiers = (int)m.HotKey.Modifiers,
-                HotKeyType = m.HotKeyType.ToString()
-            };
+            if (m.HotKey.IsEmpty)
+                Config.HotKeySettings.Remove(m.ConfigPropertyName);
+            else
+                Config.HotKeySettings[m.ConfigPropertyName] = new HotKeyConfigItem
+                {
+                    Id = m.ConfigPropertyName,
+                    Key = KeyInterop.VirtualKeyFromKey(m.HotKey.Key),
+                    Modifiers = (int)m.HotKey.Modifiers,
+                    HotKeyType = m.HotKeyType.ToString()
+                };
             _configService.Save(Config);
         }
 
@@ -247,12 +269,13 @@ namespace TrustNTE.Services.Implementations
 
         // ══════════ 游戏键提醒（事后、非阻塞） ══════════
 
-        private void WarnGameKeyConflictIfNeeded(HotKeySettingModel model, HotKey newHotKey,
-            HotKey previousHotKey, HotKeySettingModel? victim)
+        private void WarnGameKeyConflictIfNeeded(HotKeySettingModel model, HotKey newHotKey, HotKey previousHotKey, HotKeySettingModel? victim)
         {
             if (newHotKey.IsEmpty) return;
             if (newHotKey.Modifiers != ModifierKeys.None) return;
             if (!_nteKeyConflicts.TryGetValue(newHotKey.ToString(), out var gameName)) return;
+
+            gameName = Trans(gameName);   // 【改】游戏功能名随界面语言翻译
 
             // 键鼠监听不吞键：日志提醒即可，不打断
             if (model.HotKeyType == HotKeyTypeEnum.KeyboardMonitor)
@@ -265,16 +288,17 @@ namespace TrustNTE.Services.Implementations
             _dispatcherService.BeginInvoke(() => _ = WarnGlobalAsync(model, newHotKey, previousHotKey, victim, gameName));
         }
 
-        private async Task WarnGlobalAsync(HotKeySettingModel model, HotKey newHotKey,
-            HotKey previousHotKey, HotKeySettingModel? victim, string gameName)
+        private async Task WarnGlobalAsync(HotKeySettingModel model, HotKey newHotKey, HotKey previousHotKey, HotKeySettingModel? victim, string gameName)
         {
             try
             {
-                bool confirm = await _dialogService.ShowConfirmAsync("快捷键冲突提醒",
-                    $"全局热键会独占 {newHotKey}，异环的【{gameName}】将无法收到该键。\n\n确定使用吗？");
+                // 标题与正文走翻译表；正文整句做 key，带 {0}={键} {1}={游戏功能} 占位符
+                bool confirm = await _dialogService.ShowConfirmAsync(
+                    Trans("快捷键冲突提醒"),
+                    string.Format(Trans("全局热键会独占 {0}，异环的【{1}】将无法收到该键。\n\n确定使用吗？"), newHotKey, gameName));
 
                 if (confirm) return;
-                if (!SameKey(model.HotKey, newHotKey)) return;   // 弹窗期间用户又改了键，不动
+                if (!SameKey(model.HotKey, newHotKey)) return; // 弹窗期间用户又改了键，不动
 
                 // 还原自己
                 _acceptedHotKeys[model.ConfigPropertyName] = previousHotKey;
@@ -298,6 +322,9 @@ namespace TrustNTE.Services.Implementations
 
         // ══════════ 工具 ══════════
 
+        /// <summary>【新增】查翻译表：简体中文下原样返回 key，缺 key 时优雅降级为中文</summary>
+        private static string Trans(string key) => TranslationService.Instance[key];
+
         private static bool SameKey(HotKey a, HotKey b)
             => !a.IsEmpty && !b.IsEmpty && a.Key == b.Key && a.Modifiers == b.Modifiers;
 
@@ -308,10 +335,10 @@ namespace TrustNTE.Services.Implementations
         {
             HotKeyCaptureGate.Started -= SuspendGlobalForCapture;
             HotKeyCaptureGate.Ended -= ResumeGlobalAfterCapture;
-
             _hotKeyService.OnKeyPressed -= OnGlobalKeyPressed;
             _hotKeyService.OnKeyReleased -= OnGlobalKeyReleased;
-            foreach (var m in GetAllNonDirectoryHotkey(HotKeys)) m.UnRegisterHotKey(_hotKeyService);
+            foreach (var m in GetAllNonDirectoryHotkey(HotKeys))
+                m.UnRegisterHotKey(_hotKeyService);
             _hotKeyService.StopListening();
         }
     }

@@ -13,7 +13,7 @@
 		<PlatformTarget>x64</PlatformTarget>
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
 		<!-- 版本信息 -->
-		<Version>0.0.11</Version>
+		<Version>0.0.12</Version>
 		<NoWarn>$(NoWarn);CA1416;NU1605</NoWarn>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<ApplicationManifest>TrustNTE.manifest</ApplicationManifest>
@@ -37,7 +37,7 @@
 		</None>
 	</ItemGroup>
 
-	<!-- 外部资源拷贝（给 OpenCV 读取用） -->
+	<!-- 外部资源拷贝 -->
 	<ItemGroup>
 		<None Update="Assets\NTE-CombatYOLO\**\*.*">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
@@ -58,7 +58,7 @@
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
 
-		<!--用 None 替代 Content，防止单文件模式找图崩溃。现在虽然没用单文件，但这样写最稳 -->
+		<!--用 None 防止单文件模式找图崩溃。-->
 		<None Include="Views\Pages\TaskModules\Assets\**\*.png">
 			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
 		</None>
@@ -94,7 +94,7 @@
 		<None Remove="Assets\Psd\**\*.*" />
 	</ItemGroup>
 
-	<!-- UI 界面资源嵌入（确保 WPF 界面图标不丢失） -->
+	<!-- UI 界面资源嵌入 -->
 	<ItemGroup>
 		<Resource Include="Assets\*.png" />
 		<Resource Include="Assets\*.jpg" />
@@ -136,6 +136,9 @@
 	<!-- 抓包字典等 JSON 资源 -->
 	<ItemGroup>
 		<None Include="Assets\Maps\**\*.json" CopyToOutputDirectory="PreserveNewest" />
+	</ItemGroup>
+	<ItemGroup>
+	  <Folder Include="Assets\VersionActivities\" />
 	</ItemGroup>
 
 	<PropertyGroup>

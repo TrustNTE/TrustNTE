@@ -16,6 +16,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <ui:Button Content="{Binding LogWindowBtnText}" Command="{Binding OpenLogWindowCommand}" Margin="0,0,10,0" />
+                    <ui:Button Content="{helpers:Trans '打开日志目录'}" Command="{Binding OpenLogDirectoryCommand}" Margin="0,0,10,0" />
                     <ui:Button Content="{Binding MaskBtnText}" Command="{Binding ToggleMaskCommand}" Margin="0,0,24,0" />
                 </StackPanel>
             </Grid>

@@ -32,7 +32,7 @@ TrustNTE 基于 C#、.NET 8、WPF 与 MVVM 架构构建，集游戏自动化、�
 | --- | --- |
 | 启动与截图引擎 | 配置游戏路径、启动游戏、绑定窗口、画面捕获与分辨率归一化 |
 | 实时触发 | 月卡与每日奖励领取、自动剧情、掉落拾取等实时自动化能力 |
-| 独立任务 | 自动战斗、自动钓鱼、自动音游及其他可持续扩展的独立任务模块 |
+| 常驻活动 | 自动战斗、自动钓鱼、自动音游及其他可持续扩展的常驻活动模块 |
 | DPS 统计 | 实时战斗数据、角色与技能伤害、团队 DPS、时间线和轨外之境统计 |
 | 抽卡分析 | 捕获并解析抽卡记录，按卡池统计出货情况，导出 JSON 数据 |
 | 开发者工具 | 抓帧、实时预览、冻结取色、放大镜、框选截图、颜色与坐标分析 |
@@ -50,7 +50,7 @@ TrustNTE 基于 C#、.NET 8、WPF 与 MVVM 架构构建，集游戏自动化、�
 - **统一坐标体系**：将不同尺寸的游戏画面归一化到 1080P 逻辑坐标，视觉识别结果可直接用于点击和输入。
 - **多种输入驱动**：支持物理、后台与 Trick 输入方式，并提供停止、异常和退出时的按键释放保护，降低卡键风险。
 - **自动战斗**：目标识别、锁定目标、普通攻击、蓄力攻击、技能释放、角色切换与 Q 技能状态检测。
-- **自动钓鱼**：钓鱼状态识别与控鱼操作，并围绕独立任务流程提供自动化支持。
+- **自动钓鱼**：钓鱼状态识别与控鱼操作，并围绕常驻活动流程提供自动化支持。
 - **自动剧情**：对话跳过、选项处理和剧情流程中的状态识别。
 - **自动音游**：面向超强音玩法的自动循环与 DFJK 判定支持。
 - **奖励与兑换**：月卡、每日奖励及兑换码相关入口，减少重复领取操作。
@@ -79,7 +79,7 @@ DPS 模块通过独立窗口提供战斗数据分析，由随程序部署的 `Nt
 
 主要功能包括：
 
-- 自动选择可用抓包后端；支持 Npcap，并在可用系统上尝试 Windows `pktmon`。
+- 使用 Npcap 抓包后端（SharpPcap），解析本机游戏流量中的抽卡记录。
 - 支持监听全部网卡或手动指定游戏流量所在网卡。
 - 展示捕获包数、解码包数、记录数和采集时长。
 - 按限定卡池、常驻卡池和弧盘池分类汇总。
@@ -149,7 +149,7 @@ return "执行完成";
 - 提供任务超时、取消和外部进程树清理机制。
 - 与自动化任务车道协作，减少调度任务和其他自动化流程之间的冲突。
 
-当前已验证的主要调度任务为 **JS 脚本**，执行引擎也保留 Shell 任务支持。配置保存在 `UserData/Scheduler`。
+调度器支持 **JS 脚本** 与 **键鼠宏**（`KeyMouse`）任务，执行引擎也保留 Shell 任务支持。配置保存在 `UserData/Scheduler`，宏文件来自 `Data/Macros`（任务 Target 只填写文件名）。
 
 ### 键鼠录制器
 
@@ -160,7 +160,7 @@ return "执行完成";
 - 保存录制时的窗口区域、宽高与 DPI 信息，为后续坐标缩放提供依据。
 - 默认使用 `Data/Macros` 目录，并可直接从页面打开该目录。
 
-**当前进度：**录制与宏文件保存已具备，底层也提供宏回放能力；页面中的完整回放流程以及调度器的 `KeyMouse` 宏任务仍在接入中，暂不应视为已经完整可用。
+录制、保存与回放均已接通：录制页可直接选择宏文件在当前游戏窗口回放，调度器也支持 `KeyMouse` 宏任务。回放会按录制时的窗口尺寸缩放坐标，并在停止、页面关闭或任务取消时释放所有按键，避免卡键。
 
 ### 多语言、外观与系统集成
 
@@ -179,7 +179,7 @@ return "执行完成";
 - Windows 10/11 x64。
 - 发布包未附带运行库时，需要安装 .NET 8 Desktop Runtime。
 - 自动化功能建议以管理员身份运行，以便正确绑定游戏窗口并执行输入。
-- DPS 统计需要 Npcap；抽卡分析可根据系统环境使用 Npcap 或 `pktmon`。
+- DPS 统计与抽卡分析均需要 Npcap。
 
 ### 安装与使用
 
@@ -187,7 +187,7 @@ return "执行完成";
 2. 解压更新包或运行安装包，避免直接在压缩包预览窗口中启动程序。
 3. 以管理员身份运行 TrustNTE。
 4. 在“启动”页配置游戏路径，启动游戏并绑定游戏窗口。
-5. 根据任务需要开启截图引擎，再进入独立任务、JS 脚本、调度器或录制器。
+5. 根据任务需要开启截图引擎，再进入常驻活动、JS 脚本、调度器或录制器。
 6. 使用 DPS 或抽卡分析前，请阅读对应页面的风险告知并选择正确的网卡。
 
 ## 常用数据目录
@@ -209,8 +209,8 @@ return "执行完成";
 ### 开发环境
 
 - Windows 10/11。
-- .NET 8 SDK。
-- 支持 WPF 的 Visual Studio 2022，或兼容的 .NET 开发环境。
+- .NET 10 SDK（仓库 `global.json` 锁定 10.0.402，`rollForward: latestFeature` 允许同主版本内更高的功能带）。项目的目标框架仍是 `net8.0-windows10.0.22621.0`，因此运行发布包只需 .NET 8 Desktop Runtime；但源码构建需要使用 .NET 10 SDK，因为 OpenCvSharp 4.13 的分析器要求 Roslyn 4.14 或更高版本。
+- 支持 WPF 的 Visual Studio 2022（17.10 或更高版本），或兼容的 .NET 开发环境。
 - Windows 10.0.22621 SDK 目标组件。
 
 ```bash
@@ -237,7 +237,7 @@ dotnet publish TrustNTE.csproj -c Release -r win-x64
 | 图像处理 | OpenCvSharp、模板匹配、颜色空间与图像归一化 |
 | OCR 与 AI | ONNX Runtime、OCR 模型、定制 YOLO 目标检测 |
 | JavaScript | Microsoft.ClearScript.V8 |
-| 网络采集 | SharpPcap、Npcap、Windows pktmon |
+| 网络采集 | SharpPcap、Npcap |
 | DPS 核心 | 独立 `Nte-Dps.exe` Sidecar、NDJSON stdio、JSON-RPC 2.0 |
 | 数据格式 | JSON 配置、脚本分组、宏文件与抽卡记录导出 |
 | 系统集成 | Windows 托盘、计划任务、全局快捷键与窗口输入 |
@@ -268,12 +268,12 @@ TrustNTE is an open-source, free and ad-free automation and game-analysis toolki
 - **Developer tools:** single-frame capture, live preview, frozen-frame color picking, magnifier, region screenshots, image editing, RGB/HSV/grayscale inspection and normalized logical coordinates.
 - **JavaScript scripting:** an integrated editor and console powered by ClearScript V8, with automation, vision, logging, sleep and restricted file APIs.
 - **Scheduler:** reusable groups, ordered script execution, repeat counts, run-all workflows, per-task status, stop, skip and timeout handling.
-- **Input recorder:** records keyboard and mouse events with timing, window geometry and DPI metadata, then saves them as JSON macro files.
+- **Input recorder:** records keyboard and mouse events with timing, window geometry and DPI metadata, saves them as JSON macro files, and replays them in the bound game window or through scheduler `KeyMouse` tasks.
 - **Desktop integration:** five UI languages, light/dark/system themes, global hotkeys, silent startup, system-tray operation and manual/automatic update checks.
 
-Npcap is required for DPS capture and may be used by gacha analysis. These features inspect local network traffic; read the in-app risk notice before enabling them.
+Npcap is required for both DPS capture and gacha analysis. These features inspect local network traffic; read the in-app risk notice before enabling them.
 
-The recorder can capture and save macro files. Full UI playback and scheduler integration for `KeyMouse` macro tasks are still being completed.
+The recorder can capture, save and replay macro files. The scheduler's `KeyMouse` tasks play them back in the bound game window, with coordinate scaling and key release on stop or cancellation.
 
 ### Quick Start
 

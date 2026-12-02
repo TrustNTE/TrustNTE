@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:helpers="clr-namespace:TrustNTE.Helpers"
-             FontFamily="Microsoft YaHei UI, Segoe UI"
              Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}">
 
     <Grid Margin="42,16,0,12">
@@ -44,11 +43,51 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                 <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '游戏内语言'}" />
-                                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" Text="{helpers:Trans '用于识别游戏内文字（如剧情、菜单）'}" />
+                                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" Text="{helpers:Trans '目前游戏只支持中文,模版基于中文制作'}" />
                             </StackPanel>
                             <ComboBox Grid.Column="1" Width="150" Margin="0,0,36,0"
                                       ItemsSource="{Binding Languages}"
                                       SelectedItem="{Binding Config.GameLanguage, Mode=TwoWay}" />
+                        </Grid>
+
+                        <!-- ▼ 软件界面字体：选择 ▼ -->
+                        <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
+                        <Grid Margin="16,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '软件界面字体'}" />
+                                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                                              Text="{helpers:Trans '选择界面显示使用的字体，切换立即生效。'}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,36,0" Orientation="Horizontal">
+                                <ComboBox Width="200" ItemsSource="{Binding UiFonts}" DisplayMemberPath="DisplayName"
+                                          SelectedItem="{Binding SelectedUiFont, Mode=TwoWay}" />
+                                <ui:Button Content="{helpers:Trans '恢复默认'}" Appearance="Secondary" Margin="8,0,0,0" Command="{Binding ResetFontCommand}" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- ▼ 字体文件：下载 / 打开目录 / 删除 ▼ -->
+                        <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
+                        <Grid Margin="16,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '字体文件'}" />
+                                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"
+                                              Text="{helpers:Trans '直接读取字体目录（UserData/Fonts）里的字体文件，粘贴后重启程序生效；也可从 GitHub 下载字体包。'}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,36,0" Orientation="Horizontal">
+                                <ui:Button Content="{helpers:Trans '下载字体包'}" Appearance="Primary" Margin="0,0,8,0" Command="{Binding DownloadFontCommand}" />
+                                <ui:Button Content="{helpers:Trans '打开目录'}" Appearance="Secondary" Margin="0,0,8,0" Command="{Binding OpenFontFolderCommand}" />
+                                <ui:Button Content="{helpers:Trans '删除字体'}" Appearance="Danger"
+                                           IsEnabled="{Binding SelectedUiFont.CanDelete, FallbackValue=False}"
+                                           Command="{Binding DeleteFontCommand}" />
+                            </StackPanel>
                         </Grid>
                     </StackPanel>
                 </ui:CardExpander>
@@ -70,7 +109,13 @@
                             </StackPanel>
                             <ComboBox Grid.Column="1" Width="150" Margin="0,0,36,0"
                                       ItemsSource="{Binding Themes}"
-                                      SelectedItem="{Binding Config.AppTheme, Mode=TwoWay}" />
+                                      SelectedItem="{Binding Config.AppTheme, Mode=TwoWay}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Converter={StaticResource TransConverter}}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
                         </Grid>
                     </StackPanel>
                 </ui:CardExpander>

@@ -4,7 +4,7 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using TrustNTE.Services;   
+using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
 
 namespace TrustNTE.Services.Scripting
@@ -41,7 +41,7 @@ namespace TrustNTE.Services.Scripting
             _logService = logService;
             _jsApi = new JsGameApi(router, autoCtx, logService);
             _jsApi.DriveProvider = () => router.CurrentDrive;
-            _vision = new JsVisionApi(game, autoCtx, render, ocr); 
+            _vision = new JsVisionApi(game, autoCtx, render, ocr);
             _scriptDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "UserData", "Scripts");
             Directory.CreateDirectory(_scriptDir);
         }
@@ -90,7 +90,8 @@ namespace TrustNTE.Services.Scripting
             catch (Exception ex) { error = ex.Message; return false; }
         }
 
-        public async Task<string> ExecuteScriptAsync(string scriptContent, int timeoutMs, CancellationToken externalToken = default)
+        public async Task<string> ExecuteScriptAsync(string scriptContent, int timeoutMs, CancellationToken externalToken = default,
+            int iteration = 0, string? groupName = null)
         {
             await _executeLock.WaitAsync(externalToken);
             Task<object?>? executeTask = null;
@@ -106,7 +107,13 @@ namespace TrustNTE.Services.Scripting
 
             try
             {
-                lock (_engineLock) { InitializeEngine(); }
+                lock (_engineLock)
+                {
+                    InitializeEngine();
+                    // env：引擎每次执行都是新建（finally 里 Dispose），按次注入无快照失效问题。
+                    // 脚本内用法：env.iteration（第几次，从 1 起）、env.groupName（配置组名）
+                    _engine?.AddHostObject("env", new { iteration, groupName });
+                }
 
                 var wrapped = Wrap(scriptContent);
                 executeTask = Task.Run(() => (object?)_engine!.Evaluate(wrapped), cts.Token);

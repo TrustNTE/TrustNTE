@@ -14,9 +14,9 @@ namespace TrustNTE.Models
     {
         public string Name { get; set; } = "";
         /// <summary>
-        /// JsScript = Target 为 Data\Scripts 下脚本文件名；
-        /// Shell    = Target 为完整 cmd 命令行；
-        /// KeyMouse = 预留（宏回放，待 MacroPlayer API 接线）。
+        /// JsScript = Target 为 UserData\Scripts 下脚本文件名；
+        /// Shell = Target 为完整 cmd 命令行；
+        /// KeyMouse = Target 为 Data\Macros 下宏文件名（只接受文件名，不接受路径）。
         /// </summary>
         public string Type { get; set; } = "JsScript";
         /// <summary>含义随 Type 变化（见 Type 注释）。</summary>
@@ -25,5 +25,11 @@ namespace TrustNTE.Models
         public bool Enabled { get; set; } = true;
         /// <summary>单次执行超时（秒）。0 = 不限时，靠手动停止。</summary>
         public int TimeoutSeconds { get; set; } = 0;
+
+        /// <summary>失败后的额外重试次数。0 = 不重试。与 RunNum 的“重复执行 N 遍”语义无关。</summary>
+        public int RetryCount { get; set; } = 0;
+
+        /// <summary>失败重试的间隔（毫秒）。</summary>
+        public int RetryDelayMs { get; set; } = 1000;
     }
 }

@@ -18,8 +18,7 @@
                 </VisualBrush>
             </Border.OpacityMask>
 
-            <!-- 【核心   改】改用 Image 控件，并绑定附加属性开启淡入动画 -->
-            <!-- 注意：NotifyOnTargetUpdated="True" 是触发动画的关键 -->
+            <!-- 淡入动画 -->
             <Image Source="{Binding CurrentCarouselImage, NotifyOnTargetUpdated=True}" 
                    RenderOptions.BitmapScalingMode="HighQuality" 
                    Stretch="UniformToFill"
@@ -39,7 +38,7 @@
         <!-- 文字信息 -->
         <StackPanel Margin="52,0,0,26" HorizontalAlignment="Left" VerticalAlignment="Bottom">
             <ui:TextBlock FontTypography="Title" Text="TrustNTE" Foreground="White" />
-            <ui:TextBlock FontTypography="Subtitle" Opacity="0.9" Text="{helpers:Trans 'TrustNTE · 解放双手！开源免费！为爱发电！'}" Foreground="White" />
+            <ui:TextBlock FontTypography="Subtitle" Opacity="0.9" Text="{helpers:Trans 'TrustNTE · 让异环解放双手！开源免费！为爱发电！'}" Foreground="White" />
         </StackPanel>
 
         <!-- 轮播图圆点指示器 -->

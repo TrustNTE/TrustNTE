@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection;
+using OpenCvSharp;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -6,23 +7,28 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using OpenCvSharp;
 using TrustNTE.Helpers;
 using TrustNTE.Services;
+using TrustNTE.Services.Dps; 
+using TrustNTE.Services.Fishing;
 using TrustNTE.Services.Implementations;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.Services.Interfaces.Implementations;
+using TrustNTE.Services.Macro;
+using TrustNTE.Services.Scripting;
+using TrustNTE.Services.SpearFish;
+using TrustNTE.Services.VersionActivity;
 using TrustNTE.ViewModels;
 using TrustNTE.ViewModels.Pages;
+using TrustNTE.ViewModels.Pages.VersionActivity.FishingCatchBattle;
 using TrustNTE.Views;
 using TrustNTE.Views.Pages;
+using TrustNTE.Views.Pages.VersionActivity.FishingCatchBattle;
 using Wpf.Ui;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.DependencyInjection;
-using TrustNTE.Services.Scripting;
-using TrustNTE.Services.Macro;
-using TrustNTE.Services.Fishing;
-using TrustNTE.Services.Dps;         // DpsWindowService
+using TrustNTE.Services.Templates;
+
 
 
 
@@ -124,7 +130,7 @@ namespace TrustNTE
                 services.AddSingleton<ScriptEngineService>();
                 services.AddSingleton<SchedulerService>();    
                 services.AddSingleton<TaskLaneCoordinator>();
-                services.AddSingleton<MacroPlayer>();
+                services.AddTransient<MacroPlayer>();   // 调度器与录制页各持独立实例，避免回放状态互相覆盖
                 services.AddSingleton<IWindowService, WindowService>();
                 services.AddSingleton<IModelDownloadService, ModelDownloadService>();
                 services.AddSingleton<IDialogService, DialogService>();
@@ -135,6 +141,24 @@ namespace TrustNTE
                 services.AddSingleton<IInputRouter, InputRouter>();
                 services.AddSingleton<NteRenderContextManager>();
                 services.AddSingleton<ICoordinateMapper, CoordinateMapper>();
+                services.AddSingleton<TrustNTE.Services.Interfaces.IFontService, TrustNTE.Services.Fonts.FontService>();
+                services.AddSingleton<TrustNTE.Services.Interfaces.IFontDownloadService, TrustNTE.Services.Fonts.FontDownloadService>();
+
+                // 服务区（版本活动）
+                services.AddSingleton<IVersionActivityCatalogService, VersionActivityCatalogService>();
+                services.AddSingleton<IVersionActivityStateService, VersionActivityStateService>();
+                services.AddSingleton<NteFishingCatchBattleTemplateService>();
+                services.AddSingleton<SpearFishRunner>();
+
+
+                // VM 区（Transient —— 页面关闭即释放，Dispose 已解绑事件，无泄漏）
+                services.AddTransient<VersionActivityPageViewModel>();
+                services.AddTransient<FishingCatchBattleViewModel>();
+
+                // UI 视图区（Transient，与 StartPage 惯例一致）
+                services.AddTransient<VersionActivityPage>();
+                services.AddTransient<FishingCatchBattleView>();
+
 
                 //每日活跃度
                 services.AddSingleton<TrustNTE.Services.Triggers.DailyActiveTrigger>();
@@ -186,6 +210,14 @@ namespace TrustNTE
 
 
                 services.AddSingleton<TaskSettingsPageViewModel>();
+                services.AddSingleton<AutoDungeonPageViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.DungeonSettingsViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.ExperienceDungeonViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.AbilityMaterialDungeonViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.ArcPlateDungeonViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.EmptyCurtainDungeonViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.PilgrimageDungeonViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.HuntDungeonViewModel>();
                 services.AddSingleton<HotKeySettingsPageViewModel>();
                 services.AddTransient<AssistantPageViewModel>();
 
@@ -210,6 +242,7 @@ namespace TrustNTE
                 services.AddTransient<SettingsPage>();
                 services.AddTransient<RealTimePage>();
                 services.AddTransient<TaskSettingsPage>();
+                services.AddTransient<AutoDungeonPage>();
                 services.AddTransient<SchedulerPage>();             // 调度器页
                 services.AddTransient<JsScriptPage>();              // JS 脚本页
                 services.AddTransient<RecordPage>();
@@ -249,6 +282,23 @@ namespace TrustNTE
                     var apiService = ServiceProvider.GetRequiredService<LocalApiService>();
                     apiService.Start();
                 }
+
+                // [界面字体] 应用保存的字体（必须在创建主窗口前；全局样式是 DynamicResource，窗口页面自动跟随）
+                try
+                {
+                    var fontService = ServiceProvider.GetRequiredService<TrustNTE.Services.Interfaces.IFontService>();
+                    string actualFontId = fontService.ApplyFont(config.UiFontId);
+                    if (actualFontId != config.UiFontId)
+                    {
+                        config.UiFontId = actualFontId; // 回退时把实际生效的 ID 写回配置
+                        configService.Save(config);
+                    }
+                }
+                catch (Exception fontEx)
+                {
+                    System.Diagnostics.Debug.WriteLine($"[字体] 启动应用字体失败: {fontEx.Message}");
+                }
+
 
                 TranslationService.Instance.LoadLanguage(config.UiLanguage);
 

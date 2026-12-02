@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Forms;
 using TrustNTE.Helpers;
 using TrustNTE.Models;
+using System.IO;
 
 namespace TrustNTE.ViewModels.Pages
 {
@@ -63,6 +64,14 @@ namespace TrustNTE.ViewModels.Pages
         {
             LogPalette.ResetToDefault(_config);
             OnLogColorChanged();
+        }
+
+        [RelayCommand]
+        private void OpenLogDirectory()
+        {
+            var logDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
+            Directory.CreateDirectory(logDir);
+            _shellService.OpenFolder(logDir);
         }
 
         [RelayCommand]

@@ -10,7 +10,7 @@ namespace TrustNTE.Services.Triggers
     /// 月卡/环石自动领取触发器（状态机版，适配 7x24 挂机钓鱼）。
     /// 流程：检测月卡弹窗 → 点屏幕中央领取 → 等确认弹窗 → 点空白关闭 → 标记当日完成。
     /// 日切锚点：每天凌晨 4:00 重置（LastMonthlyCardClaimDate 记"游戏日"）。
-    /// Guardian 类：独立任务（钓鱼等）运行期间也照常触发——弹窗盖屏会挡死任务模板匹配。
+    /// Guardian 类：常驻活动（钓鱼等）运行期间也照常触发——弹窗盖屏会挡死任务模板匹配。
     /// </summary>
     public class MonthlyCardTrigger : ITaskTrigger
     {

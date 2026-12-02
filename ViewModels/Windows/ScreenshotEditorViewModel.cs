@@ -21,7 +21,6 @@ namespace TrustNTE.ViewModels
     public partial class ScreenshotEditorViewModel : ObservableObject
     {
         private const int MaxImageSide = 4000;
-
         private readonly IFileDialogService _fileDialogs;
         private readonly IClipboardService _clipboard;
         private readonly ILogService _log;
@@ -29,8 +28,8 @@ namespace TrustNTE.ViewModels
         private readonly MagnifierService _magnifier;
         private readonly DevToolsConfig _cfg;
 
-        private Mat? _editMat;     // BGR 3通道
-        private Mat? _mask;        // 8UC1 透明掩膜(null=全不透明);255=保留 0=透明
+        private Mat? _editMat;   // BGR 3通道
+        private Mat? _mask;      // 8UC1 透明掩膜(null=全不透明);255=保留 0=透明
         private Mat? _undoMat;
         private Mat? _undoMask;
         private DateTime _lastMag = DateTime.MinValue;
@@ -50,7 +49,6 @@ namespace TrustNTE.ViewModels
         [ObservableProperty] private EditorColorItem? _selectedColor;
 
         public ObservableCollection<EditorColorItem> Colors { get; } = new();
-
         public event Action? CloseRequested;
         /// <summary>选区视觉状态变化(窗口重绘虚线/反选遮罩)。</summary>
         public event Action? SelectionVisualChanged;
@@ -69,10 +67,8 @@ namespace TrustNTE.ViewModels
             _log = log;
             _configService = configService;
             _magnifier = magnifier;
-
             _cfg = _configService.Load().DevTools;
             DevToolsLegacyMigrator.TryMigrate(_cfg);
-
             FillTolerance = Math.Clamp(_cfg.FillTolerance, 0, 255);
             CropTolerance = Math.Clamp(_cfg.CropTolerance, 0, 255);
             BinThreshold = Math.Clamp(_cfg.BinThreshold, 0, 255);
@@ -86,6 +82,8 @@ namespace TrustNTE.ViewModels
 
         // ============ 工具模式(setter 只响应 true) ============
         public bool IsMoveTool { get => CurrentTool == EditorTool.Move; set { if (value) SetTool(EditorTool.Move); } }
+        // ★ 新增:移动选区工具
+        public bool IsMoveSelectionTool { get => CurrentTool == EditorTool.MoveSelection; set { if (value) SetTool(EditorTool.MoveSelection); } }
         public bool IsRectTool { get => CurrentTool == EditorTool.Rect; set { if (value) SetTool(EditorTool.Rect); } }
         public bool IsCircleTool { get => CurrentTool == EditorTool.Circle; set { if (value) SetTool(EditorTool.Circle); } }
         public bool IsFillTool { get => CurrentTool == EditorTool.Fill; set { if (value) SetTool(EditorTool.Fill); } }
@@ -96,6 +94,7 @@ namespace TrustNTE.ViewModels
             if (CurrentTool == tool) return;
             CurrentTool = tool;
             OnPropertyChanged(nameof(IsMoveTool));
+            OnPropertyChanged(nameof(IsMoveSelectionTool));   // ★ 新增通知
             OnPropertyChanged(nameof(IsRectTool));
             OnPropertyChanged(nameof(IsCircleTool));
             OnPropertyChanged(nameof(IsFillTool));
@@ -108,7 +107,8 @@ namespace TrustNTE.ViewModels
             ClearUndo();
             _editMat?.Dispose();
             _editMat = snapshotBgr;
-            _mask?.Dispose(); _mask = null;
+            _mask?.Dispose();
+            _mask = null;
             ClearSelection();
             Scale = 1.0;
             RectResult = "";
@@ -129,7 +129,6 @@ namespace TrustNTE.ViewModels
             else
             {
                 using var bgra = ComposeBgraWithAlpha();
-                // 修复:bufferSize 参数是 int,加 (int) 强转
                 var bs = BitmapSource.Create(bgra.Width, bgra.Height, 96, 96,
                     System.Windows.Media.PixelFormats.Bgra32, null,
                     bgra.Data, (int)((long)bgra.Width * bgra.Height * 4), bgra.Width * 4);
@@ -158,13 +157,13 @@ namespace TrustNTE.ViewModels
             px = Math.Clamp(px, 0, _editMat.Cols - 1);
             py = Math.Clamp(py, 0, _editMat.Rows - 1);
             var v = _editMat.At<Vec3b>(py, px);
-            string info = $"({px},{py})  #{v.Item2:X2}{v.Item1:X2}{v.Item0:X2}";
-
+            string info = $"({px},{py}) #{v.Item2:X2}{v.Item1:X2}{v.Item0:X2}";
             if ((DateTime.Now - _lastMag).TotalMilliseconds >= 33)
             {
                 _lastMag = DateTime.Now;
                 using var mag = new Mat();
-                Cv2.GetRectSubPix(_editMat, new OpenCvSharp.Size(25, 25), new Point2f(px + 0.5f, py + 0.5f), mag);
+                Cv2.GetRectSubPix(_editMat, new OpenCvSharp.Size(25, 25),
+                    new Point2f(px + 0.5f, py + 0.5f), mag);
                 using var big = new Mat();
                 Cv2.Resize(mag, big, new OpenCvSharp.Size(170, 170), 0, 0, InterpolationFlags.Nearest);
                 _magnifier.Update(ImageHelper.MatToBitmapSource(big), info);
@@ -175,12 +174,21 @@ namespace TrustNTE.ViewModels
         private void PushUndo()
         {
             if (_editMat == null) return;
-            _undoMat?.Dispose(); _undoMat = _editMat.Clone();
-            _undoMask?.Dispose(); _undoMask = _mask?.Clone();
+            _undoMat?.Dispose();
+            _undoMat = _editMat.Clone();
+            _undoMask?.Dispose();
+            _undoMask = _mask?.Clone();
             CanUndo = true;
         }
 
-        private void ClearUndo() { _undoMat?.Dispose(); _undoMat = null; _undoMask?.Dispose(); _undoMask = null; CanUndo = false; }
+        private void ClearUndo()
+        {
+            _undoMat?.Dispose();
+            _undoMat = null;
+            _undoMask?.Dispose();
+            _undoMask = null;
+            CanUndo = false;
+        }
 
         [RelayCommand]
         private void Undo()
@@ -202,7 +210,8 @@ namespace TrustNTE.ViewModels
 
         private void ClearSelection()
         {
-            SelRectPx = null; SelInverted = false;
+            SelRectPx = null;
+            SelInverted = false;
             FireSel();
         }
 
@@ -215,6 +224,21 @@ namespace TrustNTE.ViewModels
             RectResult = $"{x},{y},{w},{h}";
             StatusText = $"{(isCircle ? "圆形" : "矩形")}选区 {RectResult} — 可反选/删选区外/填选区外/自动剪裁";
             FireSel();
+        }
+
+        /// <summary>
+        /// ★ 新增:移动选区 — 只改 X/Y;宽高、矩形/圆形类型与反选状态全部保留;
+        /// 限制选区不能移出图片边界。坐标为图像像素坐标。
+        /// </summary>
+        public void MoveSelectionTo(int newX, int newY)
+        {
+            if (_editMat == null || SelRectPx is not { } r) return;
+            int x = Math.Clamp(newX, 0, Math.Max(0, _editMat.Width - r.Width));
+            int y = Math.Clamp(newY, 0, Math.Max(0, _editMat.Height - r.Height));
+            if (x == r.X && y == r.Y) return;   // 没动就不刷新
+            SelRectPx = new OpenCvSharp.Rect(x, y, r.Width, r.Height);   // 宽高不变
+            RectResult = $"{x},{y},{r.Width},{r.Height}";                // 同步"复制选框"
+            FireSel();   // SelIsCircle / SelInverted 均未动,窗口重绘虚线+反选遮罩即可
         }
 
         [RelayCommand]
@@ -241,9 +265,10 @@ namespace TrustNTE.ViewModels
             {
                 if (SelIsCircle)
                 {
-                    // 修复:用整数版 Point/Size 重载(Point2f/Size2f 重载在你的 OpenCvSharp 版本里不存在)
-                    Cv2.Ellipse(keep, new OpenCvSharp.Point(r.X + r.Width / 2, r.Y + r.Height / 2),
-                        new OpenCvSharp.Size(r.Width / 2, r.Height / 2), 0, 0, 360, Scalar.All(255), -1);
+                    Cv2.Ellipse(keep,
+                        new OpenCvSharp.Point(r.X + r.Width / 2, r.Y + r.Height / 2),
+                        new OpenCvSharp.Size(r.Width / 2, r.Height / 2),
+                        0, 0, 360, Scalar.All(255), -1);
                 }
                 else
                 {
@@ -283,21 +308,19 @@ namespace TrustNTE.ViewModels
             var hex = RgbInput.TrimStart('#');
             if (hex.Length != 6) { StatusText = "RGB 框格式无效(需 #RRGGBB)"; return; }
             byte r = Convert.ToByte(hex[..2], 16), g = Convert.ToByte(hex.Substring(2, 2), 16), b = Convert.ToByte(hex[4..], 16);
-
             PushUndo();
             EnsureMask();
             using var keep = BuildKeepMask(_editMat.Size());
             using var outside = new Mat();
             Cv2.BitwiseNot(keep, outside);
-
-            using var color = new Mat(_editMat.Size(), _editMat.Type(), new Scalar(b, g, r));
-            _editMat.SetTo(color, outside);                       // 选区外涂色
-            Cv2.BitwiseOr(_mask!, outside, _mask!);               // 选区外恢复不透明
+            _editMat.SetTo(new Scalar(b, g, r), outside);   // 选区外涂色
+            Cv2.BitwiseOr(_mask!, outside, _mask!); // 选区外恢复不透明
             RefreshImage();
             StatusText = $"选区外已填充 #{hex.ToUpperInvariant()}(不透明)";
         }
 
-        // ============ 自动剪裁:有选区=裁到选区;无选区=四角同色/非透明包围盒 ============
+
+        // ============ 自动剪裁 ============
         [RelayCommand]
         private void AutoCrop()
         {
@@ -306,7 +329,6 @@ namespace TrustNTE.ViewModels
 
             if (_mask != null)
             {
-                // 已有透明区域:按非透明内容包围盒裁(四角同色法对透明图无效)
                 var rect = Cv2.BoundingRect(_mask);
                 if (rect.Width <= 1 || rect.Height <= 1) { StatusText = "没有可见内容可裁剪"; return; }
                 PushUndo();
@@ -317,7 +339,11 @@ namespace TrustNTE.ViewModels
             }
 
             var cropped = ScreenEditorOps.AutoCrop(_editMat, CropTolerance);
-            if (cropped == null) { StatusText = $"自动剪裁无效:四角颜色不一致(容差 {CropTolerance})或无前景"; return; }
+            if (cropped == null)
+            {
+                StatusText = $"自动剪裁无效:四角颜色不一致(容差 {CropTolerance})或无前景";
+                return;
+            }
             PushUndo();
             _editMat.Dispose();
             _editMat = cropped;
@@ -337,9 +363,10 @@ namespace TrustNTE.ViewModels
             {
                 EnsureMask();
                 using var keep = new Mat(_editMat!.Size(), MatType.CV_8UC1, Scalar.All(0));
-                // 修复:整数版 Point/Size 重载
-                Cv2.Ellipse(keep, new OpenCvSharp.Point(r.Width / 2, r.Height / 2),
-                    new OpenCvSharp.Size(r.Width / 2, r.Height / 2), 0, 0, 360, Scalar.All(255), -1);
+                Cv2.Ellipse(keep,
+                    new OpenCvSharp.Point(r.Width / 2, r.Height / 2),
+                    new OpenCvSharp.Size(r.Width / 2, r.Height / 2),
+                    0, 0, 360, Scalar.All(255), -1);
                 Cv2.BitwiseAnd(_mask!, keep, _mask!); // 圆外透明
             }
             ClearSelection();
@@ -352,8 +379,14 @@ namespace TrustNTE.ViewModels
         private void CropBoth(OpenCvSharp.Rect r)
         {
             var cm = new Mat(_editMat!, r).Clone();
-            _editMat!.Dispose(); _editMat = cm;
-            if (_mask != null) { var mk = new Mat(_mask, r).Clone(); _mask.Dispose(); _mask = mk; }
+            _editMat!.Dispose();
+            _editMat = cm;
+            if (_mask != null)
+            {
+                var mk = new Mat(_mask, r).Clone();
+                _mask.Dispose();
+                _mask = mk;
+            }
         }
 
         private OpenCvSharp.Rect ClampRect(OpenCvSharp.Rect r)
@@ -386,7 +419,6 @@ namespace TrustNTE.ViewModels
             var hex = RgbInput.TrimStart('#');
             if (hex.Length != 6) { StatusText = "RGB 框格式无效(需 #RRGGBB)"; return; }
             byte r = Convert.ToByte(hex[..2], 16), g = Convert.ToByte(hex.Substring(2, 2), 16), b = Convert.ToByte(hex[4..], 16);
-
             PushUndo();
             if (!ScreenEditorOps.FloodFill(_editMat, px, py, r, g, b, FillTolerance))
             {
@@ -410,7 +442,7 @@ namespace TrustNTE.ViewModels
             var result = ScreenEditorOps.Binarize(_editMat, BinThreshold);
             _editMat.Dispose();
             _editMat = result;
-            RefreshImage(); // 掩膜不动 → 透明区域保持透明
+            RefreshImage();
             StatusText = $"已二值化(灰度阈值 {BinThreshold})";
         }
 
@@ -424,7 +456,9 @@ namespace TrustNTE.ViewModels
 
         [RelayCommand]
         private void LoadSelectedColor()
-        { if (SelectedColor != null) RgbInput = "#" + SelectedColor.Hex; }
+        {
+            if (SelectedColor != null) RgbInput = "#" + SelectedColor.Hex;
+        }
 
         [RelayCommand]
         private void CopyRect()
@@ -437,8 +471,6 @@ namespace TrustNTE.ViewModels
         [RelayCommand]
         private void LoadImageFromFile()
         {
-            // TODO 未验证:IFileDialogService 打开文件方法名未见接口原文。
-            // 报 CS1061 → 打开 Services\Interfaces\IUIServices.cs 搜 "Open" 改成真实方法名。
             var path = _fileDialogs.PickOpenFile("图片|*.png;*.jpg;*.jpeg;*.bmp;*.webp", "");
             if (string.IsNullOrEmpty(path)) return;
             try
@@ -454,15 +486,17 @@ namespace TrustNTE.ViewModels
                 if (mat.Channels() == 4) Cv2.CvtColor(mat, mat, ColorConversionCodes.BGRA2BGR);
                 LoadFromFrame(mat);
             }
-            catch (Exception ex) { StatusText = $"载入失败: {ex.Message}"; }
+            catch (Exception ex)
+            {
+                StatusText = $"载入失败: {ex.Message}";
+            }
         }
 
         [RelayCommand]
         private void SaveReturn()
         {
             if (_editMat == null) { CloseRequested?.Invoke(); return; }
-            string path = Path.Combine(DevToolsWindowViewModel.ImageDir,
-                                       $"Edit_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+            string path = Path.Combine(DevToolsWindowViewModel.ImageDir, $"Edit_{DateTime.Now:yyyyMMdd_HHmmss}.png");
             Mat? composed = null;
             Mat toSave = _editMat;
             if (_mask != null) { composed = ComposeBgraWithAlpha(); toSave = composed; }
@@ -472,8 +506,7 @@ namespace TrustNTE.ViewModels
             CloseRequested?.Invoke();
         }
 
-        [RelayCommand]
-        private void Discard() => CloseRequested?.Invoke();
+        [RelayCommand] private void Discard() => CloseRequested?.Invoke();
 
         // ============ RGB 框 / 颜色表持久化 ============
         partial void OnRgbInputChanged(string value)
@@ -481,7 +514,8 @@ namespace TrustNTE.ViewModels
             var hex = value.TrimStart('#');
             if (hex.Length == 6)
             {
-                try { RgbSwatch = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + hex)); } catch { }
+                try { RgbSwatch = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#" + hex)); }
+                catch { }
             }
         }
 
@@ -492,14 +526,15 @@ namespace TrustNTE.ViewModels
                 _colorsDebounce = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
                 _colorsDebounce.Tick += (_, _) => { _colorsDebounce.Stop(); SaveColorsNow(); };
             }
-            _colorsDebounce.Stop(); _colorsDebounce.Start();
+            _colorsDebounce.Stop();
+            _colorsDebounce.Start();
         }
 
-        private void SaveColorsNow() =>
-            _configService.Update(c => { c.DevTools.EditorColors = Colors.Select(x => x.Hex).ToList(); });
+        private void SaveColorsNow() => _configService.Update(c => { c.DevTools.EditorColors = Colors.Select(x => x.Hex).ToList(); });
     }
 
-    public enum EditorTool { Move, Rect, Circle, Fill, Pick }
+    //MoveSelection 工具类型
+    public enum EditorTool { Move, MoveSelection, Rect, Circle, Fill, Pick }
 
     public partial class EditorColorItem : ObservableObject
     {

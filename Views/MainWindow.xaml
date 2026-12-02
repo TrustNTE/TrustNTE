@@ -1,11 +1,11 @@
-﻿<ui:FluentWindow x:Class="TrustNTE.Views.MainWindow"
+<ui:FluentWindow x:Class="TrustNTE.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:pages="clr-namespace:TrustNTE.Views.Pages"
         xmlns:helpers="clr-namespace:TrustNTE.Helpers"
         xmlns:tray="http://schemas.lepo.co/wpfui/2022/xaml/tray"
-        Title="TrustNTE · 解放双手，TrustNTE与你同在！" Height="700" Width="1000"
+        Title="{helpers:Trans 'TrustNTE · 解放双手，TrustNTE与你同在！'}" Height="700" Width="1000"
         Icon="pack://application:,,,/Assets/titlelogo.ico"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
@@ -20,7 +20,7 @@
         </Grid.RowDefinitions>
 
         <!-- 隐藏系统原生按钮，使用全自绘的 5 个按钮 -->
-        <ui:TitleBar Grid.Row="0" Title="TrustNTE · 解放双手，TrustNTE与你同在！"
+        <ui:TitleBar Grid.Row="0" Title="{helpers:Trans 'TrustNTE · 让异环解放双手，TrustNTE与你同在！'}"
                      ShowMinimize="False" ShowMaximize="False" ShowClose="False">
             <ui:TitleBar.Icon>
                 <ui:ImageIcon Source="/Assets/titlelogo.ico" />
@@ -53,28 +53,28 @@
                     </StackPanel.Resources>
 
                     <!-- 礼包 -->
-                    <Button ToolTip="查看最新兑换码"
+                    <Button ToolTip="{helpers:Trans '查看最新兑换码'}"
                             Command="{Binding DataContext.ManualOpenRedeemWindowCommand, RelativeSource={RelativeSource AncestorType=Window}}">
                         <ui:SymbolIcon Symbol="Gift24" FontSize="16" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                     </Button>
 
                     <!-- 缩小到托盘 -->
-                    <Button ToolTip="缩小到托盘" Click="MinimizeToTray_Click">
+                    <Button ToolTip="{helpers:Trans '缩小到托盘'}" Click="MinimizeToTray_Click">
                         <ui:SymbolIcon Symbol="ChevronDown24" FontSize="16" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                     </Button>
 
                     <!-- 最小化 -->
-                    <Button ToolTip="最小化" Click="MinimizeWindow_Click">
+                    <Button ToolTip="{helpers:Trans '最小化'}" Click="MinimizeWindow_Click">
                         <ui:SymbolIcon Symbol="Subtract24" FontSize="16" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                     </Button>
 
                     <!-- 最大化/还原 -->
-                    <Button ToolTip="最大化" Click="MaximizeWindow_Click">
+                    <Button ToolTip="{helpers:Trans '最大化'}" Click="MaximizeWindow_Click">
                         <ui:SymbolIcon x:Name="MaxIcon" Symbol="Square24" FontSize="16" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                     </Button>
 
                     <!-- 关闭：悬浮单独变红 -->
-                    <Button ToolTip="关闭" Click="CloseWindow_Click">
+                    <Button ToolTip="{helpers:Trans '关闭'}" Click="CloseWindow_Click">
                         <Button.Resources>
                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                                 <Setter Property="Template">
@@ -122,9 +122,21 @@
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
 
-                <ui:NavigationViewItem Content="{helpers:Trans '独立任务'}" TargetPageType="{x:Type pages:TaskSettingsPage}">
+                <ui:NavigationViewItem Content="{helpers:Trans '版本活动'}" TargetPageType="{x:Type pages:VersionActivityPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Trophy24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+                <!-- 常驻活动 → 常驻活动 models和其他可以不用改只改UI层显示 -->
+                <ui:NavigationViewItem Content="{helpers:Trans '常驻活动'}" TargetPageType="{x:Type pages:TaskSettingsPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="TaskListSquareLtr24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
+
+                <ui:NavigationViewItem Content="{helpers:Trans '自动副本'}" TargetPageType="{x:Type pages:AutoDungeonPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Cube24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
 
@@ -168,7 +180,7 @@
                     </ui:NavigationViewItem.MenuItems>
                 </ui:NavigationViewItem>
 
-                <ui:NavigationViewItem Content="{helpers:Trans '辅助操控'}" TargetPageType="{x:Type pages:AssistantPage}">
+                <ui:NavigationViewItem Content="{helpers:Trans '辅助操控'}" Tag="AssistantNavItem" TargetPageType="{x:Type pages:AssistantPage}">
                     <ui:NavigationViewItem.Icon>
                         <ui:SymbolIcon Symbol="XboxController24" />
                     </ui:NavigationViewItem.Icon>
@@ -276,7 +288,7 @@
 
                 <!-- 关闭 X -->
                 <Button Grid.Column="2" VerticalAlignment="Center" Focusable="False"
-                        Click="RedeemToastClose_Click" ToolTip="关闭">
+                        Click="RedeemToastClose_Click" ToolTip="{helpers:Trans '关闭'}">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
                             <Border x:Name="Xbg" Background="Transparent" CornerRadius="4" Padding="4">
@@ -297,15 +309,16 @@
         <!-- 系统托盘图标 -->
         <tray:NotifyIcon x:Name="TrayIcon"
                          Icon="/Assets/titlelogo.ico"
-                         TooltipText="TrustNTE - 解放双手"
+                         TooltipText="{helpers:Trans 'TrustNTE - 解放双手'}"
                          MenuOnRightClick="True"
                          LeftDoubleClick="OnNotifyIconLeftDoubleClick">
             <tray:NotifyIcon.Menu>
                 <ContextMenu>
-                    <MenuItem Header="显示主界面" Click="OnShowWindowClick" />
-                    <MenuItem Header="检查更新" Click="OnCheckUpdateClick" />
+                    <MenuItem Header="{helpers:Trans '显示主界面'}" Click="OnShowWindowClick" />
+                    <MenuItem Header="{helpers:Trans '打开日志'}" Click="OnOpenLogClick" />
+                    <MenuItem Header="{helpers:Trans '检查更新'}" Click="OnCheckUpdateClick" />
                     <Separator />
-                    <MenuItem Header="退出" Click="OnExitClick" />
+                    <MenuItem Header="{helpers:Trans '退出'}" Click="OnExitClick" />
                 </ContextMenu>
             </tray:NotifyIcon.Menu>
         </tray:NotifyIcon>

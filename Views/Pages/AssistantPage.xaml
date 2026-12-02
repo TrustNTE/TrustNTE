@@ -3,13 +3,12 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:helpers="clr-namespace:TrustNTE.Helpers"
-             FontFamily="Microsoft YaHei UI, Segoe UI"
              Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}">
 
     <Grid Margin="42,16,0,12">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="0,0,42,0">
-                
+
                 <ui:TextBlock FontTypography="Subtitle" Text="{helpers:Trans '辅助操控设置'}" Margin="0,0,0,12"/>
 
                 <!-- 数据驱动渲染 5 个卡片 -->
@@ -35,7 +34,7 @@
                                             <ui:ToggleSwitch 
                                                 IsChecked="{Binding IsEnabled, Mode=TwoWay, TargetNullValue=False, FallbackValue=False}"
                                                 Visibility="{Binding IsPlaceholder, Converter={StaticResource BooleanToInverseVisibilityConverter}}" />
-                                            
+
                                             <!-- 占位功能显示按钮 -->
                                             <ui:Button Content="{helpers:Trans '绑定快捷键'}" Appearance="Secondary"
                                                        Command="{Binding DataContext.BindHotkeyCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
