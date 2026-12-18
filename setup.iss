@@ -39,5 +39,5 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "运行 {#MyAppName}"; Flags: nowait postinstall skipifsilent runascurrentuser
 
-[UninstallDelete]
-Type: filesandordirs; Name: "{localappdata}\{#MyAppName}"
+; 卸载时不能删除整个 {app}：UserData / Data / Logs 是用户数据。
+; Inno Setup 会自动删除 [Files] 安装的程序文件，这里不再递归清空目录。

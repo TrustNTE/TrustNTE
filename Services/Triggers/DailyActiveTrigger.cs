@@ -12,21 +12,21 @@ namespace TrustNTE.Services.Triggers
 {
     /// <summary>
     /// 每日活跃度自动领取触发器（画面驱动版 v10.3 - 按UID(账号)独立记录 + OCR识别UID）。
-    /// 流程：判断是否需要按F1（★先OCR识别UID→按账号判定是否需要领取）→ 点击每日活跃界面
+    /// 流程：判断是否需要按F1（ 先OCR识别UID→按账号判定是否需要领取）→ 点击每日活跃界面
     ///   → 判断今日活跃度 → 点击领取奖励 → 再次判断是否后续还要进入
     ///   → 不需要就停止识别F1、到重查时间再识别。
-    /// ★ UID识别（OCR直接调用 OnnxOcrService，经 TriggerContext.OcrRecognize 委托注入）：
+    ///   UID识别（OCR直接调用 OnnxOcrService，经 TriggerContext.OcrRecognize 委托注入）：
     ///   ① 主界面确认后、按F1前，OCR左下角UID区域 Rect(42,1055,136,25)，取最长≥6位数字串为UID
     ///   ② OCR异步执行：先克隆ROI再丢后台线程，序号防串写、超时6s作废，不阻塞帧线程
     ///   ③ 探测节奏：流程开始前必识别一次；静默期每60秒探测一次（抓运行中切账号）
     ///   ④ UID连续3次识别失败 → 回退旧全局字段 LastDailyActiveClaimDate
     ///   ⑤ 落盘写 LastClaimByUid[uid] + 同步旧字段；每日重置时清理30天前旧条目
     /// v10.3 变更：
-    ///   ★ 调试快照[活跃度·调试]走 LogDebug 级别：日志窗口点「全部」或「DEBUG」可见，
+    ///     调试快照[活跃度·调试]走 LogDebug 级别：日志窗口点「全部」或「DEBUG」可见，
     ///     点「INFO」自动隐藏（不再刷屏）；独立文件 Logs/DailyActive_debug.log 继续保留
-    ///   ★ OCR周期探测日志去重：UID和判定结果都不变时静默
-    ///   ★ 待命态蓝礼盒需连续2帧确认（防加载界面颜色误报导致空点）
-    ///   ★ 修编译警告 CS0162(const→static readonly) / CS8629(hit.Value前加null防御)
+    ///     OCR周期探测日志去重：UID和判定结果都不变时静默
+    ///     待命态蓝礼盒需连续2帧确认（防加载界面颜色误报导致空点）
+    ///     修编译警告 CS0162(const→static readonly) / CS8629(hit.Value前加null防御)
     /// v9 状态机保留：FlowStep(主页待命→已按F1→已点入口→活跃度页→撤退中)，
     ///   盲点入口仅限未确认进入活跃度页；所有ESC带[识别依据]；撤退前检查当帧证据。
     /// 档位判定：蓝色礼盒=可领取→点礼盒中心；粉色✔=已领取→永远不点。
@@ -37,7 +37,7 @@ namespace TrustNTE.Services.Triggers
         public TriggerClass Class => TriggerClass.Reactive;
         public bool IsEnabled { get; set; } = true;
 
-        // ===== ★ 流程步骤状态机 =====
+        // =====   流程步骤状态机 =====
         private enum FlowStep
         {
             Idle,           // 主页待命（未在流程中，等重查时间）
@@ -59,12 +59,12 @@ namespace TrustNTE.Services.Triggers
         };
 
         // ===== 调试输出（v10.3：主日志走LogDebug级别 + 独立文件双通道）=====
-        // ★ static readonly 而非 const：避免 CS0162（编译器常量折叠报无法访问代码）
+        //   static readonly 而非 const：避免 CS0162（编译器常量折叠报无法访问代码）
         private static readonly bool DebugFileEnabled = true;   // 独立文件通道（重启后可翻历史）
         private const int DebugHeartbeatSec = 10;   // 稳态每10秒一条心跳
         private const int DebugMinGapMs = 800;  // 变化触发的最小间隔
 
-        // ★ 独立调试文件（主日志INFO保持干净，需要翻历史时打开这个文件）
+        //   独立调试文件（主日志INFO保持干净，需要翻历史时打开这个文件）
         private static readonly string DebugFilePath =
             Path.Combine(AppContext.BaseDirectory, "Logs", "DailyActive_debug.log");
         private static readonly object DebugFileLock = new();
@@ -89,7 +89,7 @@ namespace TrustNTE.Services.Triggers
         private static readonly Rect GetItemRoi = new(906, 448, 107, 42); // 获得物品弹窗
         private static readonly Rect UpperLimitRoi = new(345, 808, 224, 36); // 今日已达上限横幅
 
-        // ★ UID OCR 区（用户实测标定：x2=178, y2=1080，宽高136x25）
+        //   UID OCR 区（用户实测标定：x2=178, y2=1080，宽高136x25）
         private static readonly Rect UidOcrRoi = new(42, 1055, 136, 25);
 
         // 5个档位（礼盒/粉✔同一排）
@@ -144,10 +144,10 @@ namespace TrustNTE.Services.Triggers
         private const int RetreatAmbiguousGiveUpSec = 10;
         private const int RetreatingFuseSec = 40;
 
-        // ===== ★ 待命态蓝礼盒确认 =====
+        // =====   待命态蓝礼盒确认 =====
         private const int IdleBlueConfirmFrames = 2;   // 待命态蓝礼盒需连续2帧确认（防加载界面颜色误报）
 
-        // ===== ★ UID OCR 节奏 =====
+        // =====   UID OCR 节奏 =====
         private const int UidOcrTimeoutMs = 6000;   // 单次OCR超时
         private const int UidOcrMaxAttempts = 3;      // 连续失败上限（之后退避）
         private const int UidRetryGapMs = 1500;   // 两次OCR尝试最小间隔
@@ -161,7 +161,7 @@ namespace TrustNTE.Services.Triggers
         private readonly ILogService _logService;
         private readonly IntPtr _hwnd;
         private readonly NteDailyActiveTemplateService _templates;
-        private readonly Func<Mat, Task<string?>>? _ocrRecognize;   // ★ OCR委托（TriggerContext注入）
+        private readonly Func<Mat, Task<string?>>? _ocrRecognize;   //   OCR委托（TriggerContext注入）
 
         private DateTime _lastScanUtc = DateTime.MinValue;
         private DateTime _firstFrameAt = DateTime.MinValue;
@@ -186,7 +186,7 @@ namespace TrustNTE.Services.Triggers
         private DateTime _nextReturnEscTime = DateTime.MinValue;
         private bool _bannerCapNoted;
 
-        // ===== ★ UID 状态 =====
+        // =====   UID 状态 =====
         private string _currentUid = string.Empty;
         private bool _uidKnown;
         private bool _uidWantOcr = true;
@@ -202,7 +202,7 @@ namespace TrustNTE.Services.Triggers
         private long _lastUidOcrMs;
         private bool _lastUidVerdict;                 // 上次打印时的判定结果（日志去重用）
 
-        // ===== ★ 待命态蓝礼盒确认计数 =====
+        // =====   待命态蓝礼盒确认计数 =====
         private int _idleBlueStreak;
 
         // ===== 每帧识别快照 =====
@@ -253,7 +253,7 @@ namespace TrustNTE.Services.Triggers
             // 注意：不动 _uidWantOcr / _currentUid —— 静默期每帧都会走这里，不能反复触发OCR
         }
 
-        /// <summary>★ 按UID落盘；旧全局字段同步写（向后兼容/界面显示）</summary>
+        /// <summary>  按UID落盘；旧全局字段同步写（向后兼容/界面显示）</summary>
         private bool MarkDone(Models.AppConfig config, string gameDay)
         {
             string uidTag = _uidKnown ? _currentUid : "unknown";
@@ -279,7 +279,7 @@ namespace TrustNTE.Services.Triggers
             return true;
         }
 
-        /// <summary>★ 按UID判定今日是否已领完；UID未知时回退旧全局字段</summary>
+        /// <summary>  按UID判定今日是否已领完；UID未知时回退旧全局字段</summary>
         private bool IsDoneForAccount(Models.AppConfig config, string gameDay)
         {
             if (_uidKnown)
@@ -295,7 +295,7 @@ namespace TrustNTE.Services.Triggers
                 ? t.Date : t.Date.AddDays(-1)).ToString("yyyy-MM-dd");
         }
 
-        /// <summary>★ 清理超过保留期的UID记录（每日重置时调用一次）</summary>
+        /// <summary>  清理超过保留期的UID记录（每日重置时调用一次）</summary>
         private void PurgeOldUidEntries(Models.AppConfig config, string gameDay)
         {
             if (config.LastClaimByUid.Count == 0) return;
@@ -312,7 +312,7 @@ namespace TrustNTE.Services.Triggers
             _logService.LogInfo($"[记录] 清理 {stale.Count} 条超过{UidRecordKeepDays}天的UID领取记录");
         }
 
-        // ───────── ★ 调试输出：独立文件 + 环形缓冲 ─────────
+        // ─────────   调试输出：独立文件 + 环形缓冲 ─────────
 
         /// <summary>调试快照写入独立文件（不进主日志INFO）；IO失败绝不影响触发器运行</summary>
         private void AppendDebug(string line)
@@ -357,7 +357,7 @@ namespace TrustNTE.Services.Triggers
             }
         }
 
-        // ───────── ★ UID OCR（直接调用 OnnxOcrService）─────────
+        // ─────────   UID OCR（直接调用 OnnxOcrService）─────────
 
         private static string ExtractLongestDigits(string? raw)
         {
@@ -411,7 +411,7 @@ namespace TrustNTE.Services.Triggers
             });
         }
 
-        /// <summary>★ UID状态机：超时作废 / 周期探测 / 发起OCR / 消费结果。每帧调用。</summary>
+        /// <summary>  UID状态机：超时作废 / 周期探测 / 发起OCR / 消费结果。每帧调用。</summary>
         private void UpdateUid(Mat frame, DateTime now, Models.AppConfig config, string gameDay,
             bool mainLike, bool inGrace)
         {
@@ -444,7 +444,7 @@ namespace TrustNTE.Services.Triggers
                 string digits = ExtractLongestDigits(raw);
                 if (digits.Length >= UidMinDigits)
                 {
-                    // ★ 去重：只有UID变化或判定翻转才写主日志；60秒周期探测同结果 → 静默
+                    //   去重：只有UID变化或判定翻转才写主日志；60秒周期探测同结果 → 静默
                     bool uidChanged = _currentUid != digits;
                     if (uidChanged)
                     {
@@ -547,7 +547,7 @@ namespace TrustNTE.Services.Triggers
             if (!changed && (now - _lastDbgLogUtc).TotalSeconds < DebugHeartbeatSec) return;
             _lastDbgSig = sig;
             _lastDbgLogUtc = now;
-            // ★ v10.3 双通道：
+            //   v10.3 双通道：
             //   ① 独立文件（重启后可翻历史，2MB自动清理）
             //   ② LogDebug级别 → 日志窗口「全部」或「DEBUG」chip可见；「INFO」chip自动隐藏（不再刷屏）
             //      受开发者模式总闸控制：关闭开发者模式时 LogDebug 不进管线，主日志彻底干净
@@ -647,7 +647,7 @@ namespace TrustNTE.Services.Triggers
             bool inGrace = (now - _firstFrameAt).TotalSeconds < StartupGraceSec;
             bool flowWindow = _step != FlowStep.Idle || (now - _lastActionTime).TotalSeconds < CleanupWindowSec;
 
-            // ★ 每游戏日第一条日志：状态Dump（含UID）
+            //   每游戏日第一条日志：状态Dump（含UID）
             if (_stateDumpDay != gameDay)
             {
                 _stateDumpDay = gameDay;
@@ -725,7 +725,7 @@ namespace TrustNTE.Services.Triggers
             // 盲按F1资格（主界面但模板失灵）
             bool blindF1Eligible = _step == FlowStep.Idle && !inGrace && !f1Raw && !pageMarker && now >= _recheckUntil;
 
-            // ── ② ★ UID状态机（在done计算前推进，保证本帧判定用最新UID）──
+            // ── ②   UID状态机（在done计算前推进，保证本帧判定用最新UID）──
             UpdateUid(frame, now, config, gameDay, f1Valid || blindF1Eligible, inGrace);
 
             // ── ③ 按UID计算done ──

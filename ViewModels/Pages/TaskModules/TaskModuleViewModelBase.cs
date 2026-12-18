@@ -15,18 +15,18 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
     public abstract partial class TaskModuleViewModelBase : ObservableObject, IDisposable, TaskRuntimeRegistry.ITaskRuntime
     {
         protected readonly ILogService _logService;
-        protected readonly IConfigService _configService; // [Phase 1] 配置服务上移到基类
+        protected readonly IConfigService _configService; // 配置服务上移到基类
         protected readonly string _taskName;
 
         private CancellationTokenSource? _cts;
         private Task? _execTask;
 
         // 互斥协调器（可选依赖：App 未注册时为 null，自动跳过清场）
-        // [Phase 5 待办] 服务定位器改构造注入，本阶段不动
+        // 服务定位器改构造注入，本阶段不动
         private TaskLaneCoordinator? _coordinator;
         private TaskLaneCoordinator? Coordinator => _coordinator ??= App.ServiceProvider?.GetService<TaskLaneCoordinator>();
 
-        // [Phase 1] 配置绑定登记：绑定的配置实例 + 写回委托
+        // 配置绑定登记：绑定的配置实例 + 写回委托
         private readonly List<INotifyPropertyChanged> _boundConfigs = new();
         private readonly List<Action<AppConfig>> _configWriteBacks = new();
 
@@ -45,7 +45,7 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
         protected abstract Task ExecuteTaskAsync(CancellationToken token);
 
         // ================================================================
-        // [Phase 1] 配置持久化收口
+        // 配置持久化收口
         // ================================================================
 
         /// <summary>
@@ -73,7 +73,7 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
             }
             catch (Exception ex)
             {
-                // [Phase 1] 原各模块 handler 无兜底，异常会直接打进事件链；现落地日志
+                // 原各模块 handler 无兜底，异常会直接打进事件链；现落地日志
                 _logService.LogError($"[{_taskName}] 配置持久化失败: {ex.Message}");
             }
             OnConfigChanged(e);

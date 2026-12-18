@@ -56,10 +56,20 @@ namespace TrustNTE.Views
             // XAML 解析期"全部"默认 Checked 会提前触发
             if (sender is RadioButton rb && rb.Tag is string s)
             {
-                // ★ DEBUG专用chip：Tag=DebugOnly → 只看DEBUG级条目
+                //   DEBUG专用chip：Tag=DebugOnly → 只看DEBUG级条目；TraceOnly/CaptureOnly 同理
                 if (s == "DebugOnly")
                 {
                     MainConsole.ApplyMinLevel(LogEntryLevel.Debug, debugOnly: true);
+                    return;
+                }
+                if (s == "TraceOnly")
+                {
+                    MainConsole.ApplyMinLevel(LogEntryLevel.Debug, traceOnly: true);
+                    return;
+                }
+                if (s == "CaptureOnly")
+                {
+                    MainConsole.ApplyMinLevel(LogEntryLevel.Debug, captureOnly: true);
                     return;
                 }
                 if (Enum.TryParse<LogEntryLevel>(s, out var lvl))
@@ -87,7 +97,13 @@ namespace TrustNTE.Views
         protected override void OnClosed(EventArgs e)
         {
             _viewModel.Dispose();
-            (Owner ?? Application.Current.MainWindow)?.Activate();
+            // 应用退出时主窗口可能已关闭，Activate 已关闭窗口会抛 InvalidOperationException
+            var target = Owner ?? Application.Current?.MainWindow;
+            if (target != null && target.IsLoaded)
+            {
+                try { target.Activate(); }
+                catch (InvalidOperationException) { /* 目标窗口恰好被关闭，忽略 */ }
+            }
             base.OnClosed(e);
         }
     }

@@ -1,0 +1,33 @@
+[
+  {
+    "RowName": "10001",
+    "Data": {
+      "TeleportID": "10001",
+      "Location": {
+        "X": 4130.0,
+        "Y": -300.0,
+        "Z": 70.0
+      },
+      "Range": "500",
+      "Index": "0",
+      "LevelName": "lvqq_level",
+      "Transform": {
+        "Rotation": {
+          "IsNormalized": "True",
+          "Size": "1",
+          "SizeSquared": "1"
+        },
+        "Translation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "Scale3D": {
+          "X": 1.0,
+          "Y": 1.0,
+          "Z": 1.0
+        }
+      }
+    }
+  }
+]

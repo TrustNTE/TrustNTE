@@ -25,9 +25,9 @@ namespace TrustNTE.Models.TaskConfigs
 
         // ==================== 判定参数 ====================
 
-        /// <summary>【弃用】保留防报错</summary>
+        /// <summary>保留防报错</summary>
         [ObservableProperty] private double _darkTriggerRatio = 0.08;
-        /// <summary>【弃用】保留防报错</summary>
+        /// <summary>保留防报错</summary>
         [ObservableProperty] private double _darkResetRatio = 0.50;
 
         /// <summary>亮度上限 V≤ (0~255)。调大防漏按，调小防误触。</summary>

@@ -14,11 +14,33 @@
 		<RuntimeIdentifier>win-x64</RuntimeIdentifier>
 		<!-- 版本信息 -->
 		<Version>0.0.12</Version>
-		<NoWarn>$(NoWarn);CA1416;NU1605</NoWarn>
+		<!-- WFAC010：WinForms 分析器建议「删 manifest 高 DPI 设置，改用 Application.SetHighDpiMode / ApplicationHighDpiMode」。
+		     但本项目是 WPF 主应用（UseWindowsForms 仅为剪贴板/对话框等互操作），WPF 入口不执行 WinForms 的
+		     Application.SetHighDpiMode 引导；实测即便设置 ApplicationHighDpiMode 也不会生成任何相关调用。
+		     照建议删除会让 PerMonitorV2 声明丢失且无人补位，高 DPI 下截图/窗口坐标会错位。
+		     故 PerMonitorV2 必须继续由 TrustNTE.manifest 声明，此警告对本混合项目不适用，予以抑制。
+		     勿删 manifest 内的 dpiAware / dpiAwareness / requireAdministrator / longPathAware。 -->
+		<NoWarn>$(NoWarn);CA1416;NU1605;WFAC010</NoWarn>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<ApplicationManifest>TrustNTE.manifest</ApplicationManifest>
 		<ApplicationIcon>Assets\titlelogo.ico</ApplicationIcon>
+		<!-- 更新器 SHA256：CI 构建期先编更新器、算哈希，再通过 -p:UpdaterSha256=... 注入。
+		     本地开发不带该参数（留空），运行时跳过更新器哈希校验。 -->
+		<UpdaterSha256 Condition="'$(UpdaterSha256)' == ''"></UpdaterSha256>
 	</PropertyGroup>
+
+	<!-- 把 CI 注入的哈希写入程序集元数据，UpdateService 运行时读取。
+	     仅在非空时生成该特性：本地构建没有这个特性，本身就是「跳过校验」的明确标志。 -->
+	<ItemGroup Condition="'$(UpdaterSha256)' != ''">
+		<AssemblyMetadata Include="UpdaterSha256" Value="$(UpdaterSha256)" />
+	</ItemGroup>
+
+	<!-- 回放工具/回归测试复用 internal 解码器(PositionDecoder.Transport/WireProfile)，不改解码逻辑 -->
+	<ItemGroup>
+		<AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+			<_Parameter1>TrustNTE.Tests</_Parameter1>
+		</AssemblyAttribute>
+	</ItemGroup>
 
 	<!-- 排除不需要编译的子项目 -->
 	<ItemGroup>
@@ -93,6 +115,9 @@
 	<ItemGroup>
 		<None Remove="Assets\Psd\**\*.*" />
 	</ItemGroup>
+	<ItemGroup>
+		<None Remove="Assets\Data_Json\PendingIssues_DeveloperTools.json" />
+	</ItemGroup>
 
 	<!-- UI 界面资源嵌入 -->
 	<ItemGroup>
@@ -115,6 +140,8 @@
 	<!-- NuGet 包依赖 -->
 	<ItemGroup>
 		<PackageReference Include="SharpPcap" Version="6.3.1" />
+		<!-- WGC / DWM 共享表面截图引擎（移植自 Fischless.GameCapture）：D3D11 设备与纹理操作 -->
+		<PackageReference Include="SharpDX.Direct3D11" Version="4.2.0" />
 		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
 		<PackageReference Include="Markdig" Version="1.5.1" />
 		<PackageReference Include="MarkdView" Version="1.0.12" />
@@ -145,8 +172,23 @@
 		<PublishSingleFile>false</PublishSingleFile>
 	</PropertyGroup>
 
-	<Target Name="BuildAndCopyUpdater" AfterTargets="Publish" Condition="Exists('$(MSBuildThisFileDirectory)TrustNTE.update\TrustNTE.update.csproj')">
-		<MSBuild Projects="$(MSBuildThisFileDirectory)TrustNTE.update\TrustNTE.update.csproj" Targets="Publish" Properties="Configuration=$(Configuration);Platform=x64;RuntimeIdentifier=win-x64;SelfContained=true;PublishSingleFile=true;EnableCompressionInSingleFile=true;PublishDir=$(MSBuildThisFileDirectory)TrustNTE.update\publish\" />
+	<!-- CI fail-closed 守卫：GitHub Actions 默认注入环境变量 CI=true。
+	     CI 环境若漏传 -p:UpdaterSha256，这里直接让构建失败，杜绝「静默跳过更新器校验」的发布包。
+	     本地开发没有 CI 变量，允许无注入构建（运行时跳过校验），开发体验不变。 -->
+	<Target Name="RequireUpdaterSha256InCI" BeforeTargets="Build"
+	        Condition="'$(CI)' == 'true' And '$(UpdaterSha256)' == ''">
+		<Error Text="[CI 守卫] CI 构建必须传 -p:UpdaterSha256=&lt;更新器SHA256&gt;，否则发布包会跳过更新器校验。请检查 publish.yml 的哈希注入步骤。" />
+	</Target>
+
+	<!-- CI 注入 UpdaterSha256 时跳过：第一阶段已编好更新器并算出哈希，
+	     此处若再编译一次会因构建参数/路径差异产生不同哈希，导致注入值与产物不匹配。
+	     本地构建（无注入）仍由本 Target 产出更新器。 -->
+	<Target Name="BuildAndCopyUpdater" AfterTargets="Publish" Condition="'$(UpdaterSha256)' == '' And Exists('$(MSBuildThisFileDirectory)TrustNTE.update\TrustNTE.update.csproj')">
+		<!-- 更新器是稳定引导器，不随主程序版本重建。
+		     CI 的 -p:Version=$v 是全局属性，默认会继承到子项目，使 update.exe 每次哈希都变，
+		     从而击穿 UpdateService.cs 的更新器哈希校验，导致新版主程序拒绝启动自己的更新器。
+		     显式固定 Version，保证本地/无注入构建产出的更新器二进制一致。 -->
+		<MSBuild Projects="$(MSBuildThisFileDirectory)TrustNTE.update\TrustNTE.update.csproj" Targets="Publish" Properties="Configuration=$(Configuration);Platform=x64;RuntimeIdentifier=win-x64;SelfContained=true;PublishSingleFile=true;EnableCompressionInSingleFile=true;Version=0.0.10;PublishDir=$(MSBuildThisFileDirectory)TrustNTE.update\publish\" />
 		<ItemGroup>
 			<UpdaterFiles Include="$(MSBuildThisFileDirectory)TrustNTE.update\publish\**\*.*" Exclude="$(MSBuildThisFileDirectory)TrustNTE.update\publish\**\*.pdb" />
 		</ItemGroup>

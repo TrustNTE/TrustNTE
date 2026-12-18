@@ -3,6 +3,7 @@ name: publish
 on:
   push:
     tags: ['v*']
+  workflow_dispatch: {}
 
 jobs:
   build-and-release:
@@ -10,6 +11,9 @@ jobs:
     permissions:
       contents: write
       actions: write
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
       - uses: actions/checkout@v4
 
@@ -17,54 +21,156 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
-      - name: 编译发布版
+      - name: 解析版本号
         shell: pwsh
         run: |
-          $v = "${{ github.ref_name }}".TrimStart('v')
-          echo "使用版本号: $v"
-          dotnet restore TrustNTE.update\TrustNTE.update.csproj -p:Configuration=Release -p:RuntimeIdentifiers=win-x64 -p:SelfContained=true
-          dotnet publish TrustNTE.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=false -p:Version=$v -o publish
+          # 手动触发是干跑：不创建 Release、不改 notice.json，版本号用占位值。
+          if ("${{ github.event_name }}" -eq 'push') {
+            $v = "${{ github.ref_name }}".TrimStart('v')
+          } else {
+            $v = "0.0.0-ci"
+          }
+          "VERSION=$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "RELEASE_TAG=v$v" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "版本号: $v"
 
-      - name: 打包 zip
-        run: Compress-Archive -Path publish/* -DestinationPath TrustNTE_${{ github.ref_name }}.zip
+      # 更新器必须先编、先算哈希，再把哈希注入主程序。
+      # 主程序 csproj 在 UpdaterSha256 非空时跳过自己的 BuildAndCopyUpdater，
+      # 避免二次编译产出哈希不一致的更新器把 publish/ 里那份盖掉。
+      - name: 编译更新器（第一阶段）
+        shell: pwsh
+        run: |
+          dotnet publish TrustNTE.update\TrustNTE.update.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:Platform=x64 -p:PublishSingleFile=true `
+            -p:EnableCompressionInSingleFile=true -p:Version=0.0.10 `
+            -o publish_updater
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path "publish_updater/TrustNTE.update.exe")) {
+            throw "更新器编译失败：publish_updater/TrustNTE.update.exe 不存在"
+          }
+
+      - name: 计算更新器哈希
+        id: updaterhash
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash "publish_updater/TrustNTE.update.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "hash=$h" >> $env:GITHUB_OUTPUT
+          Write-Host "更新器哈希: $h"
+
+      - name: 编译发布版（第二阶段，注入哈希）
+        shell: pwsh
+        run: |
+          dotnet publish TrustNTE.csproj -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=false -p:Version=$env:VERSION `
+            -p:UpdaterSha256=${{ steps.updaterhash.outputs.hash }} -o publish
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # 第一阶段编好的更新器放进最终产物（csproj 注入哈希时已跳过自动复制）
+          Get-ChildItem "publish_updater" -File |
+            Where-Object { $_.Extension -ne '.pdb' } |
+            Copy-Item -Destination "publish" -Force
+
+          # 更新器运行时无法覆盖自身：额外放一份 .new 随更新包下发，
+          # 由主程序下次启动时换成正式文件；内容没变时主程序会直接删掉它
+          Copy-Item "publish/TrustNTE.update.exe" "publish/TrustNTE.update.exe.new" -Force
+
+      - name: 自检：注入的哈希与实际产物一致
+        shell: pwsh
+        run: |
+          $exe = "publish/TrustNTE.update.exe"
+          $dll = "publish/TrustNTE.dll"
+          if (-not (Test-Path $exe)) { throw "发布包里没有更新器，自动更新会失效" }
+          if (-not (Test-Path $dll)) { throw "发布包里没有主程序 DLL" }
+          $injected = "${{ steps.updaterhash.outputs.hash }}"
+          if ([string]::IsNullOrWhiteSpace($injected)) {
+            throw "哈希步骤没有产出 updaterhash，无法自检"
+          }
+          $actual = (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          # 不用 Assembly.LoadFile 读特性：pwsh 进程没有 WPF 上下文，枚举 WPF 主程序的
+          # 程序集特性会因 PresentationCore 解析失败而抛异常。改为直接读 DLL 字节。
+          # 注意：不能搜 key 名 "UpdaterSha256"——UpdateService.cs 的读取代码里就有这个
+          # 字符串字面量，会编进 DLL，搜 key 永远为真（假检查）。必须搜注入的「哈希值」：
+          # 64 位十六进制只可能来自 AssemblyMetadata，代码里不存在，缺失即为漏传。
+          $dllText = [System.Text.Encoding]::UTF8.GetString([System.IO.File]::ReadAllBytes((Resolve-Path $dll).Path))
+          if (-not $dllText.Contains($injected)) {
+            throw "主程序里没有注入的哈希值：构建参数漏传或 AssemblyMetadata 未生成"
+          }
+          Write-Host "产物哈希: $actual"
+          Write-Host "注入哈希: $injected"
+          if ($injected -ne $actual) {
+            throw "哈希不一致！注入值与实际更新器文件不匹配，自动更新会失效"
+          }
+          Write-Host "✓ 哈希注入一致"
+
+      - name: 打包更新包 zip
+        shell: pwsh
+        run: |
+          $zip = "TrustNTE_$env:RELEASE_TAG.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          Compress-Archive -Path publish/* -DestinationPath $zip -Force
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          "ZIP_SHA256=$hash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "ZIP_NAME=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host "更新包: $zip SHA256: $hash"
 
       - name: 安装 Inno Setup
         run: choco install innosetup -y --no-progress
 
       - name: 编译安装包
-        run: |
-          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=${{ github.ref_name }} /DMyAppVersion=${{ github.ref_name }} setup.iss
-          Rename-Item "installer/TrustNTE-setup.exe" "Installer.${{ github.ref_name }}.exe"
-
-      - name: 生成 SHA256 校验文件
         shell: pwsh
         run: |
-          $files = @(
-            "TrustNTE_${{ github.ref_name }}.zip",
-            "installer/Installer.${{ github.ref_name }}.exe"
-          )
-          foreach ($f in $files) {
-            $hash = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLower()
-            "$hash  $(Split-Path -Leaf $f)" | Out-File -FilePath "$f.sha256" -Encoding ascii
-            Write-Host "生成 $f.sha256 : $hash"
-          }
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" /DAppVersion=$env:VERSION setup.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Rename-Item "installer/TrustNTE-setup.exe" "Installer.$env:RELEASE_TAG.exe"
 
+      # 发布页只放安装程序和更新包；地图等大资源随更新包整体下发，不做文件级增量
       - name: 创建 Release 并上传
+        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
           files: |
-            TrustNTE_${{ github.ref_name }}.zip
-            installer/Installer.${{ github.ref_name }}.exe
-            TrustNTE_${{ github.ref_name }}.zip.sha256
-            installer/Installer.${{ github.ref_name }}.exe.sha256
+            ${{ env.ZIP_NAME }}
+            installer/Installer.${{ env.RELEASE_TAG }}.exe
+
+      # 更新 notice.json：版本号 + 新包 SHA256，提交回 main，客户端即可收到更新提示。
+      - name: 更新 notice.json
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          # 以 main 分支上的 notice.json 为准（它带着历次发布写入的哈希），而不是 tag 对应的那份
+          git fetch origin main
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git checkout -f -B main origin/main
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          python -c @'
+          import json, os
+          v, h = os.environ['VERSION'], os.environ['ZIP_SHA256']
+          with open('notice.json', 'r', encoding='utf-8') as f:
+              data = json.load(f)
+          data['version'] = v
+          data.setdefault('sha256', {})[v] = h
+          with open('notice.json', 'w', encoding='utf-8', newline='\n') as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write('\n')
+          '@
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add notice.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host "notice.json 无变化"; exit 0 }
+          git commit -m "chore: notice.json 更新到 $env:RELEASE_TAG"
+          git push origin main
 
       - name: Trigger MirrorChyanUploading
-        if: ${{ github.repository_owner == 'TrustNTE' }}
+        if: github.event_name == 'push' && github.repository_owner == 'TrustNTE'
         shell: bash
         run: |
           gh workflow run --repo "$GITHUB_REPOSITORY" mirrorchyan_release.yml -f tag="$RELEASE_TAG"
           gh workflow run --repo "$GITHUB_REPOSITORY" mirrorchyan_release_note.yml -f tag="$RELEASE_TAG"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ env.RELEASE_TAG }}

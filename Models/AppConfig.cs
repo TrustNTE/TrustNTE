@@ -3,6 +3,10 @@ using System.Collections.Generic;
 using TrustNTE.Models.Dps;
 using TrustNTE.Models.TaskConfigs;
 using TrustNTE.Models.Toolkit;
+using TrustNTE.Models.Position;
+using TrustNTE.Models.Heading;
+using TrustNTE.Models.Macro;
+using TrustNTE.Models.Pathing;
 
 namespace TrustNTE.Models
 {
@@ -25,19 +29,50 @@ namespace TrustNTE.Models
         public AutoCombatConfig Combat { get; set; } = new();             // 自动战斗配置（YOLO置信度、是否放大招）
         public AutoRedeemConfig AutoRedeem { get; set; } = new();         // 自动兑换码配置（兑换码列表、坐标等）
         public AutoDungeonConfig Dungeon { get; set; } = new();           // 自动副本配置
+        public MapMatchConfig MapMatch { get; set; } = new();             // 地图追踪配置（小地图取值圆心/半径、采样保存）
+        public PositionCaptureConfig PositionCapture { get; set; } = new();
+
+        public MinimapHeadingConfig Heading { get; set; } = new(); // 小地图朝向识别参数（匹配步长/阈值/模板尺寸等）
+
+        public PathPlayerConfig PathPlayer { get; set; } = new();   // 闭环走位参数（DegPerCount 标定值/到达半径/死区等）
+
+        public FishingCatchBattleConfig FishingCatchBattle { get; set; } = new(); // 鱼获大作战配置（捕鱼次数、鱼池清空决策）
 
         // ==========================================
         // 启动页配置
         // ==========================================
         [ObservableProperty] private string _gamePath = string.Empty;         // 游戏启动器路径
-        [ObservableProperty] private string _captureMode = "① PrintWindow";  // 截图引擎模式 (PrintWindow / WGC / DXGI 等)
+        [ObservableProperty] private string _captureMode = "① WGC";  // 截图引擎（带编号的显示名，见 ScreenCapturer.EngineDisplayNames；默认 WGC）
         [ObservableProperty] private string _triggerInterval = "50";          // 截图间隔毫秒数 (默认50ms=20帧)
         [ObservableProperty] private bool _startGameTogether = true;          // 启动引擎时，是否顺带拉起游戏
+        /// <summary>启动截图引擎时是否同时启用抓包工具（Npcap 定位抓包）。默认启用。</summary>
+        [ObservableProperty]
+        private bool _startCaptureWithEngine = true;
+        /// <summary>启动后在后台线程预加载大地图等重资产（热加载，低优先级、不卡界面）。默认关闭。</summary>
+        [ObservableProperty]
+        private bool _backgroundPreload = false;
+        /// <summary>画中画窗口：截图引擎运行中、游戏切到后台时，在桌面置顶显示游戏画面。默认关闭。</summary>
+        [ObservableProperty]
+        private bool _pipEnabled = false;
+        /// <summary>画中画窗口显示位置 (0=左下 1=右下 2=左上 3=右上)，默认右下角。</summary>
+        [ObservableProperty]
+        private int _pipPosition = 1;
+        /// <summary>录制页录制模式（持久化用户上次选择）。枚举序列化为字符串，调整枚举顺序不破坏旧配置。</summary>
+        [ObservableProperty]
+        private RecordMode _recordMode = RecordMode.MacroOnly;
         [ObservableProperty] private bool _isBackgroundMode = false;          // 是否开启后台截图（防遮挡）
 
         [ObservableProperty] private bool _isLogEnabled = true;               // 是否开启日志总开关
         [ObservableProperty] private double _maskOpacity = 0.1;               // 游戏内遮罩背景透明度 (0-1)
         [ObservableProperty] private double _maskTextOpacity = 1.0;           // 游戏内遮罩文字透明度 (0-1)
+        // 游戏内遮罩日志级别过滤：默认只显示信息(Info)，其余关闭
+        [ObservableProperty] private bool _maskLogInfo = true;
+        [ObservableProperty] private bool _maskLogWarn = false;
+        [ObservableProperty] private bool _maskLogError = false;
+        [ObservableProperty] private bool _maskLogDebug = false;
+        [ObservableProperty] private bool _maskLogTrace = false;
+        /// <summary>遮罩是否显示「截图」通道（CAPTURE 级：截图引擎心跳、抓帧耗时等）。</summary>
+        [ObservableProperty] private bool _maskLogCapture = false;
         [ObservableProperty] private bool _autoClaimRewards = false;          // 是否自动领取奖励（预留功能）
         [ObservableProperty] private bool _enableLocalApi = true;             // 是否开启本地 8888 端口 API
 
@@ -167,12 +202,22 @@ namespace TrustNTE.Models
         [ObservableProperty] private bool _autoRestartOnCrash = true;         // 游戏闪退时，是否自动重启游戏
         [ObservableProperty] private bool _autoResumeTask = true;             // 重连/重启后，是否自动恢复之前未完成的任务
         [ObservableProperty] private bool _idleGuardEnabled = true;           // 空闲守护：引擎未启动时，是否监控掉线和进入游戏
+        [ObservableProperty] private bool _taskSelfRescueRestartGame = false; // 任务自救失败（连续 5 次 ESC 回不到主界面）时，是否重启游戏
+        [ObservableProperty] private bool _mouseStealGuardEnabled = true;     // 鼠标被抢走（游戏失去前台）时，是否暂停任务
+        [ObservableProperty] private int _mouseStealPauseThreshold = 3;       // 连续被抢走超过该次数才暂停；前 N 次静默等待
 
         // ==========================================
         // 遮罩位置配置
         // ==========================================
-        // (0=左下 1=左上 2=右下 3=右上)
+        // 0=左下 1=右下 2=左上 3=右上（与首页「遮罩显示位置」下拉框顺序一致）
         [ObservableProperty] private int _maskPosition = 0;
+
+        // 快捷键遮罩提示：在游戏内日志遮罩上方再显示一层「已配置的快捷键」提示（跟随日志遮罩位置，日志遮罩关闭时一并隐藏）
+        [ObservableProperty] private bool _hotkeyHintMaskEnabled = false;
+        // 快捷键遮罩提示的可视行数（超过后循环滚动），范围在 HotkeyHintWindow.MinRows~MaxRows 内
+        [ObservableProperty] private int _hotkeyHintRowCount = 4;
+        // 快捷键遮罩提示的滚动速度（像素/秒），范围在 HotkeyHintWindow.MinScrollSpeed~MaxScrollSpeed 内
+        [ObservableProperty] private int _hotkeyHintScrollSpeed = 20;
 
         // ==========================================
         // 日志自定义颜色 (Hex格式)
@@ -191,8 +236,9 @@ namespace TrustNTE.Models
         // DPS 分析模块配置
         // ==========================================
         public DpsConfig Dps { get; set; } = new(); // DPS 抓包配置(网卡选择等)
-        /// <summary>DPS 风险告知勾选记忆(true 后下次启动免勾)。</summary>
-        /// 
         public bool RiskAccepted { get; set; } = false;
+
+        // 搜索历史：最近打开过的功能条目编号，最新的排在最前（上限见 SearchPageViewModel.MaxHistory）
+        public List<string> SearchHistory { get; set; } = new();
     }
 }

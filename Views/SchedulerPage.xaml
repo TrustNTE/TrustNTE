@@ -82,7 +82,7 @@
                 <StackPanel Orientation="Horizontal">
                     <ui:Button Content="{helpers:Trans '导出当前组'}" Command="{Binding ExportGroupCommand}" />
                     <ui:Button Content="{helpers:Trans '导入配置组'}" Command="{Binding ImportGroupCommand}" Margin="8,0,0,0" />
-                    <ui:Button Content="{helpers:Trans '刷新页面'}" Command="{Binding RefreshScriptsCommand}" Margin="8,0,0,0" />
+                    <ui:Button Content="{helpers:Trans '刷新页面'}" Command="{Binding RefreshPageCommand}" Margin="8,0,0,0" />
                     <ui:Button Content="{helpers:Trans '📖 文档'}" Command="{Binding OpenDocCommand}" Margin="8,0,0,0" />
                 </StackPanel>
             </StackPanel>

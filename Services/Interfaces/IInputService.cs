@@ -45,7 +45,7 @@ namespace TrustNTE.Services.Interfaces
         /// <summary>
         /// 瞬移物理点击：强行拉到前台，记录并移动鼠标点击，然后瞬间还原鼠标。
         /// 专门用于破解 UE 引擎（如音游按钮）。
-        /// [新增] isLeft：支持右键物理点击（战斗锁定目标场景），默认左键，存量调用零改动。
+        /// isLeft：支持右键物理点击（战斗锁定目标场景），默认左键，存量调用零改动。
         /// </summary>
         void SendPhysicalClickWithRestore(IntPtr hWnd, int clientX, int clientY, bool isLeft = true);
     }

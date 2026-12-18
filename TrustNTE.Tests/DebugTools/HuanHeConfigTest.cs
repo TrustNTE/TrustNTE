@@ -35,19 +35,19 @@ public sealed class HuanHeConfigTest
     public double DigitZoom { get; set; } = 3.0;
     public int BinThreshold { get; set; } = 0;
 
-    // —— ★ 数字识别总开关(默认关:白环判满用不到;D 键切换) ——
+    // ——   数字识别总开关(默认关:白环判满用不到;D 键切换) ——
     public bool UseDigitOcr { get; set; } = false;
 
-    // —— ★ 自动保存防垃圾(加载画面/切角色时的翻转不落盘) ——
+    // ——   自动保存防垃圾(加载画面/切角色时的翻转不落盘) ——
     public bool AutoSaveRequireStable { get; set; } = true;
     public double AutoSaveMaxBriRange { get; set; } = 25;   // 亮度历史极差>此值=画面剧变,不存
     public int AutoSaveCooldownMs { get; set; } = 1500;     // 两次自动保存最小间隔
 
-    // —— ★ 模板来源:主项目 Assets 官方图标(文件名=元素名,原样使用不改名) ——
+    // ——   模板来源:主项目 Assets 官方图标(文件名=元素名,原样使用不改名) ——
     public string GameIconDir { get; set; } = "Assets/Nte_CharacterAttributes";
     public bool ResizeTemplateToRoi { get; set; } = true;   // 资源图任意分辨率,自动缩到 ROI 尺寸
 
-    // —— ★ 白色进度环判满(主判据) ——
+    // ——   白色进度环判满(主判据) ——
     public bool UseRingDetection { get; set; } = true;
     public double RingInnerRatio { get; set; } = 0.60;
     public double RingOuterRatio { get; set; } = 1.05;

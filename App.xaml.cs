@@ -9,8 +9,10 @@ using System.Threading.Tasks;
 using System.Windows;
 using TrustNTE.Helpers;
 using TrustNTE.Services;
-using TrustNTE.Services.Dps; 
+using TrustNTE.Services.Dps;
+using TrustNTE.Services.Dps.LocalV2;
 using TrustNTE.Services.Fishing;
+using TrustNTE.Services.Game;
 using TrustNTE.Services.Implementations;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.Services.Interfaces.Implementations;
@@ -120,7 +122,7 @@ namespace TrustNTE
                 services.AddSingleton<IInputService, InputService>();
                 services.AddSingleton<INteInteractionService, NteInteractionService>();
                 services.AddSingleton<ILogService, LogService>();
-                services.AddSingleton<IDpsCoreService, DpsCoreService>();
+                services.AddSingleton<IDpsCoreService, DpsLocalEngineV2>();
                 services.AddSingleton<IOcrService, OnnxOcrService>();
 
                 services.AddSingleton<LauncherService>();
@@ -137,6 +139,18 @@ namespace TrustNTE
                 services.AddSingleton<IFileDialogService, FileDialogService>();
                 services.AddSingleton<IShellService, ShellService>();
                 services.AddSingleton<IMapMatchService, MapMatchService>();
+                services.AddSingleton<IPositionService, TrustNTE.Services.Position.PositionService>();
+                services.AddSingleton<IHeadingService, TrustNTE.Services.Heading.MinimapHeadingService>();
+                services.AddSingleton<TrustNTE.Services.NteAutoDungeonTemplateService>(); // 自动副本图集
+                // 副本进本：共用引擎 + 每副本一个薄 Flow
+                services.AddSingleton<TrustNTE.Services.Dungeon.DungeonFlowEngine>();
+                services.AddSingleton<TrustNTE.Services.Dungeon.ExperienceDungeonFlow>();
+                services.AddSingleton<TrustNTE.Services.Dungeon.AbilityMaterialDungeonFlow>();
+                services.AddSingleton<TrustNTE.Services.Dungeon.ArcPlateDungeonFlow>();
+                services.AddSingleton<TrustNTE.Services.Dungeon.EmptyCurtainDungeonFlow>();
+                services.AddSingleton<TrustNTE.Services.Dungeon.PilgrimageDungeonFlow>();
+                services.AddSingleton<TrustNTE.Services.Dungeon.HuntDungeonFlow>();
+
                 services.AddSingleton<TrustNTE.ViewModels.RedeemCodeWindowViewModel>();
                 services.AddSingleton<IInputRouter, InputRouter>();
                 services.AddSingleton<NteRenderContextManager>();
@@ -148,6 +162,8 @@ namespace TrustNTE
                 services.AddSingleton<IVersionActivityCatalogService, VersionActivityCatalogService>();
                 services.AddSingleton<IVersionActivityStateService, VersionActivityStateService>();
                 services.AddSingleton<NteFishingCatchBattleTemplateService>();
+                // 鱼获大作战配置：与 AppConfig.FishingCatchBattle 同实例，Runner 与 VM 共享、随 AppConfig 持久化
+                services.AddSingleton(sp => sp.GetRequiredService<TrustNTE.Services.Interfaces.IConfigService>().Load().FishingCatchBattle);
                 services.AddSingleton<SpearFishRunner>();
 
 
@@ -162,6 +178,10 @@ namespace TrustNTE
 
                 //每日活跃度
                 services.AddSingleton<TrustNTE.Services.Triggers.DailyActiveTrigger>();
+                //环合检测(JS vision.HuanHe 数据源;与 QEnergyDetector 同级同构)
+                services.AddSingleton<TrustNTE.Services.Triggers.HuanHeDetector>();
+
+
 
 
                 // ── 工具箱 ──
@@ -179,7 +199,17 @@ namespace TrustNTE
                 services.AddSingleton<FishingTemplateService>();
                 services.AddSingleton<AutoStoryTemplateService>();
                 services.AddSingleton<NteGameStateTemplateService>();
+                services.AddSingleton<NteMacroTemplateService>();
+                services.AddSingleton<NteLauncherLogReader>();
                 services.AddSingleton<GameSupervisorService>();
+                // 主界面自救（房子+气泡=主界面；ESC 自救循环，失败可按设置重启游戏）
+                services.AddSingleton<TrustNTE.Services.Detectors.NteSelfRescueTemplateService>();
+                services.AddSingleton<TrustNTE.Services.Detectors.NteSelfRescueDetector>();
+                services.AddSingleton<TrustNTE.Services.Detectors.NteSelfRescueRunner>();
+                // 鼠标被抢走守卫：任务运行时连续被抢 N 次 → 暂停任务 + 弹置顶提示
+                services.AddSingleton<TrustNTE.Services.Game.MouseStealGuardService>();
+                // 前台闸门：失焦时任务原地挂起（不停止），回到游戏自动继续
+                services.AddSingleton<TrustNTE.Services.Game.GameForegroundGate>();
 
                 // 钓鱼模块子服务
                 services.AddTransient<FishingBarController>();
@@ -200,13 +230,20 @@ namespace TrustNTE
                 services.AddSingleton<StartPageViewModel>();
                 services.AddSingleton<SettingsPageViewModel>();
                 services.AddSingleton<RealTimePageViewModel>();
+                services.AddSingleton<MapTrackingPageViewModel>();
                 services.AddSingleton<SchedulerViewModel>();        // 调度器页
                 services.AddSingleton<JsScriptViewModel>();         // JS 脚本页
                 services.AddSingleton<RecordPageViewModel>();
+                services.AddSingleton<PathPlayerPageViewModel>();   // 路线走位页（闭环 PathPlayer）
                 services.AddSingleton<GachaAnalysisPageViewModel>(); //抽卡分析页
-                services.AddSingleton<DpsAnalysisPageViewModel>();            // DPS 统计页 
-                services.AddSingleton<IDpsWindowService, DpsWindowService>(); // DPS 独立窗口服务
-                services.AddSingleton<IDpsCoreClient, DpsCoreClient>();
+                 // ===== DPS 窗口（同进程独立窗口 + MVVM，VM 全部单例） =====
+                services.AddSingleton<TrustNTE.Services.Dps.DpsUiOptionsStore>();
+                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsSettingsViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsRiskViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsDashboardViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsCharacterDetailViewModel>();
+                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsWindowViewModel>();
+                services.AddSingleton<IDpsWindowService, TrustNTE.Services.Dps.DpsWindowService>();
 
 
                 services.AddSingleton<TaskSettingsPageViewModel>();
@@ -220,6 +257,10 @@ namespace TrustNTE
                 services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.HuntDungeonViewModel>();
                 services.AddSingleton<HotKeySettingsPageViewModel>();
                 services.AddTransient<AssistantPageViewModel>();
+
+                // 全局功能搜索（搜索服务 + 搜索页 VM）
+                services.AddSingleton<ISearchService, SearchService>();
+                services.AddSingleton<SearchPageViewModel>();
 
                 // Task Modules
                 services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoCombatViewModel>();
@@ -246,12 +287,15 @@ namespace TrustNTE
                 services.AddTransient<SchedulerPage>();             // 调度器页
                 services.AddTransient<JsScriptPage>();              // JS 脚本页
                 services.AddTransient<RecordPage>();
+                services.AddTransient<MapTrackingPage>();           // 地图追踪页
+                services.AddTransient<PathPlayerPage>();            // 路线走位（嵌在地图追踪页标签内）
                 services.AddTransient<GachaAnalysisPage>(); // 抽卡分析页
 
                 services.AddTransient<AssistantPage>();
                 services.AddSingleton<MainWindow>();
                 services.AddSingleton<IHotKeyService, HotKeyService>();
                 services.AddTransient<HotKeySettingsPage>();
+                services.AddTransient<SearchPage>();
 
                 // 一键兑换
                 services.AddSingleton<TrustNTE.Services.AutoRedeemCode.RedemptionTemplateService>();
@@ -270,6 +314,9 @@ namespace TrustNTE
                 automationSvc.Triggers.ExtraBusyCheck = () => scheduler.IsRunning;
                 //注入断线时的清场钩子
                 automationSvc.Supervisor.OnLanesStop = () => scheduler.Stop();
+
+                // 鼠标被抢走守卫：任务运行时监测前台，超过阈值暂停任务并弹窗
+                ServiceProvider.GetRequiredService<TrustNTE.Services.Game.MouseStealGuardService>().Start();
 
                 var configService = ServiceProvider.GetRequiredService<IConfigService>();
                 var config = configService.Load();
@@ -311,6 +358,11 @@ namespace TrustNTE
 
                 // 强行拉起快捷键统筹服务！启动即生效，无需点开快捷键设置页 启动软件即可使用快捷键
                 ServiceProvider.GetRequiredService<HotkeyCoordinatorService>();
+
+                // 「热加载」开关（默认关）：启动后后台线程预加载大地图等重资产。
+                // 大地图本身已是后台懒加载（永不卡 UI），这里只是让它提前开始，首次地图匹配零等待。
+                if (config.BackgroundPreload)
+                    ServiceProvider.GetRequiredService<TrustNTE.Services.Interfaces.IMapMatchService>().Warmup();
 
                 MainWindow mainWindow = ServiceProvider.GetRequiredService<MainWindow>();
                 mainWindow.Show();

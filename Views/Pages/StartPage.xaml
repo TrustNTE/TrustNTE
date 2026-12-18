@@ -23,19 +23,19 @@
                 <comp:CaptureCardControl DataContext="{Binding}" />
 
                 <!-- 3. 启动器 -->
-                <comp:LauncherCardControl DataContext="{Binding}" />
+                <comp:LauncherCardControl helpers:Searchable.Id="start.launcher" DataContext="{Binding}" />
 
                 <!-- 4. API 服务 -->
-                <comp:ApiCardControl DataContext="{Binding}" />
+                <comp:ApiCardControl helpers:Searchable.Id="start.api" DataContext="{Binding}" />
 
                 <!-- 5. 日志控制 -->
-                <comp:LogCardControl DataContext="{Binding}" />
+                <comp:LogCardControl helpers:Searchable.Id="start.log" DataContext="{Binding}" />
 
                 <!-- 6. 按键与点击测试 -->
-                <comp:KeyTestCardControl DataContext="{Binding}" />
+                <comp:KeyTestCardControl helpers:Searchable.Id="start.keytest" DataContext="{Binding}" />
 
                 <!-- 7. 文字 OCR 测试 -->
-                <comp:OcrTestCardControl DataContext="{Binding}" />
+                <comp:OcrTestCardControl helpers:Searchable.Id="start.ocr" DataContext="{Binding}" />
 
             </StackPanel>
         </ScrollViewer>

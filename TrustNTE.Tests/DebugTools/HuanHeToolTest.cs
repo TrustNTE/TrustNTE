@@ -55,9 +55,9 @@ public sealed class HuanHeToolTest : IDebugToolTest
         bool? lastFull = null;
         long lastSaveMs = int.MinValue;
         string lastElement = "?";
-        const string win = "HuanHe S=采样 E/F=基线 X=清 A=自动 D=数字 R=重载 C=重置 ESC=退出";
+        const string win = "HuanHe S=采样 E/F=基线 X=清 A=自动 D=数字 R=重载 T=图鉴 C=重置 ESC=退出";
 
-        Console.WriteLine($"模板元素({detector.IconTemplateCount}): {string.Join(", ", detector.IconTemplateNames)}");
+        Console.WriteLine($"模板元素({detector.IconTemplateCount}): {string.Join(", ", detector.IconTemplateDisplayNames)}");
         Console.WriteLine($"图标模板: {detector.IconTemplateCount} 张(掩模{(cfg.UseTemplateMask ? "开" : "关")}) | 数字模板: {detector.TemplateDigitCount} 个");
         Console.WriteLine($"判满: 白环阈值{cfg.RingFullThreshold:F2} 防抖{cfg.RingConfirmFrames}帧 满值参考{cfg.RingFullReferenceRatio:F3} | 数字识别: {(cfg.UseDigitOcr ? "开" : "关(D键开)")} | 颜色基线 {cfg.CircleEmptyColors.Count} 套(辅助)");
 
@@ -180,6 +180,7 @@ public sealed class HuanHeToolTest : IDebugToolTest
                         lastElement = "?";
                         Console.WriteLine($"\n模板已重载: {detector.IconTemplateCount} 张 [{string.Join(", ", detector.IconTemplateNames)}]");
                     }
+                    else if (k is 't' or 'T') { detector.ShowGallery(); }
                     else if (k is 'c' or 'C') { detector.ResetConfirm(); lastAutoSaved = null; }
                 }
             }
@@ -250,15 +251,26 @@ public sealed class HuanHeToolTest : IDebugToolTest
         var meta = new
         {
             time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff"),
-            trueValue, element, auto,
-            ocr = r.OcrRaw, ocrScore = r.OcrScore,
-            value = r.RawValue, confirmed = r.ConfirmedValue,
+            trueValue,
+            element,
+            auto,
+            ocr = r.OcrRaw,
+            ocrScore = r.OcrScore,
+            value = r.RawValue,
+            confirmed = r.ConfirmedValue,
             iconScore = r.IconScore,
             iconRoi = new { r.IconRoiUsed.X, r.IconRoiUsed.Y, r.IconRoiUsed.Width, r.IconRoiUsed.Height },
             iconColorBgr = new { b = r.IconColor.Item0, g = r.IconColor.Item1, r = r.IconColor.Item2 },
             ring = new { ratio = r.RingWhiteRatio, percent = r.RingPercent, full = r.RingFull },
-            circle = new { element = r.CircleElement, brightness = r.CircleBrightness, delta = r.CircleDelta,
-                           emptyDist = r.CircleEmptyDist, fullDist = r.CircleFullDist, full = r.CircleFull },
+            circle = new
+            {
+                element = r.CircleElement,
+                brightness = r.CircleBrightness,
+                delta = r.CircleDelta,
+                emptyDist = r.CircleEmptyDist,
+                fullDist = r.CircleFullDist,
+                full = r.CircleFull
+            },
         };
         File.AppendAllText(Path.Combine(cfg.SampleDir, "samples.jsonl"),
             JsonSerializer.Serialize(meta) + Environment.NewLine);

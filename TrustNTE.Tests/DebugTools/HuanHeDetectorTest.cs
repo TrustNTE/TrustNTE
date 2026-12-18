@@ -34,7 +34,7 @@ public sealed class HuanHeFrameResultTest : IDisposable
     public double CircleFullDist = -1;
     public bool? CircleFull;
 
-    // —— ★ 白环判满 ——
+    // ——   白环判满 ——
     public double RingWhiteRatio;
     public double RingPercent;      // 估算进度 0~1
     public bool? RingFull;          // 防抖后的判定
@@ -80,6 +80,21 @@ public sealed class HuanHeDetectorTest : IDisposable
 
     private static readonly string[] ImgExts = { ".png", ".bmp", ".jpg", ".jpeg", ".webp" };
 
+    // ——   rect编号→元素名:JSON矩形块没名字,代码兜底叫rect0~5,这里翻译成人话
+    //    默认按"从左到右=光灵咒暗魂相"推测,按T弹图鉴核对,不符就调换两行位置
+    private static readonly Dictionary<string, string> ElemNameMap = new()
+    {
+        ["rect0"] = "光",
+        ["rect1"] = "灵",
+        ["rect2"] = "咒",
+        ["rect3"] = "暗",
+        ["rect4"] = "魂",
+        ["rect5"] = "相",
+    };
+    public static string DisplayName(string tplName) =>
+        ElemNameMap.TryGetValue(tplName, out var n) ? n : tplName;
+    public IEnumerable<string> IconTemplateDisplayNames => _iconTpls.Select(t => DisplayName(t.Name));
+
     /// <summary>中文/特殊字符路径安全读取(ImRead 不一定支持,统一走 ImDecode)</summary>
     private static Mat ImReadSafe(string path, ImreadModes mode = ImreadModes.Color)
     {
@@ -106,6 +121,22 @@ public sealed class HuanHeDetectorTest : IDisposable
         foreach (var (el, fb) in _fullBases)
         { double d = Dist(color, fb); if (d < bd) { bd = d; best = el; } }
         return best;
+    }
+
+    /// <summary>模板图鉴(T键):弹出全部模板,窗口标题=模板名→显示名,核对rectN对应哪个元素</summary>
+    public void ShowGallery()
+    {
+        if (_iconTpls.Count == 0) { Console.WriteLine("没有已加载的模板"); return; }
+        foreach (var (name, tpl, _) in _iconTpls)
+        {
+            double f = tpl.Width < 100 ? 4 : 1;
+            using var big = new Mat();
+            Cv2.Resize(tpl, big, new OpenCvSharp.Size(Math.Max(1, (int)(tpl.Width * f)), Math.Max(1, (int)(tpl.Height * f))), 0, 0, InterpolationFlags.Nearest);
+            Cv2.ImShow($"{name} = {DisplayName(name)}", big);
+        }
+        Console.WriteLine("图鉴:窗口标题=模板名→显示名。对照颜色核对,顺序不对改ElemNameMap后按R重载。按任意键关闭…");
+        Cv2.WaitKey(0);
+        Cv2.DestroyAllWindows();
     }
 
     // ============ 模板加载:Assets 官方图(原名) → atlas json 裁片 → TestAssets 手工覆盖 ============
@@ -260,7 +291,7 @@ public sealed class HuanHeDetectorTest : IDisposable
                     int mcx = search.X + bestLoc.X + bw / 2;
                     int mcy = search.Y + bestLoc.Y + bh / 2;
                     iconRect = new Rect(mcx - _cfg.IconW / 2, mcy - _cfg.IconH / 2, _cfg.IconW, _cfg.IconH);
-                    r.Element = bestEl;
+                    r.Element = DisplayName(bestEl);
                 }
             }
         }
@@ -274,6 +305,24 @@ public sealed class HuanHeDetectorTest : IDisposable
             using var center = iconSub.SubMat(new Rect((iconSub.Width - cw) / 2, (iconSub.Height - ch) / 2, cw, ch));
             var mean = Cv2.Mean(center);
             r.IconColor = new Vec3b((byte)mean[0], (byte)mean[1], (byte)mean[2]);
+        }
+
+        // 元素颜色兜底:模板分没过阈值时,用图内色和你采的6元素基线比距离,取最近者
+        if (string.IsNullOrEmpty(r.Element) || r.Element.Length != 2 || "光灵咒暗魂相".IndexOf(r.Element) < 0)
+
+        {
+            var near = NearestBaselineElement(
+                new Vec3f(r.IconColor.Item0, r.IconColor.Item1, r.IconColor.Item2),
+                Math.Max(1, _cfg.CircleElementMatchDist));
+            if (near != null)
+            {
+                // 暗/魂裁决(与通道顺序无关):紫色=品红系,G通道是三通道最小;蓝色=魂,G居中。
+                // BGR/RGB 两种排布下 Item1 恒为 G,所以只看 G 是否最小,不怕通道顺序。
+                near = (r.IconColor.Item1 < r.IconColor.Item0 && r.IconColor.Item1 < r.IconColor.Item2)
+                     ? "暗" : "魂";
+                r.Element = near;
+            }
+
         }
 
         if (_iconTpls.Count > 0) r.IconFound = r.IconScore >= _cfg.IconScoreThreshold;
@@ -390,7 +439,7 @@ public sealed class HuanHeDetectorTest : IDisposable
         _hasLast = true;
     }
 
-    // ============ ★ 白色进度环判满 + 防抖 + 进度估算 ============
+    // ============   白色进度环判满 + 防抖 + 进度估算 ============
     private void MeasureRing(HuanHeFrameResultTest r, Mat frame)
     {
         r.RingWhiteRatio = 0; r.RingPercent = 0;

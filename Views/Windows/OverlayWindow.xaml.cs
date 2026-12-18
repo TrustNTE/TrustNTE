@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -17,11 +18,14 @@ namespace TrustNTE.Views
         [DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr hwnd, int index);
         [DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr hwnd, int index, int newStyle);
 
+        private bool _isClosed;   // Close 后 WPF 禁止再改 Visibility / Show；自建标志比 IsLoaded 可靠（Loaded 异步触发）
+
         public OverlayWindow()
         {
             InitializeComponent();
             LogConsole.MaxVisibleLines = 10;
             this.SourceInitialized += OverlayWindow_SourceInitialized;
+            this.Closed += (_, _) => _isClosed = true;
         }
 
         private void OverlayWindow_SourceInitialized(object? sender, EventArgs e)
@@ -33,8 +37,14 @@ namespace TrustNTE.Views
 
         public void EnqueueLine(string line)
         {
-            if (line.Contains("[DEBUG]")) return; // 遮罩保持安静，测试看日志窗口
+            // 级别过滤统一由 LogConsole 的 _maskAllowedLevels 处理（可通过 SetMaskAllowedLevels 实时调整）
             LogConsole.EnqueueLine(line);
+        }
+
+        /// <summary>设置遮罩允许显示的日志级别（纯并集）。由 StartPageViewModel 在勾选变化时调用。</summary>
+        public void SetMaskAllowedLevels(IEnumerable<TrustNTE.Views.Controls.LogEntryLevel> levels)
+        {
+            LogConsole.SetMaskAllowedLevels(levels);
         }
 
         public void SetBackgroundOpacity(double opacity)
@@ -50,6 +60,8 @@ namespace TrustNTE.Views
 
         public void ShowMask(double x, double y, double width, double height)
         {
+            // 已 Close 的窗口不能改 Visibility / 调 Show()；调用方(WindowService)负责重建
+            if (_isClosed) return;
             this.Left = x;
             this.Top = y;
             this.Width = width;
@@ -60,6 +72,7 @@ namespace TrustNTE.Views
 
         public void HideMask()
         {
+            if (_isClosed) return;
             if (this.IsVisible) this.Hide();
         }
     }

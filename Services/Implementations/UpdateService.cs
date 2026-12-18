@@ -19,6 +19,9 @@ namespace TrustNTE.Services
         private readonly IConfigService _configService;
         private const string NoticeUrl = "https://raw.githubusercontent.com/TrustNTE/TrustNTE/main/notice.json";
 
+        // 更新器哈希不再写死在源码里：CI 先编更新器、算哈希，再把哈希作为编译参数
+        // (-p:UpdaterSha256) 注入程序集元数据。见 GetPinnedUpdaterHash()。
+
         // Mirror酱：一期只支持全量 ZIP（os=win / arch 留空 / channel=stable）
         private const string MirrorApiUrl =
             "https://mirrorchyan.com/api/resources/TrustNTE/latest?current_version=&os=win&arch=&channel=stable&user_agent=TrustNTE&cdk={0}";
@@ -28,6 +31,17 @@ namespace TrustNTE.Services
             _configService = configService;
             _httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
             _httpClient.DefaultRequestHeaders.Add("User-Agent", "TrustNTE-Updater");
+        }
+
+        // 从程序集元数据读取 CI 构建期注入的更新器哈希。
+        // 本地开发构建没有注入（csproj 在 UpdaterSha256 为空时不生成该特性），返回 null 表示跳过校验；
+        // 发布构建始终带有此特性，此时校验为强制、失败即拒绝启动更新器（fail-closed）。
+        private static string? GetPinnedUpdaterHash()
+        {
+            var attr = typeof(UpdateService).Assembly
+                .GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(a => a.Key == "UpdaterSha256");
+            return string.IsNullOrWhiteSpace(attr?.Value) ? null : attr!.Value;
         }
 
         private static string GetCurrentVersion()
@@ -186,6 +200,29 @@ namespace TrustNTE.Services
             {
                 error = "更新程序不存在，请重新下载完整安装包。";
                 return false;
+            }
+
+            // 只有发布构建（CI 注入了 UpdaterSha256）才做更新器哈希校验；
+            // 本地开发构建没有注入值，跳过——否则写死任何常量都会随每次编译漂移而死锁。
+            var pinned = GetPinnedUpdaterHash();
+            if (pinned is not null)
+            {
+                try
+                {
+                    using var sha = SHA256.Create();
+                    using var fs = File.OpenRead(updaterPath);
+                    string actual = Convert.ToHexString(sha.ComputeHash(fs));
+                    if (!string.Equals(actual, pinned, StringComparison.OrdinalIgnoreCase))
+                    {
+                        error = "更新程序校验失败，请重新下载完整安装包。";
+                        return false;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    error = $"无法校验更新程序：{ex.Message}";
+                    return false;
+                }
             }
 
             string fullArgs = $"{baseArgs} --restart-from-pid={Environment.ProcessId}";

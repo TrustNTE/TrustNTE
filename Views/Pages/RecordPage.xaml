@@ -54,6 +54,19 @@
                                            VerticalAlignment="Center"
                                            Foreground="{ui:ThemeResource SystemFillColorCriticalBrush}" />
                             </Border>
+                            <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}" CornerRadius="4" Padding="10,4"
+                                    Visibility="{Binding IsRecording, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="{Binding PositionPointsText}" FontSize="12" VerticalAlignment="Center"
+                                           Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
+                            </Border>
+                            <!-- 录制中实时小地图朝向（录制开始自动启用识别，250ms 刷新；停录隐藏） -->
+                            <Border Background="{ui:ThemeResource ControlFillColorDefaultBrush}" CornerRadius="4" Padding="10,4"
+                                    Margin="8,0,0,0"
+                                    Visibility="{Binding IsRecording, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <TextBlock Text="{Binding HeadingLiveText}" FontSize="12" FontFamily="Consolas"
+                                           VerticalAlignment="Center"
+                                           Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
+                            </Border>
                         </StackPanel>
                         <!-- 热键提示（保留你的 Grid 两列改法，折行正常） -->
                         <Grid Margin="0,8,0,0">
@@ -74,19 +87,71 @@
                 <!-- 卡2：录制选项 -->
                 <ui:Card Margin="0,12,0,0" Padding="16,10">
                     <Grid>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{helpers:Trans '宏名称'}" VerticalAlignment="Center" />
-                            <ui:TextBox Text="{Binding MacroName, UpdateSourceTrigger=PropertyChanged}"
-                                        PlaceholderText="{helpers:Trans '留空自动命名 Nte_日期_时间'}"
-                                        Width="240" Margin="8,0,16,0" VerticalAlignment="Center" />
-                            <CheckBox Content="{helpers:Trans '停止后自动保存'}"
-                                      IsChecked="{Binding AutoSaveOnStop}"
-                                      ToolTip="{helpers:Trans '勾选后停止录制即自动保存到宏目录，不弹窗'}"
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <!-- 第 1 行：录制模式 / 宏名称 / 自动保存 / 刷新 -->
+                        <Grid Grid.Row="0">
+                            <StackPanel Orientation="Horizontal">
+                                <!-- 录制模式下拉框（Q3：默认录制宏、持久化） -->
+                                <ComboBox ItemsSource="{Binding RecordModeOptions}"
+                                          SelectedItem="{Binding SelectedRecordMode, Mode=TwoWay}"
+                                          IsEnabled="{Binding CanEditMode}"
+                                          MinWidth="120" Margin="0,0,12,0" VerticalAlignment="Center"
+                                          ToolTip="{helpers:Trans '录制宏：仅键鼠事件；录制定位：仅坐标轨迹；录制宏+定位：两者都录'}" />
+                                <TextBlock Text="{helpers:Trans '宏名称'}" VerticalAlignment="Center" />
+                                <ui:TextBox Text="{Binding MacroName, UpdateSourceTrigger=PropertyChanged}"
+                                            PlaceholderText="{helpers:Trans '留空自动命名 Nte_日期_时间'}"
+                                            Width="240" Margin="8,0,16,0" VerticalAlignment="Center" />
+                                <CheckBox Content="{helpers:Trans '停止后自动保存'}"
+                                          IsChecked="{Binding AutoSaveOnStop}"
+                                          ToolTip="{helpers:Trans '勾选后停止录制即自动保存到宏目录，不弹窗'}"
+                                          VerticalAlignment="Center" />
+                            </StackPanel>
+                            <ui:Button Content="{helpers:Trans '刷新'}" Icon="{ui:SymbolIcon ArrowClockwise24}"
+                                       Command="{Binding RefreshMacrosCommand}"
+                                       HorizontalAlignment="Right" VerticalAlignment="Center" />
+                        </Grid>
+                        <!-- 第 2 行（新增）：回放位置门控选项 -->
+                        <Grid Grid.Row="1" Margin="0,10,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <CheckBox Grid.Column="0"
+                                      Content="{helpers:Trans '回放前校验位置'}"
+                                      IsChecked="{Binding PositionGateEnabled}"
+                                      IsEnabled="{Binding PositionGateAvailable}"
+                                      ToolTip="{helpers:Trans '保存时写入宏文件：回放前比对当前坐标与录制起点，偏差超过容差则拒绝回放'}"
                                       VerticalAlignment="Center" />
-                        </StackPanel>
-                        <ui:Button Content="{helpers:Trans '刷新'}" Icon="{ui:SymbolIcon ArrowClockwise24}"
-                                   Command="{Binding RefreshMacrosCommand}"
-                                   HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            <ui:TextBox Grid.Column="1"
+                                        Text="{Binding PositionGateRadiusText, UpdateSourceTrigger=PropertyChanged}"
+                                        PlaceholderText="300"
+                                        Width="64"
+                                        Margin="12,0,4,0"
+                                        VerticalAlignment="Center"
+                                        IsEnabled="{Binding PositionGateAvailable}" />
+                            <TextBlock Grid.Column="2" Text="cm" VerticalAlignment="Center"
+                                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Column="3"
+                                       Text="{Binding PositionGateHint}"
+                                       FontSize="12" Margin="12,0,0,0"
+                                       VerticalAlignment="Center" TextWrapping="Wrap"
+                                       Foreground="{ui:ThemeResource SystemFillColorCautionBrush}"
+                                       Visibility="{Binding PositionGateAvailable, Converter={StaticResource BooleanToInverseVisibilityConverter}}" />
+                        </Grid>
+                        <!-- 第 3 行（新增）：合并宏与定位（仅"录制宏+定位"模式可见，Q16 不持久化） -->
+                        <CheckBox Grid.Row="2" Margin="0,10,0,0"
+                                  Content="{helpers:Trans '合并宏与定位'}"
+                                  IsChecked="{Binding IsMergePositionChecked, Mode=TwoWay}"
+                                  IsEnabled="{Binding CanEditMode}"
+                                  Visibility="{Binding IsMergeVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                  ToolTip="{helpers:Trans '勾选：保存为 1 个合并文件；不勾选：宏与定位分成两个文件（名称.json + 名称.定位.json）'}"
+                                  VerticalAlignment="Center" />
                     </Grid>
                 </ui:Card>
             </StackPanel>
@@ -105,20 +170,26 @@
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="60" />
                                 <ColumnDefinition Width="90" />
+                                <ColumnDefinition Width="80" />
                                 <ColumnDefinition Width="100" />
                                 <ColumnDefinition Width="150" />
-                                <ColumnDefinition Width="220" />
+                                <ColumnDefinition Width="210" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" Text="{helpers:Trans '名称'}" FontSize="12"
                                        Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Grid.Column="1" Text="{helpers:Trans '步数'}" FontSize="12" TextAlignment="Right"
+                            <TextBlock Grid.Column="1" Text="{helpers:Trans '类型'}" FontSize="12" TextAlignment="Right"
                                        Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Grid.Column="2" Text="{helpers:Trans '大小'}" FontSize="12" TextAlignment="Right"
+                            <TextBlock Grid.Column="2" Text="{helpers:Trans '步数'}" FontSize="12" TextAlignment="Right"
                                        Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Grid.Column="3" Text="{helpers:Trans '保存时间'}" FontSize="12" Padding="10,0,0,0"
+                            <TextBlock Grid.Column="3" Text="{helpers:Trans '定位点数'}" FontSize="12" TextAlignment="Right"
                                        Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
-                            <TextBlock Grid.Column="4" Text="{helpers:Trans '操作'}" FontSize="12" TextAlignment="Right"
+                            <TextBlock Grid.Column="4" Text="{helpers:Trans '大小'}" FontSize="12" TextAlignment="Right"
+                                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Column="5" Text="{helpers:Trans '保存时间'}" FontSize="12" Padding="10,0,0,0"
+                                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
+                            <TextBlock Grid.Column="6" Text="{helpers:Trans '操作'}" FontSize="12" TextAlignment="Right"
                                        Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
                         </Grid>
                     </Border>
@@ -139,10 +210,12 @@
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="60" />
                                                 <ColumnDefinition Width="90" />
+                                                <ColumnDefinition Width="80" />
                                                 <ColumnDefinition Width="100" />
                                                 <ColumnDefinition Width="150" />
-                                                <ColumnDefinition Width="220" />
+                                                <ColumnDefinition Width="210" />
                                             </Grid.ColumnDefinitions>
                                             <StackPanel Grid.Column="0" Orientation="Horizontal">
                                                 <ui:SymbolIcon Symbol="DocumentCopy24" FontSize="15" Margin="0,0,8,0"
@@ -151,19 +224,35 @@
                                                            TextTrimming="CharacterEllipsis"
                                                            ToolTip="{helpers:Trans '双击行可直接回放'}" />
                                             </StackPanel>
-                                            <TextBlock x:Name="StepsText" Grid.Column="1" Text="{Binding StepsText}"
-                                                       TextAlignment="Right" VerticalAlignment="Center" />
-                                            <TextBlock Grid.Column="2" Text="{Binding SizeText}" TextAlignment="Right"
+                                            <TextBlock Grid.Column="1" Text="{Binding TypeLabel}" TextAlignment="Right"
                                                        VerticalAlignment="Center"
                                                        Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
-                                            <TextBlock Grid.Column="3" Text="{Binding ModifiedText}" VerticalAlignment="Center"
+                                            <TextBlock x:Name="StepsText" Grid.Column="2" Text="{Binding StepsText}"
+                                                       TextAlignment="Right" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="3" Text="{Binding PositionSampleCount}" TextAlignment="Right"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Grid.Column="4" Text="{Binding SizeText}" TextAlignment="Right"
+                                                       VerticalAlignment="Center"
+                                                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
+                                            <TextBlock Grid.Column="5" Text="{Binding ModifiedText}" VerticalAlignment="Center"
                                                        Padding="10,0,0,0"
                                                        Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
-                                            <StackPanel Grid.Column="4" Orientation="Horizontal"
+                                            <StackPanel Grid.Column="6" Orientation="Horizontal"
                                                         HorizontalAlignment="Right" VerticalAlignment="Center">
-                                                <ui:Button Icon="{ui:SymbolIcon Play24}" ToolTip="{helpers:Trans '回放'}"
+                                                <ui:Button Icon="{ui:SymbolIcon Play24}"
+                                                           ToolTip="{Binding PlayDisabledReason}"
+                                                           IsEnabled="{Binding CanPlay}"
+                                                           ToolTipService.ShowOnDisabled="True"
                                                            Appearance="Secondary" Width="34" Padding="0" Margin="0,0,6,0"
                                                            Command="{Binding DataContext.ReplayMacroCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                           CommandParameter="{Binding}" />
+                                                <ui:Button Content="CSV"
+                                                           ToolTip="{helpers:Trans '导出定位轨迹为 CSV（录制时间ms, 抓包时间, X, Y, Z, Px, Py, Area, 朝向角, 朝向年龄ms, 置信度）'}"
+                                                           IsEnabled="{Binding HasPositionData}"
+                                                           ToolTipService.ShowOnDisabled="True"
+                                                           Appearance="Secondary" Width="34" Padding="0" Margin="0,0,6,0"
+                                                           Command="{Binding DataContext.ExportPositionCsvCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                            CommandParameter="{Binding}" />
                                                 <ui:Button Icon="{ui:SymbolIcon Code24}" ToolTip="{helpers:Trans '编辑'}"
                                                            Appearance="Secondary" Width="34" Padding="0" Margin="0,0,6,0"
@@ -172,10 +261,6 @@
                                                 <ui:Button Icon="{ui:SymbolIcon Pen24}" ToolTip="{helpers:Trans '重命名'}"
                                                            Appearance="Secondary" Width="34" Padding="0" Margin="0,0,6,0"
                                                            Command="{Binding DataContext.RenameMacroCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                           CommandParameter="{Binding}" />
-                                                <ui:Button Icon="{ui:SymbolIcon ArrowExportLtr24}" ToolTip="{helpers:Trans '导出'}"
-                                                           Appearance="Secondary" Width="34" Padding="0" Margin="0,0,6,0"
-                                                           Command="{Binding DataContext.ExportMacroCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                            CommandParameter="{Binding}" />
                                                 <ui:Button Icon="{ui:SymbolIcon Delete24}" ToolTip="{helpers:Trans '删除'}"
                                                            Appearance="Danger" Width="34" Padding="0"

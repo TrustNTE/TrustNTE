@@ -2,7 +2,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using System;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using TrustNTE.Helpers;                 // 【新增】TranslationService
+using TrustNTE.Helpers;                 // TranslationService
 using TrustNTE.Services.Interfaces;
 
 namespace TrustNTE.Models
@@ -20,6 +20,9 @@ namespace TrustNTE.Models
 
         /// <summary>是否为目录（父级文件夹）</summary>
         public bool IsDirectory { get; init; }
+
+        /// <summary>树层级（根=0）。构建树后由 AssignLevels 统一赋值，UI 按此缩进；目录与功能项同一层级对齐</summary>
+        public int Level { get; set; }
 
         /// <summary>子节点集合</summary>
         public ObservableCollection<HotKeySettingModel> Children { get; } = new();
@@ -44,7 +47,7 @@ namespace TrustNTE.Models
         /// <summary>长按功能松开时的动作（仅 IsHold=true 的项使用）</summary>
         public Action? OnKeyReleasedAction { get; set; }
 
-        // ================= XAML 绑定的显示属性（【改动】全部走翻译查表） =================
+        // ================= XAML 绑定的显示属性（全部走翻译查表） =================
 
         /// <summary>类型显示名称</summary>
         public string HotKeyTypeName => HotKeyType switch
@@ -71,7 +74,7 @@ namespace TrustNTE.Models
         {
             FunctionName = functionName;
             IsDirectory = true;
-            HookLanguageRefresh();          // 【新增】
+            HookLanguageRefresh();
         }
 
         /// <summary>构造函数：创建功能节点</summary>
@@ -83,7 +86,7 @@ namespace TrustNTE.Models
             OnKeyDownAction = onKeyDown;
             HotKey = HotKey.Parse(hotkeyStr);
             HotKeyType = Enum.TryParse<HotKeyTypeEnum>(typeStr, out var type) ? type : HotKeyTypeEnum.None;
-            HookLanguageRefresh();          // 【新增】
+            HookLanguageRefresh();
         }
 
         /// <summary>核心补丁：当 HotKeyType 发生变化时，强制通知 UI 刷新 HotKeyTypeName（按钮文字）</summary>

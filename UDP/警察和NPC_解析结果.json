@@ -1,0 +1,64 @@
+{
+  "pcap": "D:\\TrustNTE\\UDP\\警察和NPC.pcapng",
+  "prefix": 28,
+  "server_port": 30110,
+  "channel": 3,
+  "hits": [
+    {
+      "time_s": 3.478,
+      "message": 13,
+      "attacker_guid": "3920817ebd462f12725ddeb0eeee1041",
+      "attacker_name": null,
+      "target": "1042",
+      "skill_id": 3653,
+      "skill_key": "Buff_npc_atk_percentdamage",
+      "role": "NPC近战",
+      "skill_asset": "Blueprints/Character/Npc/NPC_Mass/NPC_Mass_mm/Buff_npc_atk_percentdamage",
+      "damage": 920,
+      "hp_after": 21237.551,
+      "source_matches_request": true
+    },
+    {
+      "time_s": 6.807,
+      "message": 14,
+      "attacker_guid": "3920817ebd462f12725ddeb0eeee1041",
+      "attacker_name": null,
+      "target": "1042",
+      "skill_id": 3653,
+      "skill_key": "Buff_npc_atk_percentdamage",
+      "role": "NPC近战",
+      "skill_asset": "Blueprints/Character/Npc/NPC_Mass/NPC_Mass_mm/Buff_npc_atk_percentdamage",
+      "damage": 920,
+      "hp_after": 20317.551,
+      "source_matches_request": true
+    },
+    {
+      "time_s": 10.514,
+      "message": 15,
+      "attacker_guid": "3920817ebd462f12725ddeb0eeee1041",
+      "attacker_name": null,
+      "target": "1042",
+      "skill_id": 3653,
+      "skill_key": "Buff_npc_atk_percentdamage",
+      "role": "NPC近战",
+      "skill_asset": "Blueprints/Character/Npc/NPC_Mass/NPC_Mass_mm/Buff_npc_atk_percentdamage",
+      "damage": 920,
+      "hp_after": 19397.551,
+      "source_matches_request": true
+    },
+    {
+      "time_s": 13.533,
+      "message": 17,
+      "attacker_guid": "f5719286a64b35a1ace7178d4e46d6dc",
+      "attacker_name": null,
+      "target": "1042",
+      "skill_id": 4054,
+      "skill_key": "Buff_npc_shoot_02_percentdamage",
+      "role": "警察射击",
+      "skill_asset": "Blueprints/Character/Npc/NPC_Mass/NPC_TirggerShoot/ShootSkill/Buff_npc_shoot_02_percentdamage",
+      "damage": 2307,
+      "hp_after": 17090.551,
+      "source_matches_request": true
+    }
+  ]
+}

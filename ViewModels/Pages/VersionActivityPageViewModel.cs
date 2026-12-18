@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Extensions.DependencyInjection;
+using TrustNTE.Models.Search;
 using TrustNTE.Models.VersionActivity;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.ViewModels.Pages.VersionActivity;
@@ -30,13 +31,14 @@ namespace TrustNTE.ViewModels.Pages
 
     /// <summary>
     /// 版本活动总页面 VM。
-    /// 启动入口两处：列表行 QuickStart + 详情区按钮，均走 SpearFishRunner.Start/Stop。
+    /// 启动入口：列表行 QuickStart / 行内展开区按钮，均走 SpearFishRunner.Start/Stop。
+    /// 交互模型：列表行内展开设置（替代旧详情页）。
     /// </summary>
-    public partial class VersionActivityPageViewModel : ObservableObject, IDisposable
+    public partial class VersionActivityPageViewModel : ObservableObject, IDisposable, ISearchJumpTarget
     {
         private const int SearchDebounceMilliseconds = 250;
 
-        /// <summary>route → 详情 View 类型（由 DI 解析创建，支持带参注入）。新活动在此加一行。</summary>
+        /// <summary>route → 行内设置 View 类型（由 DI 解析创建，支持带参注入）。新活动在此加一行。</summary>
         private static readonly Dictionary<string, Type> RouteViewTypes =
             new(StringComparer.OrdinalIgnoreCase)
             {
@@ -61,29 +63,19 @@ namespace TrustNTE.ViewModels.Pages
         [ObservableProperty]
         private VersionActivityCategory _selectedCategory = VersionActivityCategory.All;
 
+        /// <summary>左侧「全部活动」是否选中（供 XAML 单选按钮同步高亮）。</summary>
+        public bool IsCategoryAll => SelectedCategory == VersionActivityCategory.All;
+
+        partial void OnSelectedCategoryChanged(VersionActivityCategory value)
+            => OnPropertyChanged(nameof(IsCategoryAll));
+
         [ObservableProperty]
         private string _searchText = string.Empty;
 
-        [ObservableProperty]
-        private bool _isDetailOpen;
-
-        [ObservableProperty]
-        private VersionActivityItemViewModel? _selectedItem;
-
-        [ObservableProperty]
-        private object? _detailContent;
-
-        public bool ShowList => !IsDetailOpen;
         public bool ShowNoFavorites { get; private set; }
         public bool ShowNoLikes { get; private set; }
         public bool ShowNoSearchResult { get; private set; }
         public bool ShowNoActivities { get; private set; }
-
-        public bool ShowDetailHost => SelectedItem != null
-            && SelectedItem.IsDetailEnabled
-            && DetailContent != null;
-
-        public bool ShowDetailPlaceholder => SelectedItem != null && !SelectedItem.IsDetailEnabled;
 
         public VersionActivityPageViewModel(
             IVersionActivityCatalogService catalogService,
@@ -122,11 +114,15 @@ namespace TrustNTE.ViewModels.Pages
                     && RouteViewTypes.ContainsKey(info.Route);
 
                 var item = new VersionActivityItemViewModel(info, detailEnabled, _stateService, _logService);
+
+                // 行内展开内容：DI 解析视图（自带 DataContext），替代旧详情页
+                if (detailEnabled)
+                    item.SetSettingsContent(_serviceProvider.GetRequiredService(RouteViewTypes[info.Route]));
+
                 _itemsById[info.Id] = item;
                 _orderedItems.Add(item);
             }
 
-            CloseDetailCore();
             RefreshFiltered();
         }
 
@@ -136,7 +132,6 @@ namespace TrustNTE.ViewModels.Pages
             if (Enum.TryParse(category, out VersionActivityCategory parsed))
                 SelectedCategory = parsed;
 
-            CloseDetailCore();
             RefreshFiltered();
         }
 
@@ -203,23 +198,23 @@ namespace TrustNTE.ViewModels.Pages
             OnPropertyChanged(nameof(ShowNoActivities));
         }
 
-        [RelayCommand]
-        private void OpenDetail(VersionActivityItemViewModel? item)
+        /// <summary>
+        /// 搜索跳转：清空分类与关键词筛选，让指定活动出现在列表里，并返回该活动行。
+        /// 活动不存在时返回 null。
+        /// </summary>
+        public object? ResolveSearchAnchor(string anchorId)
         {
-            if (item is null)
-                return;
+            if (string.IsNullOrEmpty(anchorId) || !_itemsById.TryGetValue(anchorId, out var item))
+                return null;
 
-            SelectedItem = item;
-
-            DetailContent = item.IsDetailEnabled
-                ? _serviceProvider.GetRequiredService(RouteViewTypes[item.Info.Route])
-                : null;
-
-            IsDetailOpen = true;
-            RefreshDetailVisibility();
+            _searchCts?.Cancel();
+            SelectedCategory = VersionActivityCategory.All;
+            SearchText = string.Empty;
+            RefreshFiltered();
+            return FilteredItems.Contains(item) ? item : null;
         }
 
-        /// <summary>快速启动：捕鱼 = 启停切换；其余活动提示走详情页。</summary>
+        /// <summary>快速启动：捕鱼 = 启停切换；其余活动提示走行内展开区。</summary>
         [RelayCommand]
         private void QuickStart(string? activityId)
         {
@@ -237,26 +232,7 @@ namespace TrustNTE.ViewModels.Pages
                 return;
             }
 
-            _logService.Log("[版本活动] 该活动暂未接入快速启动，可从详情页操作");
-        }
-
-        [RelayCommand]
-        private void CloseDetail() => CloseDetailCore();
-
-
-        private void CloseDetailCore()
-        {
-            IsDetailOpen = false;
-            SelectedItem = null;
-            DetailContent = null;
-            RefreshDetailVisibility();
-        }
-
-        private void RefreshDetailVisibility()
-        {
-            OnPropertyChanged(nameof(ShowList));
-            OnPropertyChanged(nameof(ShowDetailHost));
-            OnPropertyChanged(nameof(ShowDetailPlaceholder));
+            _logService.Log("[版本活动] 该活动暂未接入快速启动，可展开活动行查看设置");
         }
 
         /// <summary>Transient 生命周期下防事件挂留；Singleton 下调用亦无害。</summary>

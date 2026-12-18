@@ -15,6 +15,8 @@ namespace TrustNTE.Services.Interfaces
         event Action<DpsCaptureStatusDto>? CaptureStatusReceived;
         event Action<bool>? CoreStateChanged;
         event Action<string, string>? DiagnosticReceived;
+        /// <summary>检测到角色阵亡包（field 146 @60==1）。事件在抓包线程触发，UI 订阅方需自行派发。</summary>
+        event Action<DpsCharacterDeathDto>? CharacterDeathDetected;
 
         Task<DpsCaptureDetectResult> DetectAsync(CancellationToken cancellationToken);
         Task StartCaptureAsync(string? deviceName, CancellationToken cancellationToken);

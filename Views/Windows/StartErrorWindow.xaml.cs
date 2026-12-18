@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using System.Windows.Navigation;
 using Wpf.Ui;
@@ -12,6 +12,19 @@ namespace TrustNTE.Views.Windows
         public StartErrorWindow()
         {
             InitializeComponent();
+
+            // 无 Owner 时（如快捷键触发、主窗未就绪）CenterOwner 会退化为屏幕左上角，
+            // 这里统一兜底为居中，保证置顶激活时肉眼可见。
+            this.Loaded += (_, _) =>
+            {
+                if (Owner == null)
+                {
+                    WindowStartupLocation = WindowStartupLocation.CenterScreen;
+                    var wa = SystemParameters.WorkArea;
+                    Left = wa.Left + (wa.Width - ActualWidth) / 2;
+                    Top = wa.Top + (wa.Height - ActualHeight) / 2;
+                }
+            };
         }
 
         private void GotoCapture_Click(object sender, RoutedEventArgs e)

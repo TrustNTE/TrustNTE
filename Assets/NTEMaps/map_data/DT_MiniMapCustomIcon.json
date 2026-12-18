@@ -1,0 +1,44 @@
+[
+  {
+    "RowName": "CustomIcon1",
+    "Data": {
+      "IconImage": "/Game/UI/UI/minimap/minimapicon/CustomIcon/YH_UI_pushpins_01_128.YH_UI_pushpins_01_128"
+    }
+  },
+  {
+    "RowName": "CustomIcon2",
+    "Data": {
+      "IconImage": "/Game/UI/UI/minimap/minimapicon/CustomIcon/YH_UI_pushpins_02_128.YH_UI_pushpins_02_128"
+    }
+  },
+  {
+    "RowName": "CustomIcon3",
+    "Data": {
+      "IconImage": "/Game/UI/UI/minimap/minimapicon/CustomIcon/YH_UI_pushpins_03_128.YH_UI_pushpins_03_128"
+    }
+  },
+  {
+    "RowName": "CustomIcon4",
+    "Data": {
+      "IconImage": "/Game/UI/UI/minimap/minimapicon/CustomIcon/YH_UI_pushpins_04_128.YH_UI_pushpins_04_128"
+    }
+  },
+  {
+    "RowName": "CustomIcon5",
+    "Data": {
+      "IconImage": "/Game/UI/UI/minimap/minimapicon/CustomIcon/YH_UI_pushpins_05_128.YH_UI_pushpins_05_128"
+    }
+  },
+  {
+    "RowName": "CustomIcon6",
+    "Data": {
+      "IconImage": "/Game/UI/UI/minimap/minimapicon/CustomIcon/YH_UI_pushpins_06_128.YH_UI_pushpins_06_128"
+    }
+  },
+  {
+    "RowName": "CustomIcon7",
+    "Data": {
+      "IconImage": "/Game/UI/UI/minimap/minimapicon/CustomIcon/YH_UI_pushpins_07_128.YH_UI_pushpins_07_128"
+    }
+  }
+]

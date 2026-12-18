@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using TrustNTE.Models.TaskConfigs;
+using TrustNTE.Services.Dungeon;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.ViewModels.Pages.TaskModules;
 
@@ -12,17 +13,18 @@ namespace TrustNTE.ViewModels.Pages.DungeonModules
         public string[] Targets { get; } = ["钟表把戏", "雕塑展馆", "纬线织机", "守卫萝卜", "精神图谱", "轨道之夜"];
         public string[] Difficulties { get; } = ["I", "II", "III", "IV", "V", "VI"];
 
-        public EmptyCurtainDungeonViewModel(IConfigService configService, ILogService logService)
+        private readonly EmptyCurtainDungeonFlow _flow;
+
+        public EmptyCurtainDungeonViewModel(IConfigService configService, ILogService logService, EmptyCurtainDungeonFlow flow)
             : base(logService, configService, "空幕")
         {
-            Config = configService.Load().Dungeon;
+            Config = BindConfig(c => c.Dungeon, (main, cfg) => main.Dungeon = cfg);
+            _flow = flow;
         }
 
-        protected override Task ExecuteTaskAsync(CancellationToken token)
+        protected override async Task ExecuteTaskAsync(CancellationToken token)
         {
-            // TODO: 实现空幕副本的完整挑战流程。
-            _logService.LogWarning("[空幕] 功能尚未开发。");
-            return Task.CompletedTask;
+            await _flow.RunAsync(token);
         }
     }
 }

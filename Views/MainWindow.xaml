@@ -160,7 +160,7 @@
                         </ui:NavigationViewItem>
 
 
-                        <ui:NavigationViewItem Content="{helpers:Trans '地图追踪'}" Tag="MapPage" IsEnabled="False">
+                        <ui:NavigationViewItem Content="{helpers:Trans '地图追踪'}" TargetPageType="{x:Type pages:MapTrackingPage}">
                             <ui:NavigationViewItem.Icon>
                                 <ui:ImageIcon Source="/Views/Windows/Assets/icon_map.png" Width="16" Height="16" />
                             </ui:NavigationViewItem.Icon>
@@ -191,6 +191,13 @@
                         <ui:SymbolIcon Symbol="Flash24" />
                     </ui:NavigationViewItem.Icon>
                 </ui:NavigationViewItem>
+
+                <!-- 全局功能搜索：搜索框 + 编号结果列表，点击结果跳转到对应功能 -->
+                <ui:NavigationViewItem Content="{helpers:Trans '搜索'}" TargetPageType="{x:Type pages:SearchPage}">
+                    <ui:NavigationViewItem.Icon>
+                        <ui:SymbolIcon Symbol="Search24" />
+                    </ui:NavigationViewItem.Icon>
+                </ui:NavigationViewItem>
             </ui:NavigationView.MenuItems>
 
             <!-- 底部菜单（设置沉底） -->
@@ -203,7 +210,7 @@
             </ui:NavigationView.FooterMenuItems>
         </ui:NavigationView>
 
-        <!-- ══════════ 兑换码悬浮 Toast（替代原 InfoBar，仿 BGI 卡片样式） ══════════ -->
+        <!-- ══════════ 兑换码悬浮 Toast（替代原 InfoBar） ══════════ -->
         <Border x:Name="RedeemToast"
                 Grid.Row="1"
                 Margin="0,12,16,0"

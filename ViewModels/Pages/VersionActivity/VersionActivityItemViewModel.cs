@@ -58,6 +58,30 @@ namespace TrustNTE.ViewModels.Pages.VersionActivity
         public bool IsCurrent => Info.StageKind == VersionStage.Current;
         public bool IsDetailEnabled { get; }
 
+        // —— 行内展开（替代旧详情页）：展开后在本行卡片下方显示设置内容，其余行自然下移 ——
+        /// <summary>本行是否可展开（有设置内容才展开；无内容时点击箭头自动回弹）。</summary>
+        public bool HasSettings => SettingsContent != null;
+
+        public object? SettingsContent { get; private set; }
+
+        /// <summary>由总页面 VM 在重建条目时注入行内设置视图（自带 DataContext）。</summary>
+        public void SetSettingsContent(object? content)
+        {
+            SettingsContent = content;
+            OnPropertyChanged(nameof(SettingsContent));
+            OnPropertyChanged(nameof(HasSettings));
+        }
+
+        [ObservableProperty]
+        private bool _isExpanded;
+
+        partial void OnIsExpandedChanged(bool value)
+        {
+            // 没有可展开的内容时保持收起，避免出现空壳展开区
+            if (value && SettingsContent is null)
+                IsExpanded = false;
+        }
+
         // —— 启动按钮：接 Runner 的状态与命令 ——
         public bool CanToggle => _runner != null;
 

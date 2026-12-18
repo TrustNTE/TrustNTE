@@ -30,13 +30,33 @@ namespace TrustNTE.Models.Toolkit
         [ObservableProperty] private int _fillTolerance = 10;
         [ObservableProperty] private int _cropTolerance = 10;
         [ObservableProperty] private int _binThreshold = 128;
+        /// <summary>画笔宽度(px)，1~100，默认 6。</summary>
+        [ObservableProperty] private int _brushWidth = 6;
         public List<string> EditorColors { get; set; } = new();
+
+        // —— 截图器：自动保存（相对路径基于 exe 目录解析） ——
+        public const string DefaultAutoSavePath = @"UserData\DeveloperTools\DeveloperTools_Image";
+
+        /// <summary>勾选后每次截图自动落盘；取消勾选时行为与旧版完全一致。</summary>
+        [ObservableProperty] private bool _autoSave;
+        /// <summary>每次截图张数 1~10，默认 1。</summary>
+        [ObservableProperty] private int _autoSaveCount = 1;
+        /// <summary>连拍帧间隔 50~5000ms，张数=1 时不生效。</summary>
+        [ObservableProperty] private int _autoSaveIntervalMs = 500;
+        /// <summary>保存目录；留空或默认值时沿用原有 UserData 根查找逻辑。</summary>
+        [ObservableProperty] private string _autoSavePath = DefaultAutoSavePath;
+
+        // —— 图像编辑器：多级撤销 ——
+        /// <summary>多级撤销/重做最大步数，1~50，默认 20（对齐 Photoshop 默认 20 步）。</summary>
+        [ObservableProperty] private int _undoDepth = 20;
+
+
+        // —— 图像编辑器：图集导出 ——
+        /// <summary>图集导出帧间距(px)，0~100，默认 10（对齐 nte_starsign 样例）。</summary>
+        [ObservableProperty] private int _atlasExportGap = 10;
     }
 
-    /// <summary>
-    /// 旧独立状态文件(UserData\DevToolsState.json)→ config.json 一次性迁移。
-    /// 幂等:仅当目标 Picks/EditorColors 全空才灌入;旧文件保留不删。
-    /// </summary>
+
     public static class DevToolsLegacyMigrator
     {
         private static readonly string LegacyPath =
@@ -59,7 +79,7 @@ namespace TrustNTE.Models.Toolkit
         {
             try
             {
-                if (target.Picks.Count > 0 || target.EditorColors.Count > 0) return false; // 已有数据,不覆盖
+                if (target.Picks.Count > 0 || target.EditorColors.Count > 0) return false; 
                 if (!File.Exists(LegacyPath)) return false;
                 var json = File.ReadAllText(LegacyPath);
                 if (string.IsNullOrWhiteSpace(json)) return false;
@@ -67,7 +87,7 @@ namespace TrustNTE.Models.Toolkit
                 if (old == null) return false;
 
                 target.PreviewIntervalMs = Math.Clamp(old.PreviewIntervalMs, 50, 2000);
-                target.FillTolerance = Math.Clamp(old.FillTolerance, 0, 255);
+                target.FillTolerance = Math.Clamp(old.FillTolerance, 0, 100);
                 target.CropTolerance = Math.Clamp(old.CropTolerance, 0, 255);
                 target.BinThreshold = Math.Clamp(old.BinThreshold, 0, 255);
                 target.Picks = old.Picks

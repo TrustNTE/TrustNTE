@@ -5,7 +5,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using TrustNTE.Helpers;                 // 【新增】TranslationService（弹窗文案查翻译表用）
+using TrustNTE.Helpers;                 // TranslationService（弹窗文案查翻译表用）
 using TrustNTE.Models;
 using TrustNTE.Services.Interfaces;
 
@@ -24,6 +24,12 @@ namespace TrustNTE.Services.Implementations
 
         public ObservableCollection<HotKeySettingModel> HotKeys { get; } = new();
 
+        /// <summary>
+        /// 快捷键绑定发生变化（改键 / 抢占清空 / 回滚 / 导入 / 重置）时触发，UI 线程。
+        /// 快捷键遮罩提示用它刷新显示内容。
+        /// </summary>
+        public event Action? HotKeysChanged;
+
         private readonly Dictionary<string, HotKey> _acceptedHotKeys = new();
         private readonly HashSet<string> _rollingBackHotKeyProperties = new();
         private bool _isInitializing = true;
@@ -38,7 +44,7 @@ namespace TrustNTE.Services.Implementations
             { "F7", "异环隐藏主界面" },
             { "F8", "异环抓拍" },
             { "F9", "异环拍照" },
-            // 【新增·待验证】你提到相机拍照可能是 F10（F6/F12 也有可能）。
+            // 你提到相机拍照可能是 F10（F6/F12 也有可能）。
             // 进游戏按一下确认；若实际是 F6 或 F12，只改这里的键名即可。
             { "F10", "异环相机拍照" },
             { "F11", "异环全屏/窗口切换" },
@@ -104,6 +110,7 @@ namespace TrustNTE.Services.Implementations
                         {
                             // 回滚路径：只落盘，不再触发冲突/抢占（防二次弹窗）
                             UpdateHotKeyConfig(m);
+                            HotKeysChanged?.Invoke();
                         }
                         else
                         {
@@ -117,6 +124,8 @@ namespace TrustNTE.Services.Implementations
 
                             // 游戏键提醒：只是提醒，不阻塞绑定
                             WarnGameKeyConflictIfNeeded(m, newHotKey, previousHotKey, victim);
+
+                            HotKeysChanged?.Invoke();
                         }
                     }
                     else if (e.PropertyName == nameof(HotKeySettingModel.HotKeyType))
@@ -245,6 +254,23 @@ namespace TrustNTE.Services.Implementations
             _configService.Save(Config);
         }
 
+        // ══════════ 绑定查询（录制热键抑制用） ══════════
+        /// <summary>
+        /// 按定义 ID（= ConfigPropertyName）取当前绑定的键值集合（VK code）。
+        /// 键值与键盘钩子的 e.KeyValue 同源，可直接比对。
+        /// 读 Config 而非 HotKeys 树：UpdateHotKeyConfig 每次改键都会同步落盘，Config 恒为最新。
+        /// </summary>
+        public IReadOnlyCollection<int> GetBoundKeyCodes(params string[] ids)
+        {
+            var result = new HashSet<int>();
+            foreach (var id in ids)
+            {
+                if (Config.HotKeySettings.TryGetValue(id, out var item) && item.Key > 0)
+                    result.Add(item.Key);
+            }
+            return result;
+        }
+
         // ══════════ 抢占（后绑获胜） ══════════
 
         /// <summary>清掉与本项冲突的旧绑定，返回被抢占的那一项（可能为 null）</summary>
@@ -267,6 +293,33 @@ namespace TrustNTE.Services.Implementations
             return null;
         }
 
+        /// <summary>
+        /// 生成快捷键遮罩提示的内容：按树的顺序列出全部已绑定按键的功能。
+        /// 根目录下的功能只显示功能名；更深层的功能前面带上它的直接父级名（如「图片编辑器 › 撤销」）。
+        /// </summary>
+        public static List<HotkeyHintEntry> BuildHintEntries(IEnumerable<HotKeySettingModel> roots)
+        {
+            var list = new List<HotkeyHintEntry>();
+            WalkForHint(roots, null, true, list);
+            return list;
+        }
+
+        private static void WalkForHint(IEnumerable<HotKeySettingModel> nodes, string? parentName, bool isRootLevel, List<HotkeyHintEntry> result)
+        {
+            foreach (var node in nodes)
+            {
+                if (node.IsDirectory)
+                {
+                    // 根目录下的功能不带前缀；根目录再往下的目录，其子项带目录名
+                    WalkForHint(node.Children, isRootLevel ? null : Trans(node.FunctionName), false, result);
+                    continue;
+                }
+                if (node.HotKey.IsEmpty) continue;
+                string name = parentName == null ? node.DisplayName : $"{parentName} › {node.DisplayName}";
+                result.Add(new HotkeyHintEntry(name, node.HotKey.ToString()));
+            }
+        }
+
         // ══════════ 游戏键提醒（事后、非阻塞） ══════════
 
         private void WarnGameKeyConflictIfNeeded(HotKeySettingModel model, HotKey newHotKey, HotKey previousHotKey, HotKeySettingModel? victim)
@@ -275,7 +328,7 @@ namespace TrustNTE.Services.Implementations
             if (newHotKey.Modifiers != ModifierKeys.None) return;
             if (!_nteKeyConflicts.TryGetValue(newHotKey.ToString(), out var gameName)) return;
 
-            gameName = Trans(gameName);   // 【改】游戏功能名随界面语言翻译
+            gameName = Trans(gameName);   // 游戏功能名随界面语言翻译
 
             // 键鼠监听不吞键：日志提醒即可，不打断
             if (model.HotKeyType == HotKeyTypeEnum.KeyboardMonitor)
@@ -322,7 +375,7 @@ namespace TrustNTE.Services.Implementations
 
         // ══════════ 工具 ══════════
 
-        /// <summary>【新增】查翻译表：简体中文下原样返回 key，缺 key 时优雅降级为中文</summary>
+        /// <summary>查翻译表：简体中文下原样返回 key，缺 key 时优雅降级为中文</summary>
         private static string Trans(string key) => TranslationService.Instance[key];
 
         private static bool SameKey(HotKey a, HotKey b)

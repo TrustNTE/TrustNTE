@@ -21,6 +21,11 @@ namespace TrustNTE.Services.Interfaces
         /// <param name="content">内容。</param>
         /// <returns>true 表示用户点击了确认，false 表示取消或关闭。</returns>
         Task<bool> ShowConfirmAsync(string title, string content);
+
+        /// <summary>
+        /// 显示网卡设置 / Npcap 安装引导弹窗（非模态，重复调用只置顶）。
+        /// </summary>
+        Task ShowNetworkSettingsAsync();
     }
 
     /// <summary>

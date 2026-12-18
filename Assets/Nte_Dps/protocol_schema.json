@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 2,
+  "game": "Neverness to Everness",
+  "description": "抓包协议共享 schema：DPS（请求/结算）与定位（坐标/世界组字段）共用。程序并行探测全部 profiles；prefix 按每条连接动态识别。",
+  "profiles": [
+    {
+      "name": "v6-a",
+      "componentPrefix": 13,
+      "channel": 3,
+      "fieldUpperExclusive": 219,
+      "requestIndex": 100,
+      "settlementIndex": 142,
+      "netfightTag": 7,
+      "settlementFormat": "V6",
+      "requestGrammar": "header, netfight, sourceActor, targetActor, compactEffect, auxiliaryArray, nestedMap, v6Tail",
+      "settlementGrammar": "allTargets, damagePair, recovery, timestamp, endingName",
+      "position": {
+        "coordinateFieldIndex": 87,
+        "mapGroupFieldIndex": 18
+      }
+    },
+    {
+      "name": "v6-b",
+      "componentPrefix": 13,
+      "channel": 3,
+      "fieldUpperExclusive": 213,
+      "requestIndex": 100,
+      "settlementIndex": 139,
+      "netfightTag": 7,
+      "settlementFormat": "V6",
+      "requestGrammar": "header, netfight, sourceActor, targetActor, compactEffect, auxiliaryArray, nestedMap, v6Tail",
+      "settlementGrammar": "allTargets, damagePair, recovery, timestamp, endingName",
+      "position": {
+        "coordinateFieldIndex": 87,
+        "mapGroupFieldIndex": 18
+      }
+    },
+    {
+      "name": "v7",
+      "componentPrefix": 13,
+      "channel": 3,
+      "fieldUpperExclusive": 219,
+      "requestIndex": 101,
+      "settlementIndex": 146,
+      "netfightTag": 7,
+      "settlementFormat": "V7",
+      "requestGrammar": "header, netfight, sourceActor, targetActor, compactEffect, auxiliaryArray, nestedMap, v7Tail",
+      "settlementGrammar": "allTargets, markedDamageTriple, recovery, timestamp, endingName",
+      "position": {
+        "coordinateFieldIndex": 87,
+        "mapGroupFieldIndex": 18
+      }
+    },
+    {
+      "name": "v8",
+      "componentPrefix": 13,
+      "channel": 3,
+      "fieldUpperExclusive": 230,
+      "requestIndex": 101,
+      "settlementIndex": 150,
+      "netfightTag": 7,
+      "settlementFormat": "V8",
+      "requestGrammar": "header, netfight, sourceActor, targetActor, compactEffect, auxiliaryArray, nestedMap, v8Tail",
+      "settlementGrammar": "allTargets, markedDamageTriple, recovery, timestamp, endingName, v8TrailerBit",
+      "position": {
+        "coordinateFieldIndex": 87,
+        "mapGroupFieldIndex": 18
+      }
+    }
+  ]
+}

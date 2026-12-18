@@ -1,0 +1,306 @@
+[
+  {
+    "RowName": "test_yaoql_2",
+    "Data": {
+      "AreaName": {
+        "Text": "测试区域1"
+      },
+      "AreaNameNoneFormat": {
+        "Text": ""
+      },
+      "MapName": "TestMap_yaoql",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "None",
+      "FogID": "test_yaoql_2",
+      "TowerID": "Testyaoql_2"
+    }
+  },
+  {
+    "RowName": "test1",
+    "Data": {
+      "AreaName": {
+        "Text": "003"
+      },
+      "AreaNameNoneFormat": {
+        "Text": ""
+      },
+      "MapName": "Testmap_liuyang",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "None",
+      "FogID": "WertheimerTower_003",
+      "TowerID": "WertheimerTower_003"
+    }
+  },
+  {
+    "RowName": "test",
+    "Data": {
+      "AreaName": {
+        "Text": "001"
+      },
+      "AreaNameNoneFormat": {
+        "Text": ""
+      },
+      "MapName": "Testmap_liuyang",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "None",
+      "FogID": "WertheimerTower_003",
+      "TowerID": "WertheimerTower_003"
+    }
+  },
+  {
+    "RowName": "000",
+    "Data": {
+      "AreaName": {
+        "Text": "M10区"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "M10区"
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "Trinity",
+      "TowerID": "None"
+    }
+  },
+  {
+    "RowName": "001",
+    "Data": {
+      "AreaName": {
+        "Text": "桥间地"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "桥间地"
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "WertheimerTower_001",
+      "TowerID": "WertheimerTower_001"
+    }
+  },
+  {
+    "RowName": "002",
+    "Data": {
+      "AreaName": {
+        "Text": "未闻浦 "
+      },
+      "AreaNameNoneFormat": {
+        "Text": "未闻浦 "
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "WertheimerTower_002",
+      "TowerID": "WertheimerTower_002"
+    }
+  },
+  {
+    "RowName": "003",
+    "Data": {
+      "AreaName": {
+        "Text": "绘空町"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "绘空町"
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "WertheimerTower_003",
+      "TowerID": "WertheimerTower_003"
+    }
+  },
+  {
+    "RowName": "004",
+    "Data": {
+      "AreaName": {
+        "Text": "米格尔区"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "米格尔区"
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "WertheimerTower_004",
+      "TowerID": "WertheimerTower_004"
+    }
+  },
+  {
+    "RowName": "005",
+    "Data": {
+      "AreaName": {
+        "Text": "新赫兰德区"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "新赫兰德区"
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "WertheimerTower_005",
+      "TowerID": "WertheimerTower_005"
+    }
+  },
+  {
+    "RowName": "006",
+    "Data": {
+      "AreaName": {
+        "Text": "泊暮区"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "泊暮区"
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "WertheimerTower_006",
+      "TowerID": "WertheimerTower_006"
+    }
+  },
+  {
+    "RowName": "008",
+    "Data": {
+      "AreaName": {
+        "Text": "拘留所"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "拘留所"
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "WertheimerTower_008",
+      "TowerID": "None"
+    }
+  },
+  {
+    "RowName": "009",
+    "Data": {
+      "AreaName": {
+        "Text": "向阳岛"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "向阳岛"
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "WertheimerTower_009",
+      "TowerID": "None"
+    }
+  },
+  {
+    "RowName": "010",
+    "Data": {
+      "AreaName": {
+        "Text": "噗卡乐园"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "噗卡乐园"
+      },
+      "MapName": "XL_map_bigworld_test",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "City001",
+      "FogID": "WertheimerTower_010",
+      "TowerID": "None"
+    }
+  },
+  {
+    "RowName": "4N_Main",
+    "Data": {
+      "AreaName": {
+        "Text": "沃伦大陆"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "沃伦大陆"
+      },
+      "MapName": "Maps_4N",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "None",
+      "FogID": "None",
+      "TowerID": "None"
+    }
+  },
+  {
+    "RowName": "4N_A",
+    "Data": {
+      "AreaName": {
+        "Text": "绵绵村"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "绵绵村"
+      },
+      "MapName": "Maps_4N",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "None",
+      "FogID": "None",
+      "TowerID": "None"
+    }
+  },
+  {
+    "RowName": "4N_B",
+    "Data": {
+      "AreaName": {
+        "Text": "巧克力火山"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "巧克力火山"
+      },
+      "MapName": "Maps_4N",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "None",
+      "FogID": "None",
+      "TowerID": "None"
+    }
+  },
+  {
+    "RowName": "4N_C",
+    "Data": {
+      "AreaName": {
+        "Text": "牛奶雪冰山"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "牛奶雪冰山"
+      },
+      "MapName": "Maps_4N",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "None",
+      "FogID": "None",
+      "TowerID": "None"
+    }
+  },
+  {
+    "RowName": "4N_D",
+    "Data": {
+      "AreaName": {
+        "Text": "琥珀湖"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "琥珀湖"
+      },
+      "MapName": "Maps_4N",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "None",
+      "FogID": "None",
+      "TowerID": "None"
+    }
+  },
+  {
+    "RowName": "4N_E",
+    "Data": {
+      "AreaName": {
+        "Text": "赤龙古堡"
+      },
+      "AreaNameNoneFormat": {
+        "Text": "赤龙古堡"
+      },
+      "MapName": "Maps_4N",
+      "BelongsGameplayAreaID": "None",
+      "BelongsCityID": "None",
+      "FogID": "None",
+      "TowerID": "None"
+    }
+  }
+]

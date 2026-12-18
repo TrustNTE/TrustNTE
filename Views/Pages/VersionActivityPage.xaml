@@ -81,7 +81,7 @@
                         <TextBlock Text="{helpers:Trans '当前版本'}" VerticalAlignment="Center" />
                     </StackPanel>
                 </RadioButton>
-                <RadioButton Style="{StaticResource CategoryRadio}" GroupName="VersionActivityCategory"
+                <RadioButton Style="{StaticResource CategoryRadio}" GroupName="VersionActivityCategory" IsChecked="{Binding IsCategoryAll, Mode=OneWay}"
                              Command="{Binding SelectCategoryCommand}" CommandParameter="All">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="AppsList24" Margin="0,0,8,0" />
@@ -117,11 +117,10 @@
                             Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" />
             </Grid>
 
-            <!-- ── 列表：卡片化 ── -->
+            <!-- ── 列表：卡片化，行内展开设置（替代旧详情页） ── -->
             <ListBox Grid.Row="1" ItemsSource="{Binding FilteredItems}" SelectionMode="Single"
                      Background="Transparent" BorderThickness="0" BorderBrush="Transparent"
-                     VirtualizingPanel.IsVirtualizing="True"
-                     Visibility="{Binding ShowList, Converter={StaticResource BoolToVis}}">
+                     VirtualizingPanel.IsVirtualizing="True">
                 <ListBox.Template>
                     <ControlTemplate TargetType="ListBox">
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
@@ -146,117 +145,110 @@
 
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Border CornerRadius="8" Padding="18,14" Margin="0,0,0,10">
-                            <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-                                    <Style.Triggers>
-                                        <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
-                                        </Trigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
+                        <!-- 行内展开：头部为活动信息行，展开区为该活动的设置内容（其余行自然下移） -->
+                        <ui:CardExpander helpers:Searchable.Id="{Binding Id}" Margin="0,0,0,10" ContentPadding="0"
+                                         IsExpanded="{Binding IsExpanded, Mode=TwoWay}">
+                            <ui:CardExpander.Header>
+                                <Grid Margin="0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
 
-                                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Cursor="Hand">
-                                        <TextBlock.InputBindings>
-                                            <MouseBinding Gesture="LeftClick"
-                                                          Command="{Binding DataContext.OpenDetailCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                          CommandParameter="{Binding}" />
-                                        </TextBlock.InputBindings>
-                                    </TextBlock>
-                                    <TextBlock Text="{Binding Description}" FontSize="12"
-                                               Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" Margin="0,3,0,0"
-                                               TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-
-                                <!-- 版本徽标：Current 绿 -->
-                                <Border Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0" CornerRadius="10" Padding="9,3">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                                                    <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                    <TextBlock Text="{Binding Version}" FontSize="11" FontWeight="SemiBold" />
-                                </Border>
-
-                                <ItemsControl Grid.Column="2" ItemsSource="{Binding Info.Tags}" VerticalAlignment="Center" Margin="8,0,0,0">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <StackPanel Orientation="Horizontal" />
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="10" Padding="9,3" Margin="6,0,0,0">
-                                                <TextBlock Text="{Binding}" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <Button Grid.Column="3" VerticalAlignment="Center" Margin="14,0,0,0" MinWidth="84" MinHeight="32"
-                                        Command="{Binding ToggleFavoriteCommand}" ToolTip="{helpers:Trans '收藏'}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Grid Margin="0,0,6,0">
-                                            <ui:SymbolIcon Symbol="Star24" Visibility="{Binding ShowFavoriteHollow, Converter={StaticResource BoolToVis}}" />
-                                            <ui:SymbolIcon Symbol="Star24" Filled="True" Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                                           Visibility="{Binding ShowFavoriteFilled, Converter={StaticResource BoolToVis}}" />
-                                        </Grid>
-                                        <TextBlock Text="{helpers:Trans '收藏'}" VerticalAlignment="Center" />
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Title}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding Description}" FontSize="12"
+                                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" Margin="0,3,0,0"
+                                                   TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                </Button>
 
-                                <Button Grid.Column="4" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="84" MinHeight="32"
-                                        Command="{Binding ToggleLikeCommand}" ToolTip="{helpers:Trans '喜欢'}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <Grid Margin="0,0,6,0">
-                                            <ui:SymbolIcon Symbol="Heart24" Visibility="{Binding ShowLikeHollow, Converter={StaticResource BoolToVis}}" />
-                                            <ui:SymbolIcon Symbol="Heart24" Filled="True" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                                           Visibility="{Binding ShowLikeFilled, Converter={StaticResource BoolToVis}}" />
-                                        </Grid>
-                                        <TextBlock Text="{helpers:Trans '喜欢'}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
+                                    <!-- 版本徽标：Current 绿 -->
+                                    <Border Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0" CornerRadius="10" Padding="9,3">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                                        <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding Version}" FontSize="11" FontWeight="SemiBold" />
+                                    </Border>
 
-                                <!-- ── 启动/停止（列表行内）：命令沿用页面 VM QuickStartCommand（已验证可启停），
-                                     文字/图标改绑条目 VM 的 ToggleText / IsRunningForUi —— 此前文字写死"启动"，永不变化 ── -->
-                                <Button Grid.Column="5" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="84" MinHeight="32"
-                                        Command="{Binding DataContext.QuickStartCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                        CommandParameter="{Binding Info.Id}" ToolTip="{helpers:Trans '启动'}">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Margin="0,0,6,0">
-                                            <ui:SymbolIcon.Style>
-                                                <Style TargetType="ui:SymbolIcon">
-                                                    <Setter Property="Symbol" Value="Play24" />
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsRunningForUi}" Value="True">
-                                                            <Setter Property="Symbol" Value="Stop24" />
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </ui:SymbolIcon.Style>
-                                        </ui:SymbolIcon>
-                                        <TextBlock Text="{Binding ToggleText}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-                            </Grid>
-                        </Border>
+                                    <ItemsControl Grid.Column="2" ItemsSource="{Binding Info.Tags}" VerticalAlignment="Center" Margin="8,0,0,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="10" Padding="9,3" Margin="6,0,0,0">
+                                                    <TextBlock Text="{Binding}" FontSize="11" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Button Grid.Column="3" VerticalAlignment="Center" Margin="14,0,0,0" MinWidth="84" MinHeight="32"
+                                            Command="{Binding ToggleFavoriteCommand}" ToolTip="{helpers:Trans '收藏'}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Grid Margin="0,0,6,0">
+                                                <ui:SymbolIcon Symbol="Star24" Visibility="{Binding ShowFavoriteHollow, Converter={StaticResource BoolToVis}}" />
+                                                <ui:SymbolIcon Symbol="Star24" Filled="True" Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                                                               Visibility="{Binding ShowFavoriteFilled, Converter={StaticResource BoolToVis}}" />
+                                            </Grid>
+                                            <TextBlock Text="{helpers:Trans '收藏'}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <Button Grid.Column="4" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="84" MinHeight="32"
+                                            Command="{Binding ToggleLikeCommand}" ToolTip="{helpers:Trans '喜欢'}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Grid Margin="0,0,6,0">
+                                                <ui:SymbolIcon Symbol="Heart24" Visibility="{Binding ShowLikeHollow, Converter={StaticResource BoolToVis}}" />
+                                                <ui:SymbolIcon Symbol="Heart24" Filled="True" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
+                                                               Visibility="{Binding ShowLikeFilled, Converter={StaticResource BoolToVis}}" />
+                                            </Grid>
+                                            <TextBlock Text="{helpers:Trans '喜欢'}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+
+                                    <!-- ── 启动/停止（列表行内）：命令沿用页面 VM QuickStartCommand；
+                                         启动 Primary（蓝）、停止 Danger（红），随 IsRunningForUi 切换显隐 ── -->
+                                    <ui:Button Grid.Column="5" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="84" MinHeight="32"
+                                            Command="{Binding DataContext.QuickStartCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                            CommandParameter="{Binding Info.Id}" ToolTip="{helpers:Trans '启动'}"
+                                            Appearance="Primary"
+                                            Visibility="{Binding IsRunningForUi, Converter={StaticResource BooleanToInverseVisibilityConverter}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Play24" Margin="0,0,6,0" />
+                                            <TextBlock Text="{helpers:Trans '启动'}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </ui:Button>
+
+                                    <ui:Button Grid.Column="5" VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="84" MinHeight="32"
+                                            Command="{Binding DataContext.QuickStartCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                            CommandParameter="{Binding Info.Id}" ToolTip="{helpers:Trans '停止'}"
+                                            Appearance="Danger"
+                                            Visibility="{Binding IsRunningForUi, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Stop24" Margin="0,0,6,0" />
+                                            <TextBlock Text="{helpers:Trans '停止'}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </ui:Button>
+                                </Grid>
+                            </ui:CardExpander.Header>
+
+                            <!-- 展开区：该活动的设置内容（无内容的行点击箭头自动回弹） -->
+                            <ContentPresenter Content="{Binding SettingsContent}" />
+                        </ui:CardExpander>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
@@ -281,98 +273,6 @@
                            Visibility="{Binding ShowNoActivities, Converter={StaticResource BoolToVis}}" />
             </StackPanel>
 
-            <!-- ── 详情 ── -->
-            <Grid Grid.Row="1" Visibility="{Binding IsDetailOpen, Converter={StaticResource BoolToVis}}">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="*" />
-                </Grid.RowDefinitions>
-
-                <Button Grid.Row="0" Command="{Binding CloseDetailCommand}" HorizontalAlignment="Left" MinHeight="32" Margin="0,0,0,12">
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="ArrowLeft24" Margin="0,0,6,0" />
-                        <TextBlock Text="{helpers:Trans '返回列表'}" VerticalAlignment="Center" />
-                    </StackPanel>
-                </Button>
-
-                <Border Grid.Row="1" CornerRadius="8" Padding="18,16" Margin="0,0,0,12"
-                        Background="{DynamicResource ControlFillColorDefaultBrush}">
-                    <StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding SelectedItem.Title}" FontSize="18" FontWeight="Bold" />
-                            <Border CornerRadius="10" Padding="9,3" Margin="12,0,0,0" VerticalAlignment="Center">
-                                <Border.Style>
-                                    <Style TargetType="Border">
-                                        <Setter Property="Background" Value="{DynamicResource ControlFillColorDefaultBrush}" />
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding SelectedItem.IsCurrent}" Value="True">
-                                                <Setter Property="Background" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </Border.Style>
-                                <TextBlock Text="{Binding SelectedItem.Version}" FontSize="11" FontWeight="SemiBold" />
-                            </Border>
-                        </StackPanel>
-                        <TextBlock Text="{Binding SelectedItem.Description}" FontSize="12"
-                                   Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" Margin="0,6,0,0" TextWrapping="Wrap" />
-
-                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                            <Button MinWidth="84" MinHeight="32" Command="{Binding SelectedItem.ToggleFavoriteCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Grid Margin="0,0,6,0">
-                                        <ui:SymbolIcon Symbol="Star24" Visibility="{Binding SelectedItem.ShowFavoriteHollow, Converter={StaticResource BoolToVis}}" />
-                                        <ui:SymbolIcon Symbol="Star24" Filled="True" Foreground="{DynamicResource SystemFillColorCautionBrush}"
-                                                       Visibility="{Binding SelectedItem.ShowFavoriteFilled, Converter={StaticResource BoolToVis}}" />
-                                    </Grid>
-                                    <TextBlock Text="{helpers:Trans '收藏'}" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-
-                            <Button MinWidth="84" MinHeight="32" Margin="8,0,0,0" Command="{Binding SelectedItem.ToggleLikeCommand}">
-                                <StackPanel Orientation="Horizontal">
-                                    <Grid Margin="0,0,6,0">
-                                        <ui:SymbolIcon Symbol="Heart24" Visibility="{Binding SelectedItem.ShowLikeHollow, Converter={StaticResource BoolToVis}}" />
-                                        <ui:SymbolIcon Symbol="Heart24" Filled="True" Foreground="{DynamicResource SystemFillColorCriticalBrush}"
-                                                       Visibility="{Binding SelectedItem.ShowLikeFilled, Converter={StaticResource BoolToVis}}" />
-                                    </Grid>
-                                    <TextBlock Text="{helpers:Trans '喜欢'}" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-
-                            <!-- ── 启动/停止（详情区）：命令沿用页面 VM QuickStartCommand，
-                                 文字/图标绑 SelectedItem 的 ToggleText / IsRunningForUi ── -->
-                            <Button VerticalAlignment="Center" Margin="8,0,0,0" MinWidth="84" MinHeight="32"
-                                    Command="{Binding QuickStartCommand}"
-                                    CommandParameter="{Binding SelectedItem.Info.Id}" ToolTip="{helpers:Trans '启动'}">
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Margin="0,0,6,0">
-                                        <ui:SymbolIcon.Style>
-                                            <Style TargetType="ui:SymbolIcon">
-                                                <Setter Property="Symbol" Value="Play24" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding SelectedItem.IsRunningForUi}" Value="True">
-                                                        <Setter Property="Symbol" Value="Stop24" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </ui:SymbolIcon.Style>
-                                    </ui:SymbolIcon>
-                                    <TextBlock Text="{Binding SelectedItem.ToggleText}" VerticalAlignment="Center" />
-                                </StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
-
-                <ContentControl Grid.Row="2" Content="{Binding DetailContent}"
-                                Visibility="{Binding ShowDetailHost, Converter={StaticResource BoolToVis}}" />
-                <TextBlock Grid.Row="2" Text="{helpers:Trans '详情待开放'}" FontSize="14"
-                           Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Visibility="{Binding ShowDetailPlaceholder, Converter={StaticResource BoolToVis}}" />
-            </Grid>
         </Grid>
     </Grid>
 </UserControl>

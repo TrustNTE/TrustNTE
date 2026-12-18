@@ -56,7 +56,7 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
                 logService, Config, roiAnalyzer, previewRenderer);
         }
 
-        // [Phase 1] 持久化由基类接管，这里只保留鱼数联动刷新
+        // 持久化由基类接管，这里只保留鱼数联动刷新
         protected override void OnConfigChanged(PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(AutoFishingConfig.SCount)
@@ -155,7 +155,7 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
 
         public override void Dispose()
         {
-            // [Phase 1] 配置解绑已由 base.Dispose() 统一处理
+            // 配置解绑已由 base.Dispose() 统一处理
             _engine.RequestStop();
             _barController.Release();
             _previewRenderer.Reset();

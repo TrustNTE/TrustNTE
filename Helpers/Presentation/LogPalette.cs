@@ -1,6 +1,5 @@
 ﻿using System.Windows.Media;
 using TrustNTE.Models;
-
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
 using SolidColorBrush = System.Windows.Media.SolidColorBrush;
@@ -17,6 +16,8 @@ namespace TrustNTE.Helpers
         private static Brush Gray = Frozen("#7A828E");     // 高频：灰蓝
         private static Brush White = Frozen("#00FFFF");    // 默认文本：青色
         private static Brush DebugGray = Frozen("#8A8F98"); // 调试诊断：灰暗
+        private static Brush TraceAmber = Frozen("#FFD166"); // 抓包 TRACE：琥珀（与 DEBUG 灰区分开）
+        private static Brush CaptureSky = Frozen("#4FC3F7"); // 截图 CAPTURE：天蓝（与 TRACE 琥珀、默认青色区分开）
 
         private static Brush Frozen(string hex)
         {
@@ -66,6 +67,12 @@ namespace TrustNTE.Helpers
 
             // 调试诊断：标签优先于关键词，DEBUG 行即使含“失败/错误”也保持灰暗
             if (line.Contains("[DEBUG]")) return DebugGray;
+
+            // 抓包 TRACE：同理标签优先——抓包行常含“失败/错误”，必须排在关键词判定之前
+            if (line.Contains("[TRACE]")) return TraceAmber;
+
+            // 截图 CAPTURE：同理标签优先——截图诊断行常含“失败/卡死”，必须排在关键词判定之前
+            if (line.Contains("[CAPTURE]")) return CaptureSky;
 
             if (line.Contains("错误") || line.Contains("失败") || line.Contains("异常") || line.Contains("找不到") || line.Contains("ERROR"))
                 return Red;

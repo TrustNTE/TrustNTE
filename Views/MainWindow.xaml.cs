@@ -2,9 +2,11 @@
 using System.ComponentModel;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
+using TrustNTE.Services.Interfaces;
 using TrustNTE.ViewModels;
 using TrustNTE.ViewModels.Pages;
 using TrustNTE.Views.Pages;
+using TrustNTE.Views.Pages.Components;
 using Wpf.Ui;
 using Wpf.Ui.Abstractions;
 using Wpf.Ui.Controls;
@@ -32,8 +34,26 @@ namespace TrustNTE.Views
 
             ToolkitMenuBinder.Bind(RootNavigation, toolkitViewModel);
 
+            // 全局搜索：把侧栏菜单树登记为搜索来源（侧栏新增页面后自动可搜索）
+            if (App.ServiceProvider?.GetService(typeof(ISearchService)) is ISearchService searchService)
+                SearchNavigator.RegisterNavigationSource(searchService, RootNavigation);
+
             this.Loaded += MainWindow_Loaded;
             this.StateChanged += MainWindow_StateChanged;
+            this.PreviewKeyDown += MainWindow_PreviewKeyDown;
+        }
+
+        /// <summary>主窗口在前台时 Ctrl+K 跳到搜索页并把光标放进搜索框。</summary>
+        private async void MainWindow_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            if (e.Key != System.Windows.Input.Key.K
+                || System.Windows.Input.Keyboard.Modifiers != System.Windows.Input.ModifierKeys.Control)
+                return;
+
+            e.Handled = true;
+            _navigationService.Navigate(typeof(SearchPage));
+            var page = await SearchNavigator.WaitForPageAsync(typeof(SearchPage));
+            (page as SearchPage)?.FocusSearchBox();
         }
 
 

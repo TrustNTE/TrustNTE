@@ -46,6 +46,9 @@ namespace TrustNTE.Services.Combat
             _doc = doc;
             _log = log;
             _api = new JsGameApi(router, auto, log);
+            // 协作式停止：把战斗策略的取消令牌接到宿主检查点（ctx.Sleep / 输入 API / AttackHold）。
+            // 读 volatile 字段取当前 CTS，_cts 每轮 StartScript 会换新。
+            _api.StopRequested = () => { var c = Volatile.Read(ref _cts); return c != null && c.IsCancellationRequested; };
 
             // 真实 schema：Team 是 List<string?>（角色名），默认含 4 个 null 槽 → 过滤空位
             var team = doc.Team.Where(t => !string.IsNullOrWhiteSpace(t)).ToList();
@@ -120,6 +123,10 @@ namespace TrustNTE.Services.Combat
                 {
                     _log.LogWarning($"[策略] 角色脚本超{ScriptTimeoutSeconds:0}s未完，中断轮转");
                     StopScript();
+                    // 超时后仍未收尾 = 纯 JS 死循环或宿主方法卡死：协作式信号无效，
+                    // 强制中断，否则这个线程永久占用且连招再也轮转不下去。
+                    if (_scriptTask is { IsCompleted: false })
+                        try { _engine.Interrupt(); } catch { }
                 }
                 else return;
             }
@@ -138,7 +145,18 @@ namespace TrustNTE.Services.Combat
         private void StartScript()
         {
             var old = _scriptTask;
-            if (old != null) { try { old.Wait(300); } catch { } }   // 引擎单线程访问，等旧任务退场
+            if (old != null)
+            {
+                // 旧脚本若卡在死循环里，300ms 等不到它退场；此时必须强制中断，
+                // 否则新任务会和旧任务并发访问同一个 V8 引擎（非线程安全）。
+                if (!old.IsCompleted)
+                    try { _engine.Interrupt(); } catch { }
+                try { old.Wait(300); } catch { }
+            }
+
+            // 清掉可能残留的挂起中断标志（自己刚发的强停、或外部直接调 Interrupt）：
+            // 标志不清会让下一段脚本一启动就被秒断。放在 Wait 之后，确保旧任务已消费自己的中断。
+            try { _engine.CancelInterrupt(); } catch { }
 
             _cts = new CancellationTokenSource();
             var cts = _cts;
@@ -170,10 +188,13 @@ namespace TrustNTE.Services.Combat
             }, cts.Token);
         }
 
+        /// <summary>
+        /// 协作式停止：只取消令牌，让脚本在 ctx.Sleep / 输入检查点自行收尾，不调 Interrupt，
+        /// 避免 ClearScript 抛 ScriptInterruptedException 在调试器弹窗。
+        /// </summary>
         private void StopScript()
         {
             try { _cts?.Cancel(); } catch { }
-            try { _engine.Interrupt(); } catch { }
         }
 
         public void Dispose()

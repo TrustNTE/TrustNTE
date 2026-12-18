@@ -30,6 +30,8 @@ namespace TrustNTE.Helpers
         [DllImport("user32.dll")] public static extern uint MapVirtualKey(uint uCode, uint uMapType);
         [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
         [DllImport("user32.dll")] public static extern bool ScreenToClient(IntPtr hWnd, ref POINT lpPoint);
+        [DllImport("user32.dll")] public static extern bool GetCursorPos(out POINT lpPoint);
+        [DllImport("user32.dll")] public static extern bool SetCursorPos(int X, int Y);
         [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
         [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr hwnd);
         [DllImport("user32.dll")] public static extern int GetSystemMetrics(int nIndex);
@@ -37,7 +39,7 @@ namespace TrustNTE.Helpers
         [DllImport("winmm.dll")] public static extern uint timeBeginPeriod(uint uPeriod);
         [DllImport("winmm.dll")] public static extern uint timeEndPeriod(uint uPeriod);
 
-        // [新增] 用于发送焦点欺骗消息
+        // 用于发送焦点欺骗消息
         [DllImport("user32.dll", SetLastError = true)]
         private static extern bool PostMessage(IntPtr hWnd, uint Msg, IntPtr wParam, IntPtr lParam);
 
@@ -143,6 +145,125 @@ namespace TrustNTE.Helpers
             inputs[0].U.mi.dwFlags = MOUSEEVENTF_WHEEL;
             inputs[0].U.mi.mouseData = (uint)delta;
             SendInput(1, inputs, Marshal.SizeOf(typeof(INPUT)));
+        }
+
+        /// <summary>
+        /// 按住左键拖动：先 LeftDown，再分步相对移动，最后 LeftUp。
+        /// 用于"只认拖拽、不吃滚轮"的游戏列表（异象追猎的海囚/囿巢鸟/斑蝶）。
+        /// 调用前光标应已在列表区（由 PrepareCursorForScroll 放置）。
+        /// </summary>
+        /// <param name="dy">垂直位移，负值=往上拖（把下方列表项拖进视野）。</param>
+        /// <param name="steps">分几步移动，步数越多越像真人拖拽、越容易被列表识别。</param>
+        /// <param name="stepDelayMs">每步之间的间隔。</param>
+        public static void MouseDrag(int dy, int steps = 8, int stepDelayMs = 20)
+        {
+            MouseClick("Left", true);
+            try
+            {
+                int per = dy / steps;
+                int remainder = dy - per * steps;
+                for (int i = 0; i < steps; i++)
+                {
+                    int stepDy = per + (i == steps - 1 ? remainder : 0);
+                    if (stepDy != 0) MouseMoveRelative(0, stepDy);
+                    System.Threading.Thread.Sleep(stepDelayMs);
+                }
+            }
+            finally
+            {
+                MouseClick("Left", false);
+            }
+        }
+
+        /// <summary>
+        /// 带"玩家抢鼠标"守卫的拖拽：每拖一步后校验
+        /// ① 游戏窗口是否仍在前台（玩家 Alt+Tab / 点别的窗口）
+        /// ② 光标相邻两步是否突跳（玩家在游戏窗口内甩鼠标）。
+        /// 命中任一即松开左键、作废本次拖拽并返回 false，由调用方等待玩家松手后重试。
+        /// 用"相邻步突跳"而非"累计理论位移"判断，是为了不受系统鼠标加速影响（每步实际位移可能不同，
+        /// 但相邻步幅度相近，突然放大才算被抢）。
+        /// </summary>
+        /// <param name="dy">垂直位移，负值=往上拖。</param>
+        /// <param name="hwnd">游戏窗口句柄，用于前台检测；IntPtr.Zero 跳过前台检测。</param>
+        /// <param name="jumpThresholdPx">相邻两步光标位移之和超过此值，判定为玩家甩鼠标。</param>
+        /// <param name="abortReason">作废原因（供日志）。</param>
+        /// <returns>true=完整拖完；false=中途被抢、已松开左键作废。</returns>
+        public static bool MouseDragGuarded(int dy, IntPtr hwnd, int jumpThresholdPx,
+            out string? abortReason, int steps = 8, int stepDelayMs = 20)
+        {
+            abortReason = null;
+            if (steps < 1) steps = 1;
+            if (!GetCursorPos(out var prev))
+            {
+                abortReason = "读不到光标起点";
+                return false;
+            }
+
+            MouseClick("Left", true);
+            int notFollowed = 0;
+            try
+            {
+                int per = dy / steps;
+                int remainder = dy - per * steps;
+                for (int i = 0; i < steps; i++)
+                {
+                    int stepDy = per + (i == steps - 1 ? remainder : 0);
+                    if (stepDy != 0) MouseMoveRelative(0, stepDy);
+                    System.Threading.Thread.Sleep(stepDelayMs);
+
+                    // ① 前台检测：玩家切到别的窗口抢走鼠标
+                    if (hwnd != IntPtr.Zero && NativeMethods.GetForegroundWindow() != hwnd)
+                    {
+                        abortReason = "游戏窗口失去前台";
+                        return false;
+                    }
+
+                    // ② 单步突跳检测：玩家在游戏窗口内甩鼠标
+                    if (!GetCursorPos(out var now))
+                    {
+                        abortReason = "读不到光标位置";
+                        return false;
+                    }
+                    int jumped = Math.Abs(now.X - prev.X) + Math.Abs(now.Y - prev.Y);
+                    if (jumped > jumpThresholdPx)
+                    {
+                        abortReason = $"光标单步突跳 {jumped}px";
+                        return false;
+                    }
+
+                    // ③ 方向对照：玩家抢走后往反方向拽，是比"突跳"更硬的证据
+                    int actualDy = now.Y - prev.Y;
+                    if (stepDy != 0)
+                    {
+                        if (actualDy != 0 && Math.Sign(actualDy) != Math.Sign(stepDy) && Math.Abs(actualDy) >= 8)
+                        {
+                            abortReason = $"光标反向移动 {actualDy}px（指令 {stepDy}px）";
+                            return false;
+                        }
+
+                        // ④ 完全不跟随：游戏锁了光标，或玩家按住不动（注入的位移被吃掉了）
+                        if (Math.Abs(stepDy) >= 8 && Math.Abs(actualDy) <= 2)
+                        {
+                            if (++notFollowed >= 2)
+                            {
+                                abortReason = $"光标连续 {notFollowed} 步没跟随指令（{stepDy}px→{actualDy}px）";
+                                return false;
+                            }
+                        }
+                        else
+                        {
+                            notFollowed = 0;
+                        }
+                    }
+
+                    prev = now;
+                }
+                return true;   // 完整拖完（调用方负责把光标拉回锚点）
+            }
+            finally
+            {
+                MouseClick("Left", false);   // 成功或作废都松开左键，绝不留在按下状态
+            }
         }
     }
 }

@@ -1,6 +1,8 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -9,12 +11,23 @@ namespace TrustNTE.Update
 {
     public partial class UpdateWindow : Window
     {
-        private bool _isUpdating = false;
-        private bool _updateFailed = false;
+        private bool _isUpdating;
 
         public UpdateWindow()
         {
             InitializeComponent();
+        }
+
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            if (_isUpdating)
+            {
+                e.Cancel = true;
+                Program.CancelUpdate();
+                UpdateStatus("正在取消更新，请稍候...", isError: true);
+                return;
+            }
+            base.OnClosing(e);
         }
 
         private void Window_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -26,7 +39,8 @@ namespace TrustNTE.Update
         {
             if (_isUpdating)
             {
-                MessageBox.Show("正在更新中，请勿关闭！", "提示", MessageBoxButton.OK, MessageBoxImage.Warning);
+                Program.CancelUpdate();
+                UpdateStatus("正在取消更新，请稍候...", isError: true);
                 return;
             }
             System.Windows.Application.Current.Shutdown();
@@ -36,14 +50,12 @@ namespace TrustNTE.Update
         {
             string text = ActionBtn.Content?.ToString() ?? "";
 
-            //    防呆：没参数直接双击打开的，点击直接退出
             if (text == "关 闭")
             {
                 System.Windows.Application.Current.Shutdown();
                 return;
             }
 
-            //    更新失败后的兜底：按钮变成"启 动"，直接启动主程序（原代码这个按钮点了没反应，顺手修了）
             if (text == "启 动")
             {
                 LaunchMainApp();
@@ -53,27 +65,45 @@ namespace TrustNTE.Update
             BeginUpdate();
         }
 
+        private void RetryBtn_Click(object sender, RoutedEventArgs e) => BeginUpdate();
+
         public async void BeginUpdate()
         {
-            if (_isUpdating || _updateFailed) return;
+            if (_isUpdating) return;
 
             _isUpdating = true;
             ActionBtn.IsEnabled = false;
-            ActionBtn.Visibility = Visibility.Collapsed;    //    下载中隐藏底部按钮（解决灰按钮挂着的问题）
+            ActionBtn.Visibility = Visibility.Collapsed;
+            RetryBtn.Visibility = Visibility.Collapsed;
             SourcePanel.Visibility = Visibility.Collapsed;
             DownloadProgress.Visibility = Visibility.Visible;
 
-            bool success = await Program.StartUpdateAsync(this);
+            // 离开 UI 线程：下载/校验/解压/替换的异步续体不再抢占界面。
+            bool success = await Task.Run(() => Program.StartUpdateAsync(this));
 
+            _isUpdating = false;
             if (!success)
             {
-                _isUpdating = false;
-                _updateFailed = true;
                 DownloadProgress.Visibility = Visibility.Collapsed;
                 ActionBtn.Content = "启 动";
-                ActionBtn.Visibility = Visibility.Visible;  //    失败兜底：还能手动启动主程序
+                ActionBtn.Visibility = Visibility.Visible;
                 ActionBtn.IsEnabled = true;
+                RetryBtn.Visibility = Visibility.Visible;
+                RetryBtn.IsEnabled = true;
             }
+        }
+
+        /// <summary>初始化失败、清单非法、等待主程序超时等场景：只留关闭按钮。</summary>
+        public void SetCloseOnly()
+        {
+            _isUpdating = false;
+            ActionBtn.Content = "关 闭";
+            ActionBtn.Visibility = Visibility.Visible;
+            ActionBtn.IsEnabled = true;
+            RetryBtn.Visibility = Visibility.Collapsed;
+            SourcePanel.Visibility = Visibility.Collapsed;
+            DownloadProgress.Visibility = Visibility.Collapsed;
+            CloseBtn.Visibility = Visibility.Visible;
         }
 
         public void InitSources(string? ghUrl, string? txUrl, Action<string> onSourceChanged)
@@ -97,25 +127,35 @@ namespace TrustNTE.Update
 
         public void UpdateStatus(string message, bool isError = false)
         {
-            Dispatcher.Invoke(() =>
+            try
             {
-                StatusText.Text = message;
-                StatusText.Foreground = isError ? new SolidColorBrush(Color.FromRgb(255, 82, 82)) : Brushes.White;
-            });
+                Dispatcher.Invoke(() =>
+                {
+                    StatusText.Visibility = Visibility.Visible;
+                    StatusText.Text = message;
+                    StatusText.Foreground = isError
+                        ? new SolidColorBrush(Color.FromRgb(255, 82, 82))
+                        : Brushes.White;
+                });
+            }
+            catch { }
         }
 
         public void UpdateProgress(double value)
         {
-            Dispatcher.Invoke(() => DownloadProgress.Value = value);
+            try { Dispatcher.Invoke(() => DownloadProgress.Value = value); } catch { }
         }
 
-        //    完成态：下载+替换成功后由 Program.cs 调用，显示"启动/退出"让玩家自己决定
+        /// <summary>完成态：由 Program.cs 在替换成功后调用。</summary>
         public void ShowDoneState(bool updated, string? version = null)
         {
+            _isUpdating = false;
+            CloseBtn.Visibility = Visibility.Collapsed;
             StatusText.Visibility = Visibility.Collapsed;
             SourcePanel.Visibility = Visibility.Collapsed;
             DownloadProgress.Visibility = Visibility.Collapsed;
             ActionBtn.Visibility = Visibility.Collapsed;
+            RetryBtn.Visibility = Visibility.Collapsed;
 
             DonePanel.Visibility = Visibility.Visible;
             DoneVersionText.Text = updated
@@ -145,13 +185,16 @@ namespace TrustNTE.Update
                     UseShellExecute = true,
                     WorkingDirectory = AppContext.BaseDirectory
                 });
-                Close();
             }
             catch (Exception ex)
             {
                 MessageBox.Show(this, $"启动主程序失败：{ex.Message}", "TrustNTE",
                     MessageBoxButton.OK, MessageBoxImage.Error);
+                return;
             }
+
+            // OnExplicitShutdown：Close() 只会留一个占着互斥锁的僵尸进程。
+            System.Windows.Application.Current.Shutdown();
         }
     }
 }

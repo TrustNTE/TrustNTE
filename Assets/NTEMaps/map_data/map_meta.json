@@ -1,0 +1,35 @@
+{
+  "version": "2026-12",
+  "map": "XL_map_bigworld_test",
+  "tile_dir": "13-bigworldmap-1",
+  "grid": 51,
+  "tile_size": 512,
+  "canvas": 26112,
+  "center": {
+    "x": 0.0,
+    "y": 80000.0
+  },
+  "edge_size": 796461.8,
+  "scale": 30.501754,
+  "origin": {
+    "x": -398230.9,
+    "y": -318230.9
+  },
+  "world_range": {
+    "x": [
+      -398230.9,
+      398230.9
+    ],
+    "y": [
+      -318230.9,
+      478230.9
+    ]
+  },
+  "formula": {
+    "world_to_px": "px = (x - origin.x) / scale ; py = (y - origin.y) / scale",
+    "px_to_world": "x = origin.x + px * scale ; y = origin.y + py * scale",
+    "world_to_tile": "row = floor(py / 512) ; col = floor(px / 512)",
+    "tile_id": "10001 + row * 51 + col"
+  },
+  "note": "DisplayPointZeroMappingWorldLocation=(-150000,100000) IS NOT the origin"
+}

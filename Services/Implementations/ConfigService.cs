@@ -38,7 +38,7 @@ namespace TrustNTE.Services.Implementations
                         string json = File.ReadAllText(_configPath);
                         var config = JsonSerializer.Deserialize<AppConfig>(json) ?? new AppConfig();
                         NormalizeStoryConfig(config);
-                        HookAutoSave(config);                       // ← 新增
+                        HookAutoSave(config);
                         Volatile.Write(ref _cachedConfig, config);
                         return config;
                     }
@@ -49,7 +49,7 @@ namespace TrustNTE.Services.Implementations
                 }
 
                 var fallback = new AppConfig();
-                HookAutoSave(fallback);                             // ← 新增
+                HookAutoSave(fallback);
                 Volatile.Write(ref _cachedConfig, fallback);
                 return fallback;
             }
@@ -89,7 +89,8 @@ namespace TrustNTE.Services.Implementations
             {
                 config.Fishing, config.Music, config.Paw, config.Apartment,
                 config.Fountain, config.Market, config.Gift, config.VolleyballHeart,
-                config.Hunt, config.Pilgrimage, config.Combat, config.Dps, config.Dungeon
+                config.Hunt, config.Pilgrimage, config.Combat, config.Dps, config.Dungeon,
+                config.DevTools, config.MapMatch, config.FishingCatchBattle
             };
             foreach (var n in nested)
                 if (n is INotifyPropertyChanged inpc)

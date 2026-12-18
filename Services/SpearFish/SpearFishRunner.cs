@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using OpenCvSharp;
 using TrustNTE.Helpers;
+using TrustNTE.Models.TaskConfigs;
 using TrustNTE.Services.Game;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.Services.Templates;
@@ -16,6 +17,7 @@ public sealed partial class SpearFishRunner : ObservableObject
     private readonly ILogService _log;
     private readonly IInputRouter _router;
     private readonly NteFishingCatchBattleTemplateService _templates;
+    private readonly FishingCatchBattleConfig _config;
     private readonly SpearFishSwarmAnalyzer _analyzer = new();
     private readonly SpearFishModuleExecutor _executor;
 
@@ -28,15 +30,27 @@ public sealed partial class SpearFishRunner : ObservableObject
 
     public string ToggleText => IsRunning ? "停止" : "启动";
 
-    public SpearFishRunner(ILogService log, IInputRouter router, NteFishingCatchBattleTemplateService templates)
+    /// <summary>捕鱼次数（转发配置，供 UI 绑定）。</summary>
+    public int FishCount => _config.FishCount;
+
+    public SpearFishRunner(ILogService log, IInputRouter router, NteFishingCatchBattleTemplateService templates, FishingCatchBattleConfig config)
     {
         _log = log;
         _router = router;
         _templates = templates;
+        _config = config;
         _executor = new SpearFishModuleExecutor(router, log);
+        _config.PropertyChanged += OnConfigFishCountChanged;
     }
 
     partial void OnIsRunningChanged(bool value) => OnPropertyChanged(nameof(ToggleText));
+
+    /// <summary>配置里的捕鱼次数变化 → 转发给 UI 绑定的 FishCount。</summary>
+    private void OnConfigFishCountChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(FishingCatchBattleConfig.FishCount))
+            OnPropertyChanged(nameof(FishCount));
+    }
 
     [RelayCommand]
     private void Toggle()
@@ -60,7 +74,7 @@ public sealed partial class SpearFishRunner : ObservableObject
         _cts = new CancellationTokenSource();
         var ct = _cts.Token;
         IsRunning = true;
-        _log.LogInfo("[捕鱼] 启动：E>W>Q 优先级 · 切武器 + 左右键发射 · 受截图引擎总开关管控");
+        _log.LogInfo("[捕鱼] 启动：E>W>Q 优先级 · 切武器 + 左右键发射 · 识别鱼池已空后按配置决策 · 受截图引擎总开关管控");
         _ = Task.Run(() => MainLoop(ct));
     }
 
@@ -68,6 +82,13 @@ public sealed partial class SpearFishRunner : ObservableObject
     {
         _cts?.Cancel();
         _log.LogInfo("[捕鱼] 停止");
+    }
+
+    /// <summary>清空捕鱼次数（供 UI「清空次数」按钮调用）。</summary>
+    public void ClearFishCount()
+    {
+        _config.FishCount = 0;
+        _log.LogInfo("[捕鱼] 已清空捕鱼次数");
     }
 
     /// <summary>
@@ -121,19 +142,42 @@ public sealed partial class SpearFishRunner : ObservableObject
                     var torpedo = _templates.MatchAny(frame, SpearFishButtonModules.Torpedo.SearchRoi, SpearFishButtonModules.Torpedo.TemplateName);
                     var start = _templates.MatchAny(frame, SpearFishButtonModules.StartFishing.SearchRoi, SpearFishButtonModules.StartFishing.TemplateName);
                     var blank = _templates.MatchAny(frame, SpearFishButtonModules.ClickBlank.SearchRoi, SpearFishButtonModules.ClickBlank.TemplateName);
+                    var pondEmpty = _templates.MatchAny(frame, SpearFishButtonModules.FishPondEmpty.SearchRoi, SpearFishButtonModules.FishPondEmpty.TemplateName);
 
                     _log.LogDebug("[捕鱼][识别] " +
                         $"捕鱼F={(fishing is not null ? "找到" : "未找到")}｜" +
                         $"开始捕鱼={(start is not null ? "找到" : "未找到")}｜" +
                         $"点击空白={(blank is not null ? "找到" : "未找到")}｜" +
+                        $"鱼池已空={(pondEmpty is not null ? "找到" : "未找到")}｜" +
                         $"鱼叉={(harpoon is not null ? "找到" : "未找到")}｜" +
                         $"渔网={(net is not null ? "找到" : "未找到")}｜" +
                         $"鱼雷={(torpedo is not null ? "找到" : "未找到")}");
+
+                    // 鱼池已空 → 根据配置决策（关机 / 停止捕鱼大作战），优先于其他分支
+                    if (pondEmpty is not null)
+                    {
+                        _log.LogInfo("[捕鱼] 识别到「鱼池已空」");
+                        if (_config.ShutdownOnPondEmpty)
+                        {
+                            _log.LogWarning("[捕鱼] 鱼池已空 → 触发关机（60 秒后关机）");
+                            Process.Start(new ProcessStartInfo("shutdown", "/s /t 60") { CreateNoWindow = true, UseShellExecute = false });
+                        }
+                        if (_config.StopOnPondEmpty)
+                        {
+                            _log.LogInfo("[捕鱼] 鱼池已空 → 停止捕鱼大作战");
+                            return;
+                        }
+                        // 两个开关都关：仅记录，继续后续正常流程（避免本帧误判为其他状态）
+                        await DelaySafe(500, ct);
+                        continue;
+                    }
 
                     if (blank is not null)
                     {
                         _log.LogInfo("[捕鱼] 识别到「点击空白继续」→ Esc 结束本轮");
                         _executor.Execute(SpearFishButtonModules.ClickBlank, _hwnd, blank.Value);
+                        _config.FishCount++;
+                        _log.LogInfo($"[捕鱼] 本轮结束，捕鱼次数 +1（当前 {_config.FishCount}）");
                         await DelaySafe(800, ct);
                         continue;
                     }

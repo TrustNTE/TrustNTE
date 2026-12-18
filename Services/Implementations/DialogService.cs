@@ -1,36 +1,37 @@
 using System;
 using System.Threading.Tasks;
-using System.Windows;
+using TrustNTE.Helpers.Presentation;
 using TrustNTE.Services.Interfaces;
-using Wpf.Ui.Controls;
+using TrustNTE.ViewModels.Windows;
+using TrustNTE.Views.Windows;
 
 namespace TrustNTE.Services.Implementations
 {
     public class DialogService : IDialogService
     {
+        private readonly IConfigService _configService;
+        private readonly ILogService _logService;
+
+        public DialogService(IConfigService configService, ILogService logService)
+        {
+            _configService = configService;
+            _logService = logService;
+        }
+
         public async Task ShowInfoAsync(string title, string content)
         {
-            await new Wpf.Ui.Controls.MessageBox
-            {
-                Title = title,
-                Content = content,
-                CloseButtonText = "确定",
-                Owner = Application.Current.MainWindow
-            }.ShowDialogAsync();
+            await UiMessageBox.InfoAsync(title, content, okText: "确定");
         }
 
         public async Task<bool> ShowConfirmAsync(string title, string content)
         {
-            var box = new Wpf.Ui.Controls.MessageBox
-            {
-                Title = title,
-                Content = content,
-                PrimaryButtonText = "确定",
-                CloseButtonText = "取消",
-                Owner = Application.Current.MainWindow
-            };
-            var result = await box.ShowDialogAsync();
-            return result == Wpf.Ui.Controls.MessageBoxResult.Primary;
+            return await UiMessageBox.ConfirmAsync(title, content, confirmText: "确定", cancelText: "取消");
+        }
+
+        public Task ShowNetworkSettingsAsync()
+        {
+            NetworkSettingsWindow.ShowInstance(new NetworkSettingsViewModel(_configService, _logService));
+            return Task.CompletedTask;
         }
     }
 }

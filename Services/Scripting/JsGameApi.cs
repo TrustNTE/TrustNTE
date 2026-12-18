@@ -58,6 +58,8 @@ namespace TrustNTE.Services.Scripting
         {
             get
             {
+                // 停止后所有输入变 no-op：脚本剩余语句照常跑完，但不再产生任何实际动作。
+                if (StopRequested()) return false;
                 if (Hwnd == IntPtr.Zero) { _log.LogWarning("[JS] 游戏窗口未绑定，本次输入跳过"); return false; }
                 return true;
             }
@@ -128,14 +130,21 @@ namespace TrustNTE.Services.Scripting
             _router.KeyPressWith(DriveProvider(), Hwnd, SwitchKeys[_switchIndex], 50);
         }
 
-        /// <summary>  改动1(v1.3)：批量释放所有按住的键。脚本停止/超时时由引擎调用，防 WASD 卡键。</summary>
+        /// <summary>  批量释放所有按住的键。脚本停止/超时时由引擎调用，防 WASD 卡键。</summary>
         public void ReleaseHeldKeys()
         {
             var h = Hwnd;
             if (h != IntPtr.Zero) _router.ReleaseAllHeldKeys(h);
         }
 
-        public void Sleep(int ms) => Thread.Sleep(Math.Max(0, ms));
+        /// <summary>协作式睡眠：分片等待并每片检查停止信号，停止时立即返回，不抛异常。</summary>
+        public void Sleep(int ms)
+        {
+            ms = Math.Max(0, ms);
+            long deadline = Environment.TickCount64 + ms;
+            while (Environment.TickCount64 < deadline && !StopRequested())
+                Thread.Sleep((int)Math.Min(50, Math.Min(int.MaxValue, deadline - Environment.TickCount64)));
+        }
         public void Log(string msg) => _log.LogDebug($"[JS] {msg}");
 
         /// <summary>

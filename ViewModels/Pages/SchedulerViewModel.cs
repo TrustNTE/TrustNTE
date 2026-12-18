@@ -21,7 +21,7 @@ namespace TrustNTE.ViewModels.Pages
         public string Name => Item.Name;
         public string Type => Item.Type;
         public int RunNum => Item.RunNum;
-        public int RetryCount => Item.RetryCount; // ★ 新增：重试列显示
+        public int RetryCount => Item.RetryCount; //   新增：重试列显示
 
         [ObservableProperty]
         private string _status = "待命";
@@ -162,6 +162,14 @@ namespace TrustNTE.ViewModels.Pages
             if (!Directory.Exists(SchedulerGroupService.MacrosDir)) return;
             foreach (var f in Directory.GetFiles(SchedulerGroupService.MacrosDir, "*.json"))
                 AvailableMacros.Add(Path.GetFileName(f));
+        }
+
+        /// <summary>「刷新页面」按钮：同时重扫脚本目录与宏目录（原来只刷脚本，宏列表停在构造时的一次快照）。</summary>
+        [RelayCommand]
+        private void RefreshPage()
+        {
+            RefreshScripts();
+            RefreshMacros();
         }
 
         /// <summary>从磁盘选择宏文件并复制到 Data\Macros，确保调度器总能按文件名找到它。</summary>

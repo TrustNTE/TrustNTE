@@ -1,17 +1,11 @@
-﻿using System.Diagnostics;
-using System.Windows.Controls;
-using System.Windows.Navigation;
+﻿using System.Windows.Controls;
 
-namespace TrustNTE.Views.Pages
+namespace TrustNTE.Views.Pages.Dps;
+
+public partial class DpsRiskView : UserControl
 {
-    public partial class DpsRiskView : UserControl
+    public DpsRiskView()
     {
-        public DpsRiskView() => InitializeComponent();
-
-        private void OnNpcapLink_Click(object sender, RequestNavigateEventArgs e)
-        {
-            try { Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); } catch { }
-            e.Handled = true;
-        }
+        InitializeComponent();
     }
 }

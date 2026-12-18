@@ -68,7 +68,9 @@ namespace TrustNTE.ViewModels
                 await _dialogService.ShowInfoAsync("提示", "未从服务器获取到下载地址，请稍后重试。");
                 return;
             }
-            string args = BuildUpdaterArgs("github");
+            string args;
+            try { args = BuildUpdaterArgs("github"); }
+            catch (Exception ex) { await _dialogService.ShowInfoAsync("错误", ex.Message); return; }
             if (_updateService.TryLaunchUpdater(args, out string? error))
                 CloseApplicationRequested?.Invoke(this, EventArgs.Empty);
             else
@@ -132,10 +134,18 @@ namespace TrustNTE.ViewModels
                 return;
             }
 
-            // 4. 复用现有更新器：CDK 不传给更新器，只把临时 URL + SHA256 交给它
-            string args = $"-I --source mirror --version {mirrorVer}";
-            args += $" --url=\"{data.Url}\"";
-            args += $" --sha256=\"{data.Sha256}\"";
+            // 4. 复用现有更新器：CDK 不传给更新器，URL/SHA256 打包进带签名的清单令牌
+            string args;
+            try
+            {
+                string manifest = UpdateToken.Create(mirrorVer, data.Url, data.Sha256, TimeSpan.FromMinutes(30));
+                args = $"-I --source mirror --manifest=\"{manifest}\"";
+            }
+            catch (Exception ex)
+            {
+                await _dialogService.ShowInfoAsync("错误", ex.Message);
+                return;
+            }
 
             if (_updateService.TryLaunchUpdater(args, out string? error))
                 CloseApplicationRequested?.Invoke(this, EventArgs.Empty);
@@ -194,12 +204,11 @@ namespace TrustNTE.ViewModels
 
         private string BuildUpdaterArgs(string source)
         {
-            string args = $"-I --source {source} --version {_remoteVersion}";
-            if (!string.IsNullOrWhiteSpace(_downloadUrl))
-                args += $" --url=\"{_downloadUrl}\"";
-            if (!string.IsNullOrWhiteSpace(_sha256))
-                args += $" --sha256=\"{_sha256}\"";
-            return args;
+            if (string.IsNullOrWhiteSpace(_downloadUrl) || !UpdateToken.IsValidSha256(_sha256))
+                throw new InvalidOperationException("更新地址或 SHA256 校验值缺失，已取消更新。");
+
+            string manifest = UpdateToken.Create(_remoteVersion, _downloadUrl, _sha256!, TimeSpan.FromMinutes(30));
+            return $"-I --source {source} --manifest=\"{manifest}\"";
         }
     }
 }

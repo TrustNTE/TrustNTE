@@ -1,4 +1,5 @@
-﻿using System.Windows;
+using System;
+using System.Windows;
 using OpenCvSharp;
 using TrustNTE.ViewModels;
 using TrustNTE.Views;
@@ -13,6 +14,12 @@ namespace TrustNTE.Services.Toolkit
     {
         private ImageEditorWindow? _window;
         private readonly ScreenshotEditorViewModel _vm;
+
+        /// <summary>编辑器开/关广播:工具箱据此挂起/恢复实时预览,避免编辑期间 20fps 位图写入和整图重建叠加卡 UI。</summary>
+        public event Action<bool>? VisibilityChanged;
+
+        /// <summary>编辑器窗口当前是否打开（热键侧据此决定执行还是静默跳过）。</summary>
+        public bool IsOpen => _window != null && _window.IsLoaded && _window.IsVisible;
 
         public ImageEditorWindowService(ScreenshotEditorViewModel vm)
         {
@@ -35,8 +42,14 @@ namespace TrustNTE.Services.Toolkit
                 {
                     _window.WindowStartupLocation = WindowStartupLocation.CenterScreen;
                 }
-                _window.Closed += (_, _) => _window = null;
+                _window.Closed += (_, _) =>
+                {
+                    _window = null;
+                    _vm.ReleaseBuffers();               // 关窗释放画布位图/合成缓冲/撤销栈
+                    VisibilityChanged?.Invoke(false);   // 编辑器关闭 → 通知恢复预览
+                };
                 _window.Show();
+                VisibilityChanged?.Invoke(true);        // 编辑器打开 → 通知挂起预览
             }
             else
             {

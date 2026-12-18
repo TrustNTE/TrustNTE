@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
 using TrustNTE.ViewModels;
+using TrustNTE.ViewModels.Windows;
 using TrustNTE.Views;
 using TrustNTE.Views.Windows;
 using TrustNTE.Services.Interfaces;
@@ -14,10 +16,13 @@ namespace TrustNTE.Services.Implementations
 
         private Window? _logWindow;
         private PreviewWindow? _previewWindow;
+        private PipWindow? _pipWindow;
         private OverlayWindow? _overlayWindow;
+        private IEnumerable<TrustNTE.Views.Controls.LogEntryLevel>? _maskAllowedLevels; // 遮罩级别过滤缓存（窗口未建时先记住）
         private AutoMusicDebugWindow? _autoMusicDebugWindow;
         private CombatDebugWindow? _combatDebugWindow;
         private MapMatchDebugWindow? _mapMatchDebugWindow;
+        private MinimapPreviewWindow? _minimapPreviewWindow;
         private AutoFishingPreviewWindow? _autoFishingPreviewWindow;
 
         public WindowService(IClipboardService clipboardService)
@@ -30,10 +35,13 @@ namespace TrustNTE.Services.Implementations
         /// </summary>
         private void RestoreMainWindowFocus()
         {
-            if (Application.Current?.MainWindow != null)
+            var mainWin = Application.Current?.MainWindow;
+            // 应用退出时主窗口已 Close，但 Application.Current.MainWindow 仍返回该实例（WPF 不自动置空）。
+            // 此时子窗口的 Closed 回调走到这里，再 Show/Activate 就会抛 InvalidOperationException。
+            // Close 后 IsLoaded=false；Hide 到托盘的窗口 IsLoaded 仍 true，可正常 Show() 恢复。
+            if (mainWin == null || !mainWin.IsLoaded) return;
+            try
             {
-                var mainWin = Application.Current.MainWindow;
-
                 if (mainWin.WindowState == WindowState.Minimized)
                     mainWin.WindowState = WindowState.Normal;
 
@@ -45,6 +53,10 @@ namespace TrustNTE.Services.Implementations
                 mainWin.Topmost = wasTopmost;
                 mainWin.Activate();
                 mainWin.Focus();
+            }
+            catch (InvalidOperationException)
+            {
+                // 恢复焦点只是辅助行为；窗口恰好在此刻被关闭时直接忽略，不让应用崩在这里
             }
         }
 
@@ -112,6 +124,27 @@ namespace TrustNTE.Services.Implementations
             _previewWindow?.Close();
             _previewWindow = null;
         }
+
+        /// <summary>
+        /// 显示画中画窗口（游戏切到后台时调用）。窗口实例复用，每次显示前按角落重新摆放。
+        /// 不设 Owner：有 Owner 的窗口会随主窗口最小化而被系统一起隐藏，画中画需要始终能独立显示。
+        /// </summary>
+        public void ShowPipWindow(object dataContext, int corner, IntPtr gameHwnd)
+        {
+            if (_pipWindow == null)
+            {
+                _pipWindow = new PipWindow { DataContext = dataContext };
+                _pipWindow.Closed += (_, _) => _pipWindow = null;
+                _pipWindow.Show();
+            }
+            _pipWindow.PlaceAtCorner(corner, gameHwnd);
+            if (!_pipWindow.IsVisible) _pipWindow.Show();
+        }
+
+        public void HidePipWindow()
+        {
+            if (_pipWindow is { IsVisible: true }) _pipWindow.Hide();
+        }
         public void ShowAboutWindow()
         {
             var dialog = new AboutWindow();
@@ -130,20 +163,27 @@ namespace TrustNTE.Services.Implementations
         }
         public void ShowOverlayWindow(object dataContext)
         {
+            // 缓存窗口可能已被 Close；对已关闭实例 Show() 会抛 InvalidOperationException。
+            // 靠 Closed 事件把引用置 null 让下次自动重建（不用 IsLoaded：Show() 后 Loaded 异步触发）。
             if (_overlayWindow == null)
             {
                 _overlayWindow = new OverlayWindow { DataContext = dataContext };
+                _overlayWindow.Closed += (_, _) => _overlayWindow = null;
+                // 应用创建前已设置的级别过滤（用户在设置页先勾选、再开遮罩的场景）
+                if (_maskAllowedLevels != null)
+                    _overlayWindow.SetMaskAllowedLevels(_maskAllowedLevels);
                 _overlayWindow.Show();
             }
-            else
+            else if (!_overlayWindow.IsVisible)
             {
-                _overlayWindow.Show();
+                _overlayWindow.Show();   // Hide() 隐藏的窗口可重新 Show；已关闭的上面已重建
             }
         }
 
         public void HideOverlayWindow()
         {
             _overlayWindow?.HideMask();
+            _hotkeyHintWindow?.HideHint();   // 快捷键提示跟随日志遮罩，一起隐藏
             RestoreMainWindowFocus(); //    压底
         }
 
@@ -167,6 +207,85 @@ namespace TrustNTE.Services.Implementations
             _overlayWindow?.SetTextOpacity(opacity);
         }
 
+        public void SetMaskAllowedLevels(IEnumerable<TrustNTE.Views.Controls.LogEntryLevel> levels)
+        {
+            _maskAllowedLevels = levels;
+            _overlayWindow?.SetMaskAllowedLevels(levels);
+        }
+
+        // ===== 快捷键遮罩提示 =====
+        private HotkeyHintWindow? _hotkeyHintWindow;
+        private IReadOnlyList<Models.HotkeyHintEntry> _hotkeyHintEntries = Array.Empty<Models.HotkeyHintEntry>();
+        private double _hintBackgroundOpacity = 0.1;
+        private double _hintTextOpacity = 1.0;
+        private int _hintVisibleRows = HotkeyHintWindow.DefaultVisibleRows;
+        private int _hintScrollSpeed = HotkeyHintWindow.DefaultScrollSpeed;
+
+        public void SetHotkeyHintScrollSpeed(int pixelsPerSecond)
+        {
+            _hintScrollSpeed = HotkeyHintWindow.ClampSpeed(pixelsPerSecond);
+            _hotkeyHintWindow?.SetScrollSpeed(_hintScrollSpeed);
+        }
+
+        public void SetHotkeyHintVisibleRows(int rows)
+        {
+            _hintVisibleRows = HotkeyHintWindow.ClampRows(rows);
+            _hotkeyHintWindow?.SetVisibleRows(_hintVisibleRows);
+        }
+
+        public void SetHotkeyHintEntries(IReadOnlyList<Models.HotkeyHintEntry> entries)
+        {
+            _hotkeyHintEntries = entries ?? Array.Empty<Models.HotkeyHintEntry>();
+            if (_hotkeyHintWindow != null)
+            {
+                _hotkeyHintWindow.SetEntries(_hotkeyHintEntries);
+                if (_hotkeyHintEntries.Count == 0) _hotkeyHintWindow.HideHint();
+            }
+        }
+
+        public void SetHotkeyHintStyle(double backgroundOpacity, double textOpacity)
+        {
+            _hintBackgroundOpacity = backgroundOpacity;
+            _hintTextOpacity = textOpacity;
+            _hotkeyHintWindow?.SetStyle(backgroundOpacity, textOpacity);
+        }
+
+        public double GetHotkeyHintHeight()
+        {
+            if (_hotkeyHintEntries.Count == 0) return 0;
+            EnsureHotkeyHintWindow();
+            return _hotkeyHintWindow.ContentHeight;
+        }
+
+        public double UpdateHotkeyHintPosition(int x, int y, int width)
+        {
+            if (_hotkeyHintEntries.Count == 0)
+            {
+                _hotkeyHintWindow?.HideHint();
+                return 0;
+            }
+            return EnsureHotkeyHintWindow().ShowAt(x, y, width);
+        }
+
+        private HotkeyHintWindow EnsureHotkeyHintWindow()
+        {
+            if (_hotkeyHintWindow == null)
+            {
+                _hotkeyHintWindow = new HotkeyHintWindow();
+                _hotkeyHintWindow.Closed += (_, _) => _hotkeyHintWindow = null;
+                _hotkeyHintWindow.SetEntries(_hotkeyHintEntries);
+                _hotkeyHintWindow.SetVisibleRows(_hintVisibleRows);
+                _hotkeyHintWindow.SetScrollSpeed(_hintScrollSpeed);
+                _hotkeyHintWindow.SetStyle(_hintBackgroundOpacity, _hintTextOpacity);
+            }
+            return _hotkeyHintWindow;
+        }
+
+        public void SetHotkeyHintOpacity(double opacity)
+        {
+            if (_hotkeyHintWindow != null) _hotkeyHintWindow.Opacity = opacity;
+        }
+
         public void ShowAutoMusicDebugWindow(object dataContext)
         {
             if (_autoMusicDebugWindow == null || !_autoMusicDebugWindow.IsVisible)
@@ -188,11 +307,8 @@ namespace TrustNTE.Services.Implementations
 
         public void ShowStartErrorWindow()
         {
-            Application.Current?.Dispatcher.Invoke(() =>
-            {
-                var win = new StartErrorWindow { Owner = Application.Current.MainWindow };
-                win.ShowDialog();
-            });
+            // 统一走 EngineGuard 单例弹窗，避免与自动化/快捷键路径重复弹窗
+            EngineGuard.ForceShowGuide();
         }
 
         public void ShowCombatDebugWindow(CombatDebugWindowViewModel viewModel)
@@ -241,6 +357,44 @@ namespace TrustNTE.Services.Implementations
             _mapMatchDebugWindow?.Close();
             _mapMatchDebugWindow = null;
             RestoreMainWindowFocus(); //    压底
+        }
+
+        /// <summary>打开（或激活）小地图取值预览窗口。</summary>
+        public void ShowMinimapPreviewWindow(MinimapPreviewWindowViewModel viewModel)
+        {
+            if (_minimapPreviewWindow == null || !_minimapPreviewWindow.IsVisible)
+            {
+                _minimapPreviewWindow = new MinimapPreviewWindow
+                {
+                    DataContext = viewModel,
+                    Owner = Application.Current.MainWindow
+                };
+                _minimapPreviewWindow.Closed += (s, e) =>
+                {
+                    viewModel.IsWindowOpen = false;
+                    viewModel.IsLivePreview = false;   // 关窗口即停实时跟随
+                    _minimapPreviewWindow = null;
+                    RestoreMainWindowFocus();
+                };
+                viewModel.IsWindowOpen = true;
+                _minimapPreviewWindow.Show();
+            }
+            else
+            {
+                _minimapPreviewWindow.Activate();
+            }
+        }
+
+        public void CloseMinimapPreviewWindow()
+        {
+            if (_minimapPreviewWindow?.DataContext is MinimapPreviewWindowViewModel vm)
+            {
+                vm.IsWindowOpen = false;
+                vm.IsLivePreview = false;
+            }
+            _minimapPreviewWindow?.Close();
+            _minimapPreviewWindow = null;
+            RestoreMainWindowFocus();
         }
 
         public Window? ShowAutoFishingPreviewWindow(AutoFishingPreviewViewModel viewModel)

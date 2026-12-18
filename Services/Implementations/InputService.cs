@@ -108,7 +108,7 @@ namespace TrustNTE.Services.Interfaces.Implementations
         }
 
         // ══════════════════════════════════════════════════════════════
-        // [A6·物理输入前置置顶] 所有物理点击/按键的强制前置条件
+        // 所有物理点击/按键的强制前置条件
         //
         // 旧代码裸调 SetForegroundWindow：
         //   ① Windows 前台锁会静默拒绝后台进程的抢焦点请求（返回 false 无人检查）
@@ -227,7 +227,7 @@ namespace TrustNTE.Services.Interfaces.Implementations
         public void SendPhysicalMiddleClickWithRestore(IntPtr hWnd, int clientX, int clientY)
         {
             if (hWnd == IntPtr.Zero) return;
-            if (!ForceForeground(hWnd)) return;   // [A6] 置顶失败 → 跳过，绝不盲点
+            if (!ForceForeground(hWnd)) return;   // 置顶失败 → 跳过，绝不盲点
 
             POINT pt = new POINT { X = clientX, Y = clientY };
             ClientToScreen(hWnd, ref pt);
@@ -285,7 +285,7 @@ namespace TrustNTE.Services.Interfaces.Implementations
         public void SendPhysicalClickWithRestore(IntPtr hWnd, int clientX, int clientY, bool isLeft = true)
         {
             if (hWnd == IntPtr.Zero) return;
-            if (!ForceForeground(hWnd)) return;   // [A6] 置顶失败 → 跳过，绝不盲点
+            if (!ForceForeground(hWnd)) return;   // 置顶失败 → 跳过，绝不盲点
 
             POINT pt = new POINT { X = clientX, Y = clientY };
             ClientToScreen(hWnd, ref pt);

@@ -54,6 +54,10 @@ namespace TrustNTE.Services.Dps
         public event Action<DpsCaptureStatusDto>? CaptureStatusReceived;
         public event Action<bool>? CoreStateChanged;
         public event Action<string, string>? DiagnosticReceived;
+        // 旧 exe Core 实现已退役：为满足 IDpsCoreService 接口保留声明，本实现永不触发阵亡事件。
+#pragma warning disable CS0067 // 从不使用事件
+        public event Action<DpsCharacterDeathDto>? CharacterDeathDetected;
+#pragma warning restore CS0067
 
         public DpsCoreService(ILogService logService)
         {

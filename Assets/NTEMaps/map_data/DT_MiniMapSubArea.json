@@ -1,0 +1,78 @@
+[
+  {
+    "RowName": "Test_Sub1",
+    "Data": {
+      "SubAreaName": {
+        "Text": "测试场景A-1_1"
+      },
+      "BelongAreaID": "Test1",
+      "SubAreaRenderData": {
+        "NonConstStruct": {
+          "BackgroundRenderRule": {
+            "BackgroundTileDatas": [],
+            "BackgroundTileDatasMobile": [],
+            "BlendMode": "EBlendMode::BLEND_Masked"
+          },
+          "ThumbnailImage": "",
+          "MiniMapCenterLocation": {
+            "X": -1540.0,
+            "Y": 420.0,
+            "Z": 80.0
+          },
+          "MiniMapEdgeSize": {
+            "X": 500.0,
+            "Y": 500.0,
+            "Z": 1.0
+          }
+        },
+        "NonConstIUSturct": {
+          "BackgroundRenderRule": {
+            "BackgroundTileDatas": [],
+            "BackgroundTileDatasMobile": [],
+            "BlendMode": "EBlendMode::BLEND_Masked"
+          },
+          "ThumbnailImage": "",
+          "MiniMapCenterLocation": {
+            "X": -1540.0,
+            "Y": 420.0,
+            "Z": 80.0
+          },
+          "MiniMapEdgeSize": {
+            "X": 500.0,
+            "Y": 500.0,
+            "Z": 1.0
+          }
+        }
+      },
+      "ViewFieldScale": "1"
+    }
+  },
+  {
+    "RowName": "Test_Sub2",
+    "Data": {
+      "SubAreaName": {
+        "Text": "测试场景A-2_1"
+      },
+      "BelongAreaID": "Test2",
+      "SubAreaRenderData": {
+        "NonConstStruct": null,
+        "NonConstIUSturct": null
+      },
+      "ViewFieldScale": "1"
+    }
+  },
+  {
+    "RowName": "testwyan-1",
+    "Data": {
+      "SubAreaName": {
+        "Text": "测试场景A-2_1"
+      },
+      "BelongAreaID": "Testmap_wangyan_0",
+      "SubAreaRenderData": {
+        "NonConstStruct": null,
+        "NonConstIUSturct": null
+      },
+      "ViewFieldScale": "1"
+    }
+  }
+]

@@ -179,7 +179,7 @@ namespace TrustNTE.Services.Implementations
 
                 using var cropMat = new Mat(screenMat, _btnRoi);
 
-                //  [新增] 将截图区域转为灰度图，以匹配模板的通道数
+                //  将截图区域转为灰度图，以匹配模板的通道数
                 using var grayCropMat = new Mat();
                 Cv2.CvtColor(cropMat, grayCropMat, ColorConversionCodes.BGR2GRAY);
 

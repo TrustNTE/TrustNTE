@@ -1,0 +1,34 @@
+[
+  {
+    "RowName": "Trace",
+    "Data": {
+      "FuncName": {
+        "Text": "追踪"
+      }
+    }
+  },
+  {
+    "RowName": "Transfer",
+    "Data": {
+      "FuncName": {
+        "Text": "传送"
+      }
+    }
+  },
+  {
+    "RowName": "Inactived",
+    "Data": {
+      "FuncName": {
+        "Text": "未激活"
+      }
+    }
+  },
+  {
+    "RowName": "CancelTrace",
+    "Data": {
+      "FuncName": {
+        "Text": "取消追踪"
+      }
+    }
+  }
+]

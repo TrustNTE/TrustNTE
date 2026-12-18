@@ -4,20 +4,20 @@ using System.Text;
 namespace TrustNTE.Services.Gacha.Protocol
 {
     /// <summary>
-    /// 协议指纹常量与校验（nte-capture protocol/* + nte-core public_json.rs / rules/resolution.rs 原文移植）。
+    /// 抽卡协议指纹常量与校验。
     /// marker 可能以位偏移形式出现在载荷中 → 引擎按 raw + shift8:1..7 双视图扫描。
     /// 常量是协议身份证，禁止放进用户配置（红线5 边界）。
     /// </summary>
     public static class GachaProtocolTypes
     {
-        // ── marker（types.rs/envelope.rs 原文）──
+        // ── marker ──
         public const string MonopolyMarker = "FMonopolyLotteryRecordData";
         public const string ForkMarker = "FForkLotteryRecordData";
 
         public static readonly byte[] MonopolyMarkerBytes = Encoding.ASCII.GetBytes(MonopolyMarker);
         public static readonly byte[] ForkMarkerBytes = Encoding.ASCII.GetBytes(ForkMarker);
 
-        // ── 信封常量（envelope.rs/types.rs 原文）──
+        // ── 信封常量 ──
         public const uint ProtocolConstant = 0x03000000;
         public const uint MonopolyBlockKind = 527;
         public const uint ForkBlockKind = 5906;
@@ -27,7 +27,7 @@ namespace TrustNTE.Services.Gacha.Protocol
         /// <summary>位偏移视图起始字节偏移（parse_payload_blocks 固定值 8）。</summary>
         public const int ShiftViewByteOffset = 8;
 
-        // ── 公开导出契约（nte-core public_json.rs 原文）──
+        // ── 公开导出契约 ──
         public const string PublicJsonSchema = "nte-gacha-export";
         public const string PublicJsonSchemaVersion = "2.1";
 
@@ -36,7 +36,7 @@ namespace TrustNTE.Services.Gacha.Protocol
 
         public static bool IsRollPointSentinel(long value) => value is 0 or 4_294_967_295;
 
-        /// <summary>哨兵 → roll_label_id（roll_label_id_from_sentinel 原文移植；非哨兵返回 null）。</summary>
+        /// <summary>哨兵 → roll_label_id；非哨兵返回 null。</summary>
         public static string? RollLabelFromSentinel(long value) => value switch
         {
             0 => "BPUI_LotteryResult_jidianzengli",
@@ -45,7 +45,7 @@ namespace TrustNTE.Services.Gacha.Protocol
         };
 
         /// <summary>
-        /// lottery_id 校验（is_valid_lottery_id 原文移植）：
+        /// lottery_id 校验：
         /// Lottery_ 前缀 + 尾部非空 + 尾部仅 ASCII 字母/数字/下划线。
         /// </summary>
         public static bool IsValidLotteryId(string value)
@@ -61,7 +61,7 @@ namespace TrustNTE.Services.Gacha.Protocol
             return true;
         }
 
-        /// <summary>池归类（resolution.rs classify_pool_id 原文移植）；未知 pool_id → null（原文 UnknownPoolId）。</summary>
+        /// <summary>池归类；未知 pool_id → null。</summary>
         public static string? ClassifyPoolKind(string poolId) => poolId switch
         {
             "CardPool_Character" => "monopoly_limited",
@@ -70,7 +70,7 @@ namespace TrustNTE.Services.Gacha.Protocol
             _ => null,
         };
 
-        /// <summary>record_type 一致性（public_json.rs parse_record 原文移植）。</summary>
+        /// <summary>record_type 与池归类的一致性映射。</summary>
         public static string? ExpectedRecordType(string poolKind) => poolKind switch
         {
             "monopoly_limited" or "monopoly_standard" => "monopoly",

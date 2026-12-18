@@ -1,0 +1,53 @@
+[
+  {
+    "RowName": "TestMap_yaoql_FloorArea",
+    "Data": {
+      "BelongsLevel": "TestMap_yaoql",
+      "BelongsGameplayArea": "None",
+      "DisplayPointZeroMappingWorldLocation": {
+        "X": 21400.0,
+        "Y": 53200.0,
+        "Z": 130.0
+      },
+      "DisplaySizeMapping": {
+        "X": 1750.0,
+        "Y": 1750.0,
+        "Z": 1.0
+      }
+    }
+  },
+  {
+    "RowName": "4N_B_1",
+    "Data": {
+      "BelongsLevel": "Maps_4N",
+      "BelongsGameplayArea": "4N_B",
+      "DisplayPointZeroMappingWorldLocation": {
+        "X": 97013.0,
+        "Y": 145226.0,
+        "Z": -16844.0
+      },
+      "DisplaySizeMapping": {
+        "X": 80000.0,
+        "Y": 80000.0,
+        "Z": 1.0
+      }
+    }
+  },
+  {
+    "RowName": "Bank_02",
+    "Data": {
+      "BelongsLevel": "DLC_Bank_Safety",
+      "BelongsGameplayArea": "Bank_02",
+      "DisplayPointZeroMappingWorldLocation": {
+        "X": -34840.99,
+        "Y": 3235.983,
+        "Z": 4888.18
+      },
+      "DisplaySizeMapping": {
+        "X": 25000.0,
+        "Y": 25000.0,
+        "Z": 1.0
+      }
+    }
+  }
+]

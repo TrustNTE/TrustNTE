@@ -1,0 +1,681 @@
+{
+  "version": "2026-12",
+  "note": "inside=银行内部图钉，按最近 center 归到 1F/2F/6F/7F，世界坐标已按各层 origin 换算成 5120² 像素；entrances=主城地图上的银行入口。",
+  "inside": {
+    "1F": [
+      {
+        "id": "Bank_001",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -35447.555,
+          "y": -19178.43,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "1F",
+        "px": 2542.53,
+        "py": 2463.18
+      }
+    ],
+    "2F": [
+      {
+        "id": "Bank_002",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -34891.227,
+          "y": -2566.157,
+          "z": 3350.766
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "2F",
+        "px": 2413.01,
+        "py": 953.57
+      },
+      {
+        "id": "Bank_003",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -38264.34,
+          "y": 3924.391,
+          "z": 3350.766
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "2F",
+        "px": 1722.19,
+        "py": 2282.83
+      },
+      {
+        "id": "Bank_004",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -31916.355,
+          "y": 6263.982,
+          "z": 3029.574
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "2F",
+        "px": 3022.26,
+        "py": 2761.98
+      },
+      {
+        "id": "Bank_005",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -34490.812,
+          "y": 14912.915,
+          "z": 3350.766
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "2F",
+        "px": 2495.01,
+        "py": 4533.28
+      },
+      {
+        "id": "Bank_006",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -35823.38,
+          "y": -1914.172,
+          "z": 4406.09
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "2F",
+        "px": 2222.1,
+        "py": 1087.1
+      },
+      {
+        "id": "Bank_007",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -35823.38,
+          "y": 914.751,
+          "z": 3757.795
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "2F",
+        "px": 2222.1,
+        "py": 1666.46
+      },
+      {
+        "id": "Bank_008",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -35823.38,
+          "y": 5912.305,
+          "z": 3607.221
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "2F",
+        "px": 2222.1,
+        "py": 2689.96
+      },
+      {
+        "id": "Bank_009",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -34881.535,
+          "y": -1679.638,
+          "z": 3351.766
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "2F",
+        "px": 2414.99,
+        "py": 1135.13
+      },
+      {
+        "id": "Bank_010",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -34825.973,
+          "y": 5281.155,
+          "z": 3351.766
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "2F",
+        "px": 2426.37,
+        "py": 2560.7
+      }
+    ],
+    "6F": [
+      {
+        "id": "Bank_011",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -34886.008,
+          "y": 35497.34,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 2729.58,
+        "py": 1953.28
+      },
+      {
+        "id": "Bank_012",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -34931.445,
+          "y": 39192.992,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 2720.28,
+        "py": 2710.15
+      },
+      {
+        "id": "Bank_013",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -34957.508,
+          "y": 44159.527,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 2714.94,
+        "py": 3727.29
+      },
+      {
+        "id": "Bank_014",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -40080.617,
+          "y": 34088.418,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 1665.73,
+        "py": 1664.73
+      },
+      {
+        "id": "Bank_015",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -30368.639,
+          "y": 35155.21,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 3654.74,
+        "py": 1883.21
+      },
+      {
+        "id": "Bank_016",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -38700.117,
+          "y": 36402.48,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 1948.45,
+        "py": 2138.65
+      },
+      {
+        "id": "Bank_017",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -37845.336,
+          "y": 44069.46,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 2123.51,
+        "py": 3708.85
+      },
+      {
+        "id": "Bank_018",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -39890.047,
+          "y": 44149.09,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 1704.76,
+        "py": 3725.15
+      },
+      {
+        "id": "Bank_019",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -45533.137,
+          "y": 37395.62,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 549.05,
+        "py": 2342.04
+      },
+      {
+        "id": "Bank_020",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -27148.494,
+          "y": 41520.56,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 4314.23,
+        "py": 3186.83
+      },
+      {
+        "id": "Bank_033",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -32431.244,
+          "y": 48984.43,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 3232.32,
+        "py": 4715.43
+      },
+      {
+        "id": "Bank_034",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -37244.5,
+          "y": 48984.43,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "6F",
+        "px": 2246.56,
+        "py": 4715.43
+      }
+    ],
+    "7F": [
+      {
+        "id": "Bank_021",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -33051.86,
+          "y": 51820.785,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 2908.99,
+        "py": 770.56
+      },
+      {
+        "id": "Bank_022",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -36655.758,
+          "y": 51867.188,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 2170.91,
+        "py": 780.06
+      },
+      {
+        "id": "Bank_023",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -33051.86,
+          "y": 53058.176,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 2908.99,
+        "py": 1023.97
+      },
+      {
+        "id": "Bank_024",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -36655.758,
+          "y": 52996.305,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 2170.91,
+        "py": 1011.3
+      },
+      {
+        "id": "Bank_025",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -33051.86,
+          "y": 55412.914,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 2908.99,
+        "py": 1506.22
+      },
+      {
+        "id": "Bank_026",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -36655.758,
+          "y": 55397.445,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 2170.91,
+        "py": 1503.06
+      },
+      {
+        "id": "Bank_027",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -33051.86,
+          "y": 57824.164,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 2908.99,
+        "py": 2000.05
+      },
+      {
+        "id": "Bank_028",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -36655.758,
+          "y": 57784.87,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 2170.91,
+        "py": 1992.0
+      },
+      {
+        "id": "Bank_029",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -29407.938,
+          "y": 50715.586,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 3655.26,
+        "py": 544.21
+      },
+      {
+        "id": "Bank_030",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -40331.555,
+          "y": 50715.586,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 1418.1,
+        "py": 544.21
+      },
+      {
+        "id": "Bank_031",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -31284.41,
+          "y": 57179.414,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 3270.96,
+        "py": 1868.0
+      },
+      {
+        "id": "Bank_032",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -38473.04,
+          "y": 57179.414,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 1798.73,
+        "py": 1868.0
+      },
+      {
+        "id": "Bank_035",
+        "kind": "fixed_icon",
+        "world": {
+          "x": -34851.305,
+          "y": 68307.49,
+          "z": 3036.059
+        },
+        "icon_type": "SceneArea002",
+        "icon_name": "",
+        "area_name": "",
+        "level": "DLC_Bank_Safety",
+        "floor": "7F",
+        "px": 2540.46,
+        "py": 4147.03
+      }
+    ]
+  },
+  "world_entrances": [
+    {
+      "id": "Bank_01_01",
+      "kind": "fixed_icon",
+      "world": {
+        "x": -93377.06,
+        "y": 160862.31,
+        "z": 4063.5012
+      },
+      "icon_type": "Place_16",
+      "icon_name": "粉爪支行",
+      "area_name": "桥间地",
+      "level": "XL_map_bigworld_test",
+      "px": 9994.63,
+      "py": 15707.07
+    },
+    {
+      "id": "Bank_04_01",
+      "kind": "fixed_icon",
+      "world": {
+        "x": -85991.81,
+        "y": 47425.625,
+        "z": 7646.5674
+      },
+      "icon_type": "Place_16",
+      "icon_name": "粉爪支行",
+      "area_name": "米格尔区",
+      "level": "XL_map_bigworld_test",
+      "px": 10236.76,
+      "py": 11988.05
+    },
+    {
+      "id": "Bank_04_02",
+      "kind": "fixed_icon",
+      "world": {
+        "x": 21556.6,
+        "y": 24990.625,
+        "z": 7667.0933
+      },
+      "icon_type": "Place_16",
+      "icon_name": "粉爪支行",
+      "area_name": "米格尔区",
+      "level": "XL_map_bigworld_test",
+      "px": 13762.73,
+      "py": 11252.52
+    },
+    {
+      "id": "Bank_05_00",
+      "kind": "fixed_icon",
+      "world": {
+        "x": 16188.718,
+        "y": 70078.6,
+        "z": 6519.171
+      },
+      "icon_type": "Place_21",
+      "icon_name": "粉爪总行",
+      "area_name": "新赫兰德区",
+      "level": "XL_map_bigworld_test",
+      "px": 13586.75,
+      "py": 12730.73
+    },
+    {
+      "id": "Bank_05_01",
+      "kind": "fixed_icon",
+      "world": {
+        "x": 648.3462,
+        "y": 103521.44,
+        "z": 6312.0
+      },
+      "icon_type": "Place_16",
+      "icon_name": "粉爪支行",
+      "area_name": "新赫兰德区",
+      "level": "XL_map_bigworld_test",
+      "px": 13077.26,
+      "py": 13827.15
+    },
+    {
+      "id": "robbank",
+      "kind": "teleport",
+      "world": {
+        "x": -32774.344,
+        "y": -16917.457,
+        "z": 9167.126
+      },
+      "icon_type": null,
+      "icon_name": null,
+      "area_name": "",
+      "level": "XL_map_bigworld_test",
+      "px": 11981.49,
+      "py": 9878.56
+    },
+    {
+      "id": "Bank_05_00",
+      "kind": "teleport",
+      "world": {
+        "x": 17219.234,
+        "y": 69877.266,
+        "z": 6385.269
+      },
+      "icon_type": null,
+      "icon_name": null,
+      "area_name": "新赫兰德区",
+      "level": "XL_map_bigworld_test",
+      "px": 13620.53,
+      "py": 12724.13
+    }
+  ]
+}

@@ -34,7 +34,7 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
             _router = router;
             _automationService = automationService;
             _dialogService = dialogService;
-            // [Phase 1] 持久化由基类接管
+            // 持久化由基类接管
             Config = BindConfig(c => c.Combat, (main, cfg) => main.Combat = cfg);
         }
 
@@ -68,7 +68,13 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
             {
                 while (!localToken.IsCancellationRequested)
                 {
-                    using var frame = _gameService.CaptureWindow();
+                    // 优先读引擎主循环刚发布的帧：主动截图模式下每次 CaptureWindow() 都是一次真实截图，
+                    // 自动战斗若自己再截一张，会和主循环争用同一把截图锁，两边帧率都掉一半。
+                    // 主循环每轮都发布新帧，拿到的画面年龄最多一个节拍，对索敌足够新鲜；
+                    // 只有引擎没在跑、拿不到发布帧时才退回自己截图。
+                    OpenCvSharp.Mat? frame = _automationService.GetLatestFrame();
+                    if (frame == null || frame.Empty()) { frame?.Dispose(); frame = _gameService.CaptureWindow(); }
+                    using var owned = frame;
                     if (frame == null || frame.Empty())
                     {
                         await Task.Delay(20, localToken);

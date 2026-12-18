@@ -39,7 +39,7 @@
                     <ComboBoxItem Content="{helpers:Trans '黑之书'}" />
                     <ComboBoxItem Content="{helpers:Trans '海囚'}" />
                     <ComboBoxItem Content="{helpers:Trans '围巢鸟'}" />
-                    <ComboBoxItem Content="{helpers:Trans '珽蝶'}" />
+                    <ComboBoxItem Content="{helpers:Trans '斑蝶'}" />
                 </ComboBox>
             </controls:SettingItem>
         </StackPanel>

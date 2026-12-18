@@ -45,28 +45,88 @@ namespace TrustNTE.Services.Game
         // 线程本地内存池，彻底消除高频 new byte[] 带来的 GC 卡顿
         [ThreadStatic] private static byte[]? _pixScratch;
 
+        // ============ 引擎化模式（WGC / DWM）：常驻会话，失败回退 PrintWindow ============
+        // 每个引擎跨帧复用（Start 成本高）；hwnd 变化重建；连续启动失败 3 次后本实例内固定回退。
+        // 线程约束：引擎会话（WGC 帧池 / BitBlt DIB）不支持多线程同时 Capture，
+        // GameService 在调用方层面用一把截图锁把所有 Capture 串行化，本类内部不再假设固定线程。
+        private TrustNTE.Services.Game.Capture.WgcCapture? _wgcEngine;
+        private IntPtr _wgcHwnd;
+        private int _wgcStartFails;
+        private TrustNTE.Services.Game.Capture.DwmSharedSurfaceCapture? _dwmEngine;
+        private IntPtr _dwmHwnd;
+        private int _dwmStartFails;
+        private const int MaxEngineStartFails = 3;
+
+        // BitBlt 池化会话（DIBSection 常驻）：窗口/尺寸变化时重建
+        private TrustNTE.Services.Game.Capture.BitBltSession? _bitBltSession;
+        private IntPtr _bitBltHwnd;
+
         // ================= 核心逻辑 =================
+
+        /// <summary>默认截图引擎（配置为空或无法识别时使用）。</summary>
+        public const string DefaultMode = "WGC";
+
+        /// <summary>
+        /// 设置页下拉框的引擎显示名，也是引擎编号的唯一来源：① WGC、② PrintWindow、③ DXGI、④ BitBlt、⑤ DWM。
+        /// 引擎本身按名字识别（NormalizeMode），与编号无关；调整编号只需改这里和下方文档/日志文案。
+        /// </summary>
+        public static readonly string[] EngineDisplayNames =
+            new[] { "① WGC", "② PrintWindow", "③ DXGI", "④ BitBlt", "⑤ DWM" };
 
         public static string NormalizeMode(string? raw) => raw switch
         {
-            null or "" => "PrintWindow",
+            null or "" => DefaultMode,
             var s when s.Contains("WGC") => "WGC",
+            var s when s.Contains("PrintWindow") => "PrintWindow",
             var s when s.Contains("DXGI") => "Screen",    // 把 DXGI 的坑位让给屏幕直读
             var s when s.Contains("BitBlt") => "BitBlt",
             var s when s.Contains("DWM") => "DWM",
-            _ => "PrintWindow"
+            _ => DefaultMode
         };
+
+        /// <summary>
+        /// 引擎显示名（带当前编号，如 "① WGC"）。
+        /// 按规范化后的引擎名查表得到，所以旧配置里的旧编号（如曾经的 "① PrintWindow"）会自动显示成现在的编号。
+        /// </summary>
+        public static string ModeDisplayName(string? raw)
+        {
+            string mode = NormalizeMode(raw);
+            foreach (var name in EngineDisplayNames)
+            {
+                if (NormalizeMode(name) == mode) return name;
+            }
+            return EngineDisplayNames[0];
+        }
+
+        /// <summary>
+        /// 引擎后台能力标签。
+        /// 可后台 = 游戏窗口被其他窗口遮挡也能截到自己的画面；
+        /// 需前台 = 读的是屏幕合成结果，窗口被遮挡就会截到遮挡它的窗口（不要求键盘焦点）。
+        /// </summary>
+        public static string ModeBackgroundTag(string? raw) => NormalizeMode(raw) switch
+        {
+            "Screen" => "【游戏窗口需前台】",   // ③ DXGI 档：屏幕直读
+            _ => "【游戏窗口可后台】"
+        };
+
+        /// <summary>日志用完整描述，如 "① WGC【游戏窗口可后台】"。</summary>
+        public static string DescribeEngine(string? raw) => ModeDisplayName(raw) + ModeBackgroundTag(raw);
 
         public Mat? Capture(IntPtr hWnd, string mode)
         {
             try
             {
+                // 切走模式时停掉引擎会话，避免后台空转烧 GPU（WGC 帧池/DWM 表面都常驻）
+                if (mode != "WGC") StopWgcEngine();
+                if (mode != "DWM") StopDwmEngine();
+                if (mode != "BitBlt") StopBitBltSession();
+
                 Mat? mat = mode switch
                 {
                     "BitBlt" => CaptureByBitBlt(hWnd),
                     "Screen" => CaptureByScreenRegion(hWnd),
-                    "WGC" => CaptureByPrintWindow(hWnd, 3),
-                    "DWM" => CaptureByPrintWindow(hWnd, 0),
+                    "WGC" => CaptureByWgc(hWnd),
+                    "DWM" => CaptureByDwm(hWnd),
                     _ => CaptureByPrintWindow(hWnd, 3)
                 };
 
@@ -78,6 +138,102 @@ namespace TrustNTE.Services.Game
                 return mat;
             }
             catch { return null; }
+        }
+
+        // ============ WGC 引擎调度 ============
+        private Mat? CaptureByWgc(IntPtr hWnd)
+        {
+            if (_wgcStartFails >= MaxEngineStartFails)
+                return CaptureByPrintWindow(hWnd, 3); // 反复启动失败：本实例内固定回退，不再反复试
+            try
+            {
+                if (_wgcEngine == null || _wgcHwnd != hWnd)
+                {
+                    _wgcEngine?.Dispose();
+                    _wgcEngine = null;
+                    _wgcHwnd = hWnd;
+                    var engine = new TrustNTE.Services.Game.Capture.WgcCapture();
+                    engine.Start(hWnd);
+                    _wgcEngine = engine;
+                    _wgcStartFails = 0;
+                }
+                var mat = _wgcEngine.Capture();
+                if (mat != null && !mat.Empty()) return mat;
+                return CaptureByPrintWindow(hWnd, 3); // 帧未就绪/暂时失败 → PrintWindow 兜底
+            }
+            catch
+            {
+                _wgcStartFails++;
+                StopWgcEngine();
+                return CaptureByPrintWindow(hWnd, 3);
+            }
+        }
+
+        // ============ DWM 共享表面引擎调度 ============
+        private Mat? CaptureByDwm(IntPtr hWnd)
+        {
+            if (_dwmStartFails >= MaxEngineStartFails)
+                return CaptureByPrintWindow(hWnd, 3);
+            try
+            {
+                if (_dwmEngine == null || _dwmHwnd != hWnd)
+                {
+                    _dwmEngine?.Dispose();
+                    _dwmEngine = null;
+                    _dwmHwnd = hWnd;
+                    var engine = new TrustNTE.Services.Game.Capture.DwmSharedSurfaceCapture();
+                    engine.Start(hWnd);
+                    _dwmEngine = engine;
+                    _dwmStartFails = 0;
+                }
+                var mat = _dwmEngine.Capture();
+                if (mat != null && !mat.Empty()) return mat;
+                return CaptureByPrintWindow(hWnd, 3);
+            }
+            catch
+            {
+                _dwmStartFails++;
+                StopDwmEngine();
+                return CaptureByPrintWindow(hWnd, 3);
+            }
+        }
+
+        private void StopWgcEngine()
+        {
+            _wgcEngine?.Dispose();
+            _wgcEngine = null;
+            _wgcHwnd = IntPtr.Zero;
+            _wgcStartFails = 0;
+        }
+
+        /// <summary>
+        /// 当前 WGC 缓存画面的真实生产时刻（TickCount64）。
+        /// 仅 WGC 引擎运行且成功出过帧时有值；其它引擎/尚未出帧返回 null，调用方按"刚截到"处理。
+        /// 主动截图模式下由 GameService.CaptureFrame 用它给返回的帧标注拍摄时刻：
+        /// WGC 的 Capture 只是从帧池取最近一帧，帧可能是几十毫秒前生成的，用真实生产时刻算帧龄才准确。
+        /// 线程约束与 Capture 相同：由 GameService 的截图锁串行化访问。
+        /// </summary>
+        public long? GetActiveContentTickMs()
+        {
+            var engine = _wgcEngine;
+            if (engine == null || _wgcHwnd == IntPtr.Zero) return null;
+            long tick = engine.LastContentTickMs;
+            return tick > 0 ? tick : null;
+        }
+
+        private void StopDwmEngine()
+        {
+            _dwmEngine?.Dispose();
+            _dwmEngine = null;
+            _dwmHwnd = IntPtr.Zero;
+            _dwmStartFails = 0;
+        }
+
+        private void StopBitBltSession()
+        {
+            _bitBltSession?.Dispose();
+            _bitBltSession = null;
+            _bitBltHwnd = IntPtr.Zero;
         }
 
         private Mat? CaptureByScreenRegion(IntPtr hWnd)
@@ -121,28 +277,31 @@ namespace TrustNTE.Services.Game
             int width = rect.Right - rect.Left; int height = rect.Bottom - rect.Top;
             if (width <= 0 || height <= 0) return null;
 
-            IntPtr hWndDC = GetDC(hWnd);
-            IntPtr mfcDC = CreateCompatibleDC(hWndDC);
-            IntPtr saveBitMap = CreateCompatibleBitmap(hWndDC, width, height);
-            IntPtr hOld = SelectObject(mfcDC, saveBitMap);
-
-            Mat? result = null;
-            GCHandle handle = default;
-
             try
             {
-                if (BitBlt(mfcDC, 0, 0, width, height, hWndDC, 0, 0, 0x00CC0020))
-                    result = ExtractMatFromBitmap(mfcDC, saveBitMap, width, height, ref handle);
+                // 池化会话：窗口变化、尺寸变化或会话失效时重建（DIBSection/DC 常驻，创建成本低）
+                if (_bitBltSession == null || _bitBltHwnd != hWnd || _bitBltSession.Invalid ||
+                    _bitBltSession.Width != width || _bitBltSession.Height != height)
+                {
+                    _bitBltSession?.Dispose();
+                    _bitBltSession = null;
+                    _bitBltSession = new TrustNTE.Services.Game.Capture.BitBltSession(hWnd, width, height);
+                    _bitBltHwnd = hWnd;
+                }
+                var mat = _bitBltSession.GetImage();
+                if (mat == null)
+                {
+                    // BitBlt 失败：销毁会话强制下一帧重建
+                    _bitBltSession.Dispose();
+                    _bitBltSession = null;
+                }
+                return mat;
             }
-            finally
+            catch
             {
-                if (handle.IsAllocated) handle.Free();
-                SelectObject(mfcDC, hOld);
-                DeleteObject(saveBitMap);
-                DeleteDC(mfcDC);
-                ReleaseDC(hWnd, hWndDC);
+                StopBitBltSession();
+                return null;
             }
-            return result;
         }
 
         private Mat? CaptureByPrintWindow(IntPtr hWnd, uint flags)

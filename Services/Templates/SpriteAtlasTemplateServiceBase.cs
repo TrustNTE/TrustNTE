@@ -10,6 +10,20 @@ using TrustNTE.Services.Interfaces;
 namespace TrustNTE.Services
 {
     /// <summary>
+    /// 带分数的模板匹配结果。<see cref="Score"/>&lt;0 表示无法比较（见 MatchWithScore 注释），
+    /// 否则为归一化相关系数，≥Threshold 才算命中。<see cref="BestLoc"/> 是全帧绝对坐标。
+    /// </summary>
+    public sealed record MatchProbe(
+        Rect? Hit,
+        double Score,
+        Point BestLoc,
+        int TemplatesCompared,
+        double Threshold)
+    {
+        public bool Matched => Hit != null;
+    }
+
+    /// <summary>
     /// 通用图集模板服务基类：加载 Assets\{文件夹} 下的 png + json，
     /// 整图按坐标切块、按 "可选下划线+尾部数字" 归一化分组。
     /// [性能·本轮] 跨组匹配新增「命中记忆」：提示停留画面期间每帧只比对 1 张模板，
@@ -55,6 +69,48 @@ namespace TrustNTE.Services
                     return new Rect(actual.X + loc.X, actual.Y + loc.Y, template.Width, template.Height);
             }
             return null;
+        }
+
+        /// <summary>
+        /// 诊断版匹配：与 MatchAny 用完全相同的预处理/算法，但不命中时也回报
+        /// 区域内的最佳分数和位置，供流程引擎输出"为什么找不到"的调试日志。
+        /// </summary>
+        /// <remarks>
+        /// Score 语义：&lt;0 表示无法匹配（模板缺失=-1 / 区域无效=-2 / 模板大于区域=-3）；
+        /// 0~1 为 CCoeffNormed 归一化相关分数，≥threshold 即命中。
+        /// </remarks>
+        public MatchProbe MatchWithScore(Mat fullFrame, Rect searchRect, string groupKey, double threshold = MatchThreshold)
+        {
+            if (!_templates.TryGetValue(groupKey, out var templates) || templates.Count == 0)
+                return new MatchProbe(null, -1, default, 0, threshold);
+
+            Rect actual = searchRect.Intersect(new Rect(0, 0, fullFrame.Width, fullFrame.Height));
+            if (actual.Width <= 0 || actual.Height <= 0)
+                return new MatchProbe(null, -2, default, templates.Count, threshold);
+
+            using var roiMat = new Mat(fullFrame, actual);
+            using var grayRoi = Preprocess(roiMat);
+            double best = -1;
+            Point bestLoc = default;
+            Rect? hit = null;
+            int compared = 0;
+            foreach (var template in templates)
+            {
+                if (template.Width > grayRoi.Width || template.Height > grayRoi.Height) continue;
+                compared++;
+                using var result = new Mat();
+                Cv2.MatchTemplate(grayRoi, template, result, TemplateMatchModes.CCoeffNormed);
+                Cv2.MinMaxLoc(result, out _, out double maxVal, out _, out Point maxLoc);
+                if (maxVal > best)
+                {
+                    best = maxVal;
+                    bestLoc = new Point(actual.X + maxLoc.X, actual.Y + maxLoc.Y);
+                }
+                if (maxVal >= threshold && hit == null)
+                    hit = new Rect(actual.X + maxLoc.X, actual.Y + maxLoc.Y, template.Width, template.Height);
+            }
+            if (compared == 0) return new MatchProbe(null, -3, default, templates.Count, threshold);
+            return new MatchProbe(hit, best, bestLoc, compared, threshold);
         }
 
         /// <summary>
@@ -196,6 +252,16 @@ namespace TrustNTE.Services
     {
         public NteGameStateTemplateService(ILogService logService)
             : base("Nte_GameState", "游戏状态", logService) { }
+    }
+
+    /// <summary>
+    /// 宏录制场景图集（Assets\Nte_Macro）：Nte_Bubble / Nte_House 任一命中 = 游戏主界面（鼠标锁定，记相对增量）；
+    /// 均未命中 = UI 面板（鼠标自由，记绝对坐标）。用于录制时按场景动态切换鼠标通道。
+    /// </summary>
+    public sealed class NteMacroTemplateService : SpriteAtlasTemplateServiceBase
+    {
+        public NteMacroTemplateService(ILogService logService)
+            : base("Nte_Macro", "宏录制场景", logService) { }
     }
 
 }

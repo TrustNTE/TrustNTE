@@ -3,10 +3,12 @@ using System.Linq.Expressions;
 using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using TrustNTE.Models;
+using TrustNTE.ViewModels;
 using TrustNTE.ViewModels.Pages;
-using TrustNTE.ViewModels.Pages.DungeonModules;   // 【新增】自动副本 6 个 VM
+using TrustNTE.ViewModels.Pages.DungeonModules;
 using TrustNTE.ViewModels.Pages.TaskModules;
-using TrustNTE.Services.SpearFish;                // 【新增】SpearFishRunner
+using TrustNTE.Services.SpearFish;
+using TrustNTE.Services.Toolkit;
 
 namespace TrustNTE.Services.Implementations
 {
@@ -15,31 +17,22 @@ namespace TrustNTE.Services.Implementations
         private void BuildTree()
         {
             // ── 根：启动停止 ──
-            HotKeys.Add(new HotKeySettingModel("启动停止 TrustNTE", "StartStop", "",
-                nameof(HotKeyTypeEnum.KeyboardMonitor),
-                (_, _) => _dispatcherService.BeginInvoke(() =>
-                {
-                    if (_automationService.CurrentHwnd == IntPtr.Zero)
-                        _automationService.Start();
-                    else
-                        _automationService.Stop();
-                })));
+            HotKeys.Add(new HotKeySettingModel("启动停止 TrustNTE", "StartStop", "", nameof(HotKeyTypeEnum.KeyboardMonitor), (_, _) => _dispatcherService.BeginInvoke(() =>
+            {
+                if (_automationService.CurrentHwnd == IntPtr.Zero)
+                    _automationService.Start();
+                else
+                    _automationService.Stop();
+            })));
 
             // ── 启动控制 ──
             var ctl = new HotKeySettingModel("启动控制");
-
             // 接线 1：打开日志窗口
-            ctl.Children.Add(Item("OpenLog", "打开日志", () =>
-                _dispatcherService.BeginInvoke(() => LazyGet<StartPageViewModel>().OpenLogWindowCommand.Execute(null))));
-
+            ctl.Children.Add(Item("OpenLog", "打开日志", () => _dispatcherService.BeginInvoke(() => LazyGet<StartPageViewModel>().OpenLogWindowCommand.Execute(null))));
             // 接线 2：打开遮罩日志
-            ctl.Children.Add(Item("OpenMaskLog", "打开遮罩日志", () =>
-                _dispatcherService.BeginInvoke(() => LazyGet<StartPageViewModel>().ToggleMaskCommand.Execute(null))));
-
-            // 接线 3：打开预览窗口
-            ctl.Children.Add(Item("OpenPreview", "打开预览窗口", () =>
-                _dispatcherService.BeginInvoke(() => LazyGet<StartPageViewModel>().TogglePreviewWindowCommand.Execute(null))));
-
+            ctl.Children.Add(Item("OpenMaskLog", "打开遮罩日志", () => _dispatcherService.BeginInvoke(() => LazyGet<StartPageViewModel>().ToggleMaskCommand.Execute(null))));
+            // 接线 3：打开预览窗口窗口
+            ctl.Children.Add(Item("OpenPreview", "打开预览窗口窗口", () => _dispatcherService.BeginInvoke(() => LazyGet<StartPageViewModel>().TogglePreviewWindowCommand.Execute(null))));
             HotKeys.Add(ctl);
 
             // ── 实时触发（按下 = 开关切换） ──
@@ -50,10 +43,9 @@ namespace TrustNTE.Services.Implementations
             AddToggle(rt, "DailyReward", "自动领取每日奖励", c => c.DailyRewardEnabled);
             HotKeys.Add(rt);
 
-            // ── 版本活动【新增】 ──
+            // ── 版本活动 ──
             var versionActivity = new HotKeySettingModel("版本活动");
-            versionActivity.Children.Add(Item("FishingCatchBattle", "鱼获大作战",
-                () => _dispatcherService.BeginInvoke(ToggleFishingCatchBattle)));
+            versionActivity.Children.Add(Item("FishingCatchBattle", "鱼获大作战", () => _dispatcherService.BeginInvoke(ToggleFishingCatchBattle)));
             HotKeys.Add(versionActivity);
 
             // ── 常驻活动（按下 = 没跑就启 / 跑着就停） ──
@@ -69,7 +61,7 @@ namespace TrustNTE.Services.Implementations
             AddTask(task, "Redeem", "自动兑换码", () => LazyGet<AutoRedeemViewModel>());
             HotKeys.Add(task);
 
-            // ── 自动副本【新增】（按下 = 没跑就启 / 跑着就停） ──
+            // ── 自动副本（按下 = 没跑就启 / 跑着就停） ──
             var dungeon = new HotKeySettingModel("自动副本");
             AddTask(dungeon, "ExperienceDungeon", "经验及甲硬币", () => LazyGet<ExperienceDungeonViewModel>());
             AddTask(dungeon, "AbilityMaterialDungeon", "异能升级材料", () => LazyGet<AbilityMaterialDungeonViewModel>());
@@ -79,22 +71,45 @@ namespace TrustNTE.Services.Implementations
             AddTask(dungeon, "HuntDungeon", "异象追猎", () => LazyGet<HuntDungeonViewModel>());
             HotKeys.Add(dungeon);
 
-            // ── 自动化【新增】（一次性动作：按下执行一次，与点页面按钮等效；地图追踪暂不做） ──
+            // ── 自动化（一次性动作：按下执行一次，与点页面按钮等效；地图追踪暂不做） ──
             var automation = new HotKeySettingModel("自动化");
-            automation.Children.Add(Item("SchedulerRunGroup", "调度器：运行当前组",
-                () => _dispatcherService.BeginInvoke(() =>
-                    ExecutePageCommand<SchedulerViewModel>(vm => vm.RunGroupCommand, "调度器：运行当前组"))));
-            automation.Children.Add(Item("JsScriptRun", "JS脚本：运行",
-                () => _dispatcherService.BeginInvoke(() =>
-                    ExecutePageCommand<JsScriptViewModel>(vm => vm.RunCommand, "JS脚本：运行"))));
-            automation.Children.Add(Item("JsScriptStop", "JS脚本：停止",
-                () => _dispatcherService.BeginInvoke(() =>
-                    ExecutePageCommand<JsScriptViewModel>(vm => vm.StopCommand, "JS脚本：停止"))));
-            automation.Children.Add(Item("RecordStart", "录制回放：开始录制",
-                () => _dispatcherService.BeginInvoke(StartRecording)));
-            automation.Children.Add(Item("RecordStop", "录制回放：停止录制",
-                () => _dispatcherService.BeginInvoke(StopRecording)));
+            automation.Children.Add(Item("SchedulerRunGroup", "调度器：运行当前组", () => _dispatcherService.BeginInvoke(() => ExecutePageCommand<SchedulerViewModel>(vm => vm.RunGroupCommand, "调度器：运行当前组"))));
+            automation.Children.Add(Item("SchedulerStop", "调度器：停止", () => _dispatcherService.BeginInvoke(() => ExecutePageCommand<SchedulerViewModel>(vm => vm.StopCommand, "调度器：停止"))));
+            automation.Children.Add(Item("JsScriptRun", "JS脚本：运行", () => _dispatcherService.BeginInvoke(() => ExecutePageCommand<JsScriptViewModel>(vm => vm.RunCommand, "JS脚本：运行"))));
+            automation.Children.Add(Item("JsScriptStop", "JS脚本：停止", () => _dispatcherService.BeginInvoke(() => ExecutePageCommand<JsScriptViewModel>(vm => vm.StopCommand, "JS脚本：停止"))));
+            automation.Children.Add(Item("RecordStart", "录制回放：开始录制", () => _dispatcherService.BeginInvoke(StartRecording)));
+            automation.Children.Add(Item("RecordStop", "录制回放：停止录制", () => _dispatcherService.BeginInvoke(StopRecording)));
             HotKeys.Add(automation);
+
+            // ── 工具箱：开发者工具 → { 截图, 图片编辑器 → 各工具热键 }。
+            // 均为标准节点注册，自动继承 Coordinator 的重复绑定抢占、游戏键占用提醒、
+            // 键位类型切换与配置持久化。截图沿用原 ToolkitScreenshot 配置 ID，旧绑定不丢。
+            var toolkit = new HotKeySettingModel("工具箱");
+            var devTools = new HotKeySettingModel("开发者工具");
+            devTools.Children.Add(Item("ToolkitScreenshot", "截图", () => _dispatcherService.BeginInvoke(TriggerToolkitScreenshot)));
+            var imgEditor = new HotKeySettingModel("图片编辑器");
+            imgEditor.Children.Add(Item("EditorMoveCanvas", "移动画布", () => _dispatcherService.BeginInvoke(() => EditorAction("移动画布", vm => vm.SetToolByHotkey(EditorTool.Move)))));
+            imgEditor.Children.Add(Item("EditorMoveSelection", "移动选区", () => _dispatcherService.BeginInvoke(() => EditorAction("移动选区", vm => vm.SetToolByHotkey(EditorTool.MoveSelection)))));
+            imgEditor.Children.Add(Item("EditorRectSelect", "矩形选框", () => _dispatcherService.BeginInvoke(() => EditorAction("矩形选框", vm => vm.SetToolByHotkey(EditorTool.Rect)))));
+            imgEditor.Children.Add(Item("EditorCircleSelect", "圆形选框", () => _dispatcherService.BeginInvoke(() => EditorAction("圆形选框", vm => vm.SetToolByHotkey(EditorTool.Circle)))));
+            imgEditor.Children.Add(Item("EditorMagicWand", "魔术棒", () => _dispatcherService.BeginInvoke(() => EditorAction("魔术棒", vm => vm.SetToolByHotkey(EditorTool.MagicWand)))));
+            imgEditor.Children.Add(Item("EditorBrush", "画笔工具", () => _dispatcherService.BeginInvoke(() => EditorAction("画笔工具", vm => vm.SetToolByHotkey(EditorTool.Brush)))));
+            imgEditor.Children.Add(Item("EditorFillBucket", "油漆桶", () => _dispatcherService.BeginInvoke(() => EditorAction("油漆桶", vm => vm.SetToolByHotkey(EditorTool.Fill)))));
+            imgEditor.Children.Add(Item("EditorPickColor", "吸管", () => _dispatcherService.BeginInvoke(() => EditorAction("吸管", vm => vm.SetToolByHotkey(EditorTool.Pick)))));
+            imgEditor.Children.Add(Item("EditorZoomIn", "放大", () => _dispatcherService.BeginInvoke(() => EditorAction("放大", vm => vm.ZoomInCommand.Execute(null)))));
+            imgEditor.Children.Add(Item("EditorZoomOut", "缩小", () => _dispatcherService.BeginInvoke(() => EditorAction("缩小", vm => vm.ZoomOutCommand.Execute(null)))));
+            imgEditor.Children.Add(Item("EditorZoomActual", "1:1", () => _dispatcherService.BeginInvoke(() => EditorAction("1:1", vm => vm.ZoomActualSizeCommand.Execute(null)))));
+            imgEditor.Children.Add(Item("EditorAutoCrop", "剪裁", () => _dispatcherService.BeginInvoke(() => EditorAction("剪裁", vm => vm.AutoCropCommand.Execute(null)))));
+            imgEditor.Children.Add(Item("EditorDeleteOutside", "删选区外", () => _dispatcherService.BeginInvoke(() => EditorAction("删选区外", vm => vm.DeleteOutsideCommand.Execute(null)))));
+            imgEditor.Children.Add(Item("EditorClearSel", "取消选区", () => _dispatcherService.BeginInvoke(() => EditorAction("取消选区", vm => vm.ClearSelCommand.Execute(null)))));
+            imgEditor.Children.Add(Item("EditorUndo", "撤销", () => _dispatcherService.BeginInvoke(() => EditorAction("撤销", vm => vm.UndoCommand.Execute(null)))));
+            imgEditor.Children.Add(Item("EditorRedo", "重做", () => _dispatcherService.BeginInvoke(() => EditorAction("重做", vm => vm.RedoCommand.Execute(null)))));
+            imgEditor.Children.Add(Item("EditorRevert", "还原", () => _dispatcherService.BeginInvoke(() => EditorAction("还原", vm => vm.RevertCommand.Execute(null)))));
+            // 截图到编辑器（编辑器开着才执行；连续截图请继续用上面开发者工具里的「截图」热键，纯落盘不卡 UI）
+            imgEditor.Children.Add(Item("EditorCapture", "截图到编辑器", () => _dispatcherService.BeginInvoke(TriggerEditorCapture)));
+            devTools.Children.Add(imgEditor);
+            toolkit.Children.Add(devTools);
+            HotKeys.Add(toolkit);
 
             // ── 辅助操控 ──
             var assist = new HotKeySettingModel("辅助操控");
@@ -106,33 +121,44 @@ namespace TrustNTE.Services.Implementations
             // 从字典恢复持久化绑定
             foreach (var m in GetAllNonDirectoryHotkey(HotKeys))
                 RestoreOne(m);
+
+            // 按层级缩进：根=0，每层 +1（UI 的 TreeLevelToIndentConverter 按此换算左缩进）
+            AssignLevels(HotKeys, 0);
         }
 
-        // ────────────── 定义工厂（原有，未动一行） ──────────────
+        /// <summary>递归给整棵树节点赋 Level（根=0）。目录与功能项同一层级，UI 文字对齐</summary>
+        private static void AssignLevels(IEnumerable<HotKeySettingModel> nodes, int level)
+        {
+            foreach (var n in nodes)
+            {
+                n.Level = level;
+                AssignLevels(n.Children, level + 1);
+            }
+        }
 
-        private static HotKeySettingModel Item(string id, string name, Action onKeyDown, bool isHold = false, bool allowGlobal = true)
-            => new(name, id, "", nameof(HotKeyTypeEnum.KeyboardMonitor), (_, _) => onKeyDown())
-            { IsHold = isHold, AllowGlobal = allowGlobal };
+        // ────────────── 定义工厂 ──────────────
+
+        private static HotKeySettingModel Item(string id, string name, Action onKeyDown, bool isHold = false, bool allowGlobal = true) =>
+            new(name, id, "", nameof(HotKeyTypeEnum.KeyboardMonitor), (_, _) => onKeyDown()) { IsHold = isHold, AllowGlobal = allowGlobal };
 
         private void AddToggle(HotKeySettingModel parent, string id, string name, Expression<Func<AppConfig, bool>> prop)
         {
             var get = prop.Compile();
             var setter = CreateSetter(prop);
-            parent.Children.Add(new HotKeySettingModel(name, id, "", nameof(HotKeyTypeEnum.KeyboardMonitor),
-                (_, _) => _dispatcherService.BeginInvoke(() =>
+            parent.Children.Add(new HotKeySettingModel(name, id, "", nameof(HotKeyTypeEnum.KeyboardMonitor), (_, _) => _dispatcherService.BeginInvoke(() =>
+            {
+                try
                 {
-                    try
-                    {
-                        bool newVal = !get(Config);
-                        setter(Config, newVal);
-                        _configService.Save(Config);
-                        _logService.Log($"[热键] {name} 已{(newVal ? "开启" : "关闭")}");
-                    }
-                    catch (Exception ex)
-                    {
-                        _logService.LogError($"[热键] {name} 切换失败: {ex.Message}");
-                    }
-                })));
+                    bool newVal = !get(Config);
+                    setter(Config, newVal);
+                    _configService.Save(Config);
+                    _logService.Log($"[热键] {name} 已{(newVal ? "开启" : "关闭")}");
+                }
+                catch (Exception ex)
+                {
+                    _logService.LogError($"[热键] {name} 切换失败: {ex.Message}");
+                }
+            })));
         }
 
         private void AddHold(HotKeySettingModel parent, string id, string name, Expression<Func<AppConfig, bool>> prop)
@@ -150,15 +176,13 @@ namespace TrustNTE.Services.Implementations
                     _logService.LogError($"[热键] {name} 失败: {ex.Message}");
                 }
             });
-            var item = new HotKeySettingModel(name, id, "", nameof(HotKeyTypeEnum.KeyboardMonitor), (_, _) => Set(true))
-            { IsHold = true, AllowGlobal = false };
+            var item = new HotKeySettingModel(name, id, "", nameof(HotKeyTypeEnum.KeyboardMonitor), (_, _) => Set(true)) { IsHold = true, AllowGlobal = false };
             item.OnKeyReleasedAction = () => Set(false);
             parent.Children.Add(item);
         }
 
-        private void AddTask(HotKeySettingModel parent, string id, string name, Func<TaskModuleViewModelBase> getVm)
-            => parent.Children.Add(new HotKeySettingModel(name, id, "", nameof(HotKeyTypeEnum.KeyboardMonitor),
-                (_, _) => _dispatcherService.BeginInvoke(() => _ = ToggleTaskSafeAsync(getVm, name))));
+        private void AddTask(HotKeySettingModel parent, string id, string name, Func<TaskModuleViewModelBase> getVm) =>
+            parent.Children.Add(new HotKeySettingModel(name, id, "", nameof(HotKeyTypeEnum.KeyboardMonitor), (_, _) => _dispatcherService.BeginInvoke(() => _ = ToggleTaskSafeAsync(getVm, name))));
 
         private async Task ToggleTaskSafeAsync(Func<TaskModuleViewModelBase> getVm, string name)
         {
@@ -173,8 +197,10 @@ namespace TrustNTE.Services.Implementations
                 else
                 {
                     await vm.StartCommand.ExecuteAsync(null);
-                    if (vm.IsRunning) _logService.Log($"[热键] 启动：{name}");
-                    else _logService.LogWarning($"[热键] {name} 未启动（可能刚停止还在收尾，稍后再按）");
+                    if (vm.IsRunning)
+                        _logService.Log($"[热键] 启动：{name}");
+                    else
+                        _logService.LogWarning($"[热键] {name} 未启动（可能刚停止还在收尾，稍后再按）");
                 }
             }
             catch (Exception ex)
@@ -191,7 +217,7 @@ namespace TrustNTE.Services.Implementations
 
         private static T LazyGet<T>() where T : class => App.ServiceProvider.GetRequiredService<T>();
 
-        // ────────────── 【新增】热键动作 ──────────────
+        // ────────────── 热键动作 ──────────────
 
         /// <summary>鱼获大作战：切换 SpearFishRunner（与鱼获页面按钮同一个 ToggleCommand）。</summary>
         private void ToggleFishingCatchBattle()
@@ -208,13 +234,13 @@ namespace TrustNTE.Services.Implementations
         }
 
         /// <summary>解析页面 VM（均为 Singleton，与页面同一实例）并执行其命令。</summary>
-        private void ExecutePageCommand<TVm>(Func<TVm, System.Windows.Input.ICommand> pick, string actionName)
-            where TVm : class
+        private void ExecutePageCommand<TVm>(Func<TVm, System.Windows.Input.ICommand> pick, string actionName) where TVm : class
         {
             try
             {
                 var cmd = pick(LazyGet<TVm>());
-                if (cmd.CanExecute(null)) cmd.Execute(null);
+                if (cmd.CanExecute(null))
+                    cmd.Execute(null);
             }
             catch (Exception ex)
             {
@@ -228,7 +254,8 @@ namespace TrustNTE.Services.Implementations
             try
             {
                 var vm = LazyGet<RecordPageViewModel>();
-                if (!vm.IsRecording) vm.ToggleRecordCommand.Execute(null);
+                if (!vm.IsRecording)
+                    vm.ToggleRecordCommand.Execute(null);
             }
             catch (Exception ex)
             {
@@ -242,11 +269,77 @@ namespace TrustNTE.Services.Implementations
             try
             {
                 var vm = LazyGet<RecordPageViewModel>();
-                if (vm.IsRecording) vm.ToggleRecordCommand.Execute(null);
+                if (vm.IsRecording)
+                    vm.ToggleRecordCommand.Execute(null);
             }
             catch (Exception ex)
             {
                 _logService.LogError($"[热键] 停止录制失败: {ex.Message}");
+            }
+        }
+
+        /// <summary>工具箱截图热键：完全静默 —— 不拉起/激活工具箱窗口、不抢焦点、不弹任何引导窗或编辑器。
+        /// 直接交给单例 VM 后台抓帧并按截图器设置落盘。</summary>
+        private void TriggerToolkitScreenshot()
+        {
+            try
+            {
+                // 只探测不弹窗：EnsureReady 会弹 StartErrorWindow，这里绝不能用。
+                // 引擎没就绪时静默跳过并记日志，绝不因为一个热键打断用户当前窗口。
+                if (!EngineGuard.IsReady)
+                {
+                    _logService.LogDebug("[热键] 工具箱截图跳过：截图引擎未就绪（静默，不弹引导窗）");
+                    return;
+                }
+                LazyGet<DevToolsWindowViewModel>().AutoScreenshotFromHotkey();
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"[热键] 工具箱截图失败: {ex.Message}");
+            }
+        }
+
+        /// <summary>编辑器截图热键：编辑器没开 → 静默跳过；开着 → 抓最新游戏帧换入画布。
+        /// 与编辑器【截图】按钮等效，但守卫全部静默（不弹引导窗、不激活窗口、不抢焦点）。</summary>
+        private void TriggerEditorCapture()
+        {
+            try
+            {
+                if (!LazyGet<ImageEditorWindowService>().IsOpen)
+                {
+                    _logService.LogDebug("[热键] 截图到编辑器跳过：编辑器未打开（静默）");
+                    return;
+                }
+                // 只探测不弹窗：热键绝不能弹 StartErrorWindow 打断用户
+                if (!EngineGuard.IsReady)
+                {
+                    _logService.LogDebug("[热键] 截图到编辑器跳过：截图引擎未就绪（静默）");
+                    return;
+                }
+                LazyGet<DevToolsWindowViewModel>().CaptureToEditorFromHotkey();
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"[热键] 截图到编辑器失败: {ex.Message}");
+            }
+        }
+
+        /// <summary>图片编辑器热键统一入口：编辑器没开 → 静默跳过 + debug 日志（不拉窗、不抢焦点）；
+        /// 开着 → 执行与按钮同款的操作（切工具 / 放大缩小 / 剪裁 / 撤销等）。</summary>
+        private void EditorAction(string name, Action<ViewModels.ScreenshotEditorViewModel> act)
+        {
+            try
+            {
+                if (!LazyGet<ImageEditorWindowService>().IsOpen)
+                {
+                    _logService.LogDebug($"[热键] 图片编辑器[{name}] 跳过：编辑器未打开（静默）");
+                    return;
+                }
+                act(LazyGet<ViewModels.ScreenshotEditorViewModel>());
+            }
+            catch (Exception ex)
+            {
+                _logService.LogError($"[热键] 图片编辑器[{name}] 执行失败: {ex.Message}");
             }
         }
     }

@@ -1,0 +1,156 @@
+{
+    "Nte_SelfRescueExit": {
+        "x": 0,
+        "y": 171,
+        "w": 39,
+        "h": 45,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_SelfRescueSkip": {
+        "x": 160,
+        "y": 161,
+        "w": 34,
+        "h": 34,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_SelfRescueDialogue": {
+        "x": 177,
+        "y": 74,
+        "w": 31,
+        "h": 28,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_SelfRescueForbidden": {
+        "x": 160,
+        "y": 115,
+        "w": 34,
+        "h": 36,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_X": {
+        "x": 119,
+        "y": 115,
+        "w": 31,
+        "h": 43,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_UrbanTycoon": {
+        "x": 0,
+        "y": 35,
+        "w": 111,
+        "h": 29,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_RemainingEnemyCount": {
+        "x": 0,
+        "y": 0,
+        "w": 133,
+        "h": 25,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_ClickBlank": {
+        "x": 121,
+        "y": 35,
+        "w": 96,
+        "h": 28,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Settings": {
+        "x": 0,
+        "y": 117,
+        "w": 44,
+        "h": 44,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Confirm": {
+        "x": 69,
+        "y": 74,
+        "w": 55,
+        "h": 31,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_SelfRescue_House": {
+        "x": 69,
+        "y": 164,
+        "w": 40,
+        "h": 38,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Camera": {
+        "x": 69,
+        "y": 115,
+        "w": 40,
+        "h": 39,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Backpack": {
+        "x": 0,
+        "y": 74,
+        "w": 59,
+        "h": 33,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_SelfRescue_Bubble": {
+        "x": 134,
+        "y": 74,
+        "w": 33,
+        "h": 30,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    }
+}

@@ -3,6 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:helpers="clr-namespace:TrustNTE.Helpers"
+             xmlns:controls="clr-namespace:TrustNTE.Views.Controls"
                  Title="{helpers:Trans '大地图坐标调试'}" Height="800" Width="1000"
                  WindowStartupLocation="CenterScreen"
                  WindowBackdropType="Mica"
@@ -22,27 +23,50 @@
         </ui:TitleBar>
 
         <Border Grid.Row="1" Background="#1A000000" Padding="10" Margin="10">
-            <ui:TextBlock Text="{Binding StatusText}" FontTypography="BodyStrong" HorizontalAlignment="Center" Foreground="{ui:ThemeResource SystemFillColorSuccessBrush}"/>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ui:TextBlock Grid.Column="0" Text="{Binding StatusText}" FontTypography="BodyStrong" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{ui:ThemeResource SystemFillColorSuccessBrush}"/>
+                <ui:Button Grid.Column="1" Content="{Binding FollowLabel}" Command="{Binding ToggleFollowCommand}" Appearance="Secondary" Padding="12,6" Margin="0,0,8,0" ToolTip="开启后红点固定在视口中央，地图自动跟随滚动（仅 1:1 模式生效）"/>
+                <ui:Button Grid.Column="2" Content="{Binding ResolutionLabel}" Command="{Binding ToggleResolutionCommand}" Appearance="Secondary" Padding="12,6"/>
+            </Grid>
         </Border>
 
-        <!-- 核心逻辑：用 Viewbox 等比缩放，使得 Canvas 坐标完美对应原图像素 -->
-        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="10">
-            <Viewbox Stretch="Uniform">
-                <Grid Width="{Binding MapImage.PixelWidth}" Height="{Binding MapImage.PixelHeight}">
-                    <!-- 1. 底层大地图 -->
-                    <Image Source="{Binding MapImage}" Stretch="None" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <!-- 1:1 = 26112² 原生瓦片（虚拟加载 Only 视口内）；缩略图 = 2048² 整图自适应。红点坐标与底图同一坐标系。 -->
+        <ScrollViewer x:Name="MapScrollViewer" Grid.Row="2" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Margin="10"
+                      ScrollChanged="MapScrollViewer_ScrollChanged" SizeChanged="MapScrollViewer_SizeChanged">
+            <Viewbox Stretch="{Binding MapStretch}">
+                <Grid Width="{Binding MapCanvasSize}" Height="{Binding MapCanvasSize}">
+                    <!-- 1:1 模式：虚拟瓦片画布 -->
+                    <controls:TileMapCanvas x:Name="TileCanvas"
+                                            TileDirectory="{Binding TileDirectory}"
+                                            IsActive="{Binding IsOneToOne}"/>
 
-                    <!-- 2. 上层绘制红点 -->
+                    <!-- 缩略图模式：2048² 整图，Viewbox 等比适应窗口 -->
+                    <Image Source="{Binding MapImage}" Stretch="None" RenderOptions.BitmapScalingMode="HighQuality"
+                           Visibility="{Binding IsPreviewVisible, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+
+                    <!-- 镜头标记层：Canvas.Left/Top = 当前显示坐标系（1:1 原图像素 / 缩略图缩放后像素） -->
                     <Canvas>
-                        <!-- 用 TranslateTransform 让红点的中心对准坐标 -->
-                        <Ellipse Width="30" Height="30" Fill="Red" Opacity="0.8"
-                                 Canvas.Left="{Binding MarkerX}" 
-                                 Canvas.Top="{Binding MarkerY}"
-                                 Visibility="{Binding IsMarkerVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
-                            <Ellipse.RenderTransform>
-                                <TranslateTransform X="-15" Y="-15"/>
-                            </Ellipse.RenderTransform>
-                        </Ellipse>
+                        <!-- 镜头图 YH_UI_map_location.png（黄色箭头，原始指向左 270°）。
+                             先绕自身中心旋转 MarkerAngle，再平移 -16 使图片中心落在 MarkerX/MarkerY。
+                             MarkerAngle 由小地图朝向驱动（heading - 270），顺时针为正，与 RotateTransform 一致。 -->
+                        <Image Source="{Binding MarkerImage}"
+                               Width="32" Height="32"
+                               Canvas.Left="{Binding MarkerX}"
+                               Canvas.Top="{Binding MarkerY}"
+                               Visibility="{Binding IsMarkerVisible, Converter={StaticResource BooleanToVisibilityConverter}}"
+                               RenderOptions.BitmapScalingMode="HighQuality">
+                            <Image.RenderTransform>
+                                <TransformGroup>
+                                    <RotateTransform Angle="{Binding MarkerAngle}" CenterX="16" CenterY="16"/>
+                                    <TranslateTransform X="-16" Y="-16"/>
+                                </TransformGroup>
+                            </Image.RenderTransform>
+                        </Image>
                     </Canvas>
                 </Grid>
             </Viewbox>

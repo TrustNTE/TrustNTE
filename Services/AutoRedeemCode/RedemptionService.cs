@@ -30,7 +30,7 @@ namespace TrustNTE.Services.AutoRedeemCode
     ///   ③ 锚点失败自动保存现场快照到 Logs\RedeemDebug\；
     ///   ④ 兑换码经 WM_CHAR 逐字符直注（NteTextInjector），大小写/数字/多语言通吃；
     ///   ⑤ 成功闭环：以 Nte_RedeemSuccess 弹窗为唯一成功判定，命中后 ESC 关闭；
-    ///   ⑥ [本轮] 三路结算：确认点击后单帧三裁剪轮询，区分
+    /// ⑥  三路结算：确认点击后单帧三裁剪轮询，区分
     ///      兑换成功 / 兑奖码已被使用 / 兑奖码无效，各走独立分支——
     ///      成功 → ESC → 下一码回到第一步；
     ///      已使用/无效 → 延迟 2s → 下一码直达输入步（停留本页跳过导航）；

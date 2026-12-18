@@ -5,6 +5,7 @@ using System.IO;
 using TrustNTE.Helpers;
 using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
+using TrustNTE.Services.Triggers;
 
 namespace TrustNTE.Services.Scripting
 {
@@ -31,6 +32,7 @@ namespace TrustNTE.Services.Scripting
         private readonly IAutomationContext _auto;
         private readonly NteRenderContextManager _render;
         private readonly IOcrService _ocr;
+        private readonly HuanHeDetector _huanhe;   //   环合检测器(DI 注入)
 
         /// <summary>停止检查（引擎每次执行时设置）：WaitFind 轮询据此提前退出。</summary>
         public Func<bool> StopRequested = () => false;
@@ -39,10 +41,14 @@ namespace TrustNTE.Services.Scripting
         private readonly object _tplLock = new();
         private readonly Dictionary<string, Mat> _tplCache = new();
 
-        public JsVisionApi(IGameService game, IAutomationContext auto,
-            NteRenderContextManager render, IOcrService ocr)
+        public JsVisionApi(IGameService game, IAutomationContext auto, NteRenderContextManager render, IOcrService ocr, HuanHeDetector huanhe)
         {
-            _game = game; _auto = auto; _render = render; _ocr = ocr;
+            _game = game;
+            _auto = auto;
+            _render = render;
+            _ocr = ocr;
+            _huanhe = huanhe;
+            // ↓ 以下原有代码不动
             _tplDir = LocateTemplateDir();   //   v1.3.1 改：锚定算法替代 BaseDirectory 硬拼
             Directory.CreateDirectory(_tplDir);   // 已存在则为 no-op，保留兜底保证
         }
@@ -228,9 +234,10 @@ namespace TrustNTE.Services.Scripting
             if (roi.Width <= 0 || roi.Height <= 0) throw new ArgumentException($"ROI 越界: {x},{y},{w},{h}");
 
             using var crop = new Mat(frame, roi);
+            int rows = crop.Rows, cols = crop.Cols;   // OCVS002：循环外缓存，避免每次迭代都做 P/Invoke
             long hit = 0, total = 0;
-            for (int row = 0; row < crop.Rows; row++)
-                for (int col = 0; col < crop.Cols; col++)
+            for (int row = 0; row < rows; row++)
+                for (int col = 0; col < cols; col++)
                 {
                     var p = crop.At<Vec3b>(row, col);            // BGR
                     total++;
@@ -256,9 +263,10 @@ namespace TrustNTE.Services.Scripting
             byte b = Convert.ToByte(hex.Substring(4, 2), 16);
 
             using var crop = new Mat(frame, roi);
+            int rows = crop.Rows, cols = crop.Cols;   // OCVS002：循环外缓存，避免每次迭代都做 P/Invoke
             long hit = 0, total = 0;
-            for (int row = 0; row < crop.Rows; row++)
-                for (int col = 0; col < crop.Cols; col++)
+            for (int row = 0; row < rows; row++)
+                for (int col = 0; col < cols; col++)
                 {
                     var p = crop.At<Vec3b>(row, col);            // BGR
                     int dr = p.Item2 - r, dg = p.Item1 - g, db = p.Item0 - b;
@@ -266,6 +274,108 @@ namespace TrustNTE.Services.Scripting
                     if (dr * dr + dg * dg + db * db <= tolerance * tolerance) hit++;
                 }
             return total == 0 ? 0 : (double)hit / total;
+        }
+
+        // ══════════ 环合检测(元素 + 白环判满/进度) ══════════
+
+        /// <summary>环合检测结果。Element ∈ 光/灵/咒/暗/魂/相/?(未匹配);Percent 0~1;Full 含 3 帧防抖。</summary>
+        public sealed class HuanHeInfo
+        {
+            public string Element { get; init; } = "?";
+            public bool Full { get; init; }
+            public double Percent { get; init; }
+            public double Ratio { get; init; }
+        }
+
+        /// <summary>
+        /// 环合检测:当前角色元素与环合值。瞬时截帧失败返回 null(轮询场景跳过);
+        /// 窗口未绑定/引擎未启动抛异常(与 Find 同语义)。
+        /// </summary>
+        public HuanHeInfo? HuanHe()
+        {
+            using var frame = TryGrabFrame();
+            if (frame == null) return null;
+            var r = _huanhe.Analyze(frame);
+            return new HuanHeInfo { Element = r.Element, Full = r.Full, Percent = r.Percent, Ratio = r.Ratio };
+        }
+
+        // ══════════ 找色 / 比色 / 多模板找图 ══════════
+
+        /// <summary>颜色解析 "#RRGGBB" → (r,g,b)。格式错抛异常。</summary>
+        private static (byte r, byte g, byte b) ParseHex(string? color)
+        {
+            var hex = (color ?? "").TrimStart('#');
+            if (hex.Length != 6) throw new ArgumentException("颜色格式应为 #RRGGBB");
+            return (Convert.ToByte(hex[..2], 16), Convert.ToByte(hex.Substring(2, 2), 16), Convert.ToByte(hex[4..], 16));
+        }
+
+        /// <summary>
+        /// 区域内找色:从上到下、从左到右扫,返回第一个接近 color 的像素(W=H=1,CX/CY 可直接喂 Click);
+        /// 找不到返回 null。tolerance = 欧氏距离上限(单点比对建议 20~40,比 BarRatio 的 70 紧)。
+        /// </summary>
+        public VisionMatch? FindColor(int x, int y, int w, int h, string color, int tolerance = 30)
+        {
+            using var frame = GrabFrame();
+            var roi = new Rect(x, y, w, h).Intersect(new Rect(0, 0, frame.Width, frame.Height));
+            if (roi.Width <= 0 || roi.Height <= 0) return null;
+            var (r, g, b) = ParseHex(color);
+            using var crop = new Mat(frame, roi);
+            int rows = crop.Rows, cols = crop.Cols;   // 缓存,防 OCVS000
+            for (int row = 0; row < rows; row++)
+                for (int col = 0; col < cols; col++)
+                {
+                    var p = crop.At<Vec3b>(row, col); // BGR
+                    int db = p.Item0 - b, dg = p.Item1 - g, dr = p.Item2 - r;
+                    if (dr * dr + dg * dg + db * db <= tolerance * tolerance)
+                    {
+                        int px = roi.X + col, py = roi.Y + row;
+                        return new VisionMatch { X = px, Y = py, W = 1, H = 1, CX = px, CY = py };
+                    }
+                }
+            return null;
+        }
+
+        /// <summary>比色:(x,y) 处像素是否接近 color(欧氏距离≤tolerance)。最快的状态检查,一次调用一帧。</summary>
+        public bool CompareColor(int x, int y, string color, int tolerance = 30)
+        {
+            using var frame = GrabFrame();
+            x = Math.Clamp(x, 0, frame.Width - 1);
+            y = Math.Clamp(y, 0, frame.Height - 1);
+            var (r, g, b) = ParseHex(color);
+            var p = frame.At<Vec3b>(y, x); // BGR
+            int db = p.Item0 - b, dg = p.Item1 - g, dr = p.Item2 - r;
+            return dr * dr + dg * dg + db * db <= tolerance * tolerance;
+        }
+
+        /// <summary>多模板找图结果(带模板名)。</summary>
+        public sealed class NamedMatch
+        {
+            public string Name { get; init; } = "";
+            public int X { get; init; } public int Y { get; init; }
+            public int W { get; init; } public int H { get; init; }
+            public int CX { get; init; } public int CY { get; init; }
+        }
+
+        /// <summary>
+        /// 多模板找图:依次尝试每个模板,返回第一个命中的(带模板名);全未命中返回 null。
+        /// 单帧内完成所有比对,不重复截图;模板走缓存,重复调用零加载开销。
+        /// </summary>
+        public NamedMatch? FindAny(string[] templates, double threshold = 0.8)
+        {
+            using var frame = GrabFrame();
+            foreach (var name in templates)
+            {
+                var tpl = LoadTemplate(name);
+                if (ImageMatcher.MatchMulti(frame, new List<Mat> { tpl },
+                        new Rect(0, 0, frame.Width, frame.Height), 1.0, threshold, out var rect))
+                    return new NamedMatch
+                    {
+                        Name = name,
+                        X = rect.X, Y = rect.Y, W = rect.Width, H = rect.Height,
+                        CX = rect.X + rect.Width / 2, CY = rect.Y + rect.Height / 2
+                    };
+            }
+            return null;
         }
     }
 }

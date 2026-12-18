@@ -21,7 +21,6 @@ namespace TrustNTE.ViewModels.Pages
         private readonly IDialogService _dialogService;
         private readonly IWindowService _windowService;
         private readonly AutomationService _automationService;
-        private readonly IMapMatchService _mapMatchService;
         private readonly IFileDialogService _fileDialogService;
 
         public AppConfig Config { get; }
@@ -75,14 +74,12 @@ namespace TrustNTE.ViewModels.Pages
             IDialogService dialogService,
             IWindowService windowService,
             AutomationService automationService,
-            IMapMatchService mapMatchService,
             IFileDialogService fileDialogService)
         {
             _configService = configService;
             _dialogService = dialogService;
             _windowService = windowService;
             _automationService = automationService;
-            _mapMatchService = mapMatchService;
             _fileDialogService = fileDialogService;
 
             Config = _configService.Load();
@@ -158,14 +155,6 @@ namespace TrustNTE.ViewModels.Pages
                     Config.IsCombatDebugWindowOpen = false;
                 });
             }
-
-            if (!isRunning && IsMapMatchingEnabled)
-            {
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    IsMapMatchingEnabled = false;
-                });
-            }
         }
 
         [RelayCommand]
@@ -196,11 +185,6 @@ namespace TrustNTE.ViewModels.Pages
         {
             Config.PropertyChanged -= OnConfigChanged;
             _automationService.OnRunningStateChanged -= OnAutomationRunningStateChanged;
-
-            _mapMatchCts?.Cancel();
-            _mapMatchCts?.Dispose();
-
-            _windowService.CloseMapMatchDebugWindow();
 
             if (Config.IsCombatDebugWindowOpen)
             {

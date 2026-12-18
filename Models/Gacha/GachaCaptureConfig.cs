@@ -12,10 +12,13 @@ namespace TrustNTE.Models.Gacha
     /// </summary>
     public partial class GachaCaptureConfig : ObservableObject
     {
-        /// <summary>目标端口列表（逗号分隔）。默认值来自异环已知端口情报。</summary>
-        [ObservableProperty] private string _targetPorts = "30031,10012,30230";
+        /// <summary>默认抓包端口表（逗号分隔）。30118 为抽卡记录 UDP 主端口（证据见 Protocol\README.md）。</summary>
+        public const string DefaultTargetPorts = "30031,10012,30230,30118";
 
-        /// <summary>重复包去重窗口（毫秒）。pktmon 多点采集会重复投递，250ms 为原项目验证值。</summary>
+        /// <summary>目标端口列表（逗号分隔）。</summary>
+        [ObservableProperty] private string _targetPorts = DefaultTargetPorts;
+
+        /// <summary>重复包去重窗口（毫秒）。多点采集会重复投递，250ms 为实测验证值。</summary>
         [ObservableProperty] private string _dedupWindowMs = "250";
 
         /// <summary>导出目录。空 = 默认 UserData\Gacha。</summary>
@@ -35,7 +38,11 @@ namespace TrustNTE.Models.Gacha
                 .Where(v => v is > 0 and <= 65535)
                 .Distinct()
                 .ToList();
-            return ports.Count > 0 ? ports : new List<int> { 30031, 10012, 30230 };
+            return ports.Count > 0
+                ? ports
+                : DefaultTargetPorts.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                    .Select(p => int.Parse(p))
+                    .ToList();
         }
     }
 }

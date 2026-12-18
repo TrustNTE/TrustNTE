@@ -8,10 +8,14 @@ using TrustNTE.Models.Gacha;
 namespace TrustNTE.Services.Gacha.Protocol
 {
 
+    /// <summary>
+    /// 抽卡响应块解析器（P12）。协议布局、45B 请求样本、usmap RPC 对照与维护步骤见
+    /// <c>Services\Gacha\Protocol\README.md</c>；修改前先读该文档并同步提升 <see cref="ParserVersion"/>。
+    /// </summary>
     public static class GachaBlockParser
     {
 
-        // [P12] 修复 Reader.String() 有符号长度越界(日志真凶) + RecordId 材料加块标识/行号
+        // 修复 Reader.String() 有符号长度越界(日志真凶) + RecordId 材料加块标识/行号
         public const string ParserVersion = "P12";
 
         private static bool _versionLogged;
@@ -101,7 +105,7 @@ namespace TrustNTE.Services.Gacha.Protocol
                 {
                     warnings.Add($"parse_error[{viewName}]@{markerPos}: {ex.Message}");
                 }
-                // [P11] 兜底网 v2:附带调用堆栈+现场字节(修好 P12 后应极少触发,保留)
+                // 兜底网 v2:附带调用堆栈+现场字节(修好 P12 后应极少触发,保留)
                 catch (Exception ex)
                 {
                     warnings.Add($"unexpected_error[{viewName}]@{markerPos}: {ex.GetType().Name}: {ex.Message}" +
@@ -199,7 +203,7 @@ namespace TrustNTE.Services.Gacha.Protocol
         {
             var env = ParseEnvelope(true, data, markerPos);
             var frame = ParseBlockFrame(data, markerPos, marker);
-            // [P12] 块标识编入行,供 RecordId 去重防误合并
+            // 块标识编入行,供 RecordId 去重防误合并
             return ParseMonopolyRows(data, frame.RowsStart, frame.BlockEnd, frame.RowCount,
                 $"{env.StreamKey}#{env.PageIndex}");
         }
@@ -218,7 +222,7 @@ namespace TrustNTE.Services.Gacha.Protocol
             public string ItemId = ""; public uint Count;
             public uint? RollPoints; public string? RollLabelId;
             public string? SecondaryItemId; public uint? SecondaryCount;
-            // [P12] 去重加固:块标识 + 块内行号
+            // 去重加固:块标识 + 块内行号
             public uint RowIndex; public string EnvTag = "";
         }
 
@@ -238,7 +242,7 @@ namespace TrustNTE.Services.Gacha.Protocol
 
                     var tails = new List<(int Pos, string? LotteryId)> { (coreEnd, null) };
                     var tailReader = new Reader(data, coreEnd, blockEnd);
-                    // [P9] 字节实锤前缀校验,不调黑盒
+                    // 字节实锤前缀校验,不调黑盒
                     if (tailReader.TryString(out var lid) && lid.StartsWith("Lottery_", StringComparison.Ordinal))
                         tails.Add((tailReader.Pos, lid));
 
@@ -260,7 +264,7 @@ namespace TrustNTE.Services.Gacha.Protocol
                 if (states.Count == 0) break;
             }
 
-            // [P3] 多解内容等价判定
+            // 多解内容等价判定
             if (!states.TryGetValue(blockEnd, out var solutions) || solutions.Count == 0)
                 throw new ParseInlineException("monopoly block has 0 valid layouts");
             if (solutions.Count > 1)
@@ -299,7 +303,7 @@ namespace TrustNTE.Services.Gacha.Protocol
                 var reader = new Reader(data, pos, blockEnd);
                 var rawRollPoints = reader.U32();
                 var itemSpec = reader.String();
-                // [P1] 恒 0 字段硬校验
+                // 恒 0 字段硬校验
                 var zero = reader.U32();
                 if (zero != 0) throw new ParseInlineException($"row zero field non-zero: {zero}");
                 var secondaryCount = reader.U32();
@@ -314,7 +318,7 @@ namespace TrustNTE.Services.Gacha.Protocol
                     reader.Pos = poolStart;
                     poolId = resultOrPool.StartsWith("CardPool_", StringComparison.Ordinal) ? resultOrPool : null;
                 }
-                // [P2] 时间戳硬校验
+                // 时间戳硬校验
                 var ticks = reader.U64();
                 if (TicksToDateTime(ticks) == DateTime.MinValue)
                     throw new ParseInlineException($"row ticks invalid: {ticks}");
@@ -349,8 +353,8 @@ namespace TrustNTE.Services.Gacha.Protocol
                 RollLabelId = null,
                 SecondaryItemId = core.SecondaryItem.Length > 0 ? core.SecondaryItem : null,
                 SecondaryCount = core.SecondaryCount,
-                RowIndex = index,          // [P12]
-                EnvTag = envTag,           // [P12]
+                RowIndex = index,
+                EnvTag = envTag,
             };
         }
 
@@ -358,7 +362,7 @@ namespace TrustNTE.Services.Gacha.Protocol
         private static List<RowRec> ParseForkBlock(byte[] data, int markerPos, byte[] marker)
         {
             var env = ParseEnvelope(false, data, markerPos);
-            var envTag = $"{env.StreamKey}#{env.PageIndex}";   // [P12]
+            var envTag = $"{env.StreamKey}#{env.PageIndex}";
             var frame = ParseBlockFrame(data, markerPos, marker);
             var reader = new Reader(data, frame.RowsStart, frame.BlockEnd);
             var rows = new List<RowRec>();
@@ -381,8 +385,8 @@ namespace TrustNTE.Services.Gacha.Protocol
                     RollLabelId = null,
                     SecondaryItemId = null,
                     SecondaryCount = null,
-                    RowIndex = index,          // [P12]
-                    EnvTag = envTag,           // [P12]
+                    RowIndex = index,
+                    EnvTag = envTag,
                 });
             }
             if (reader.Pos != frame.BlockEnd)
@@ -411,7 +415,7 @@ namespace TrustNTE.Services.Gacha.Protocol
             public string String()
             {
                 var lenPos = Pos;
-                // [P12-核心修复] 先按 uint 校验再转 int:
+                // 先按 uint 校验再转 int:
                 // 旧代码 (int)U32() 会把 0x80000000+ 转成负数,穿透 ==0 和 >256 两层校验,
                 // end 变负后 Data[end-1] 直接 IndexOutOfRangeException —— 即日志真凶。
                 var length = U32();
@@ -543,7 +547,7 @@ namespace TrustNTE.Services.Gacha.Protocol
         /// 名称/星级/池名走</summary>
         private static GachaRecord BuildRecord(RowRec r)
         {
-            // [P12] 去重材料加入块标识+块内行号:同内容跨块/块内重复不再被误合并
+            // 去重材料加入块标识+块内行号:同内容跨块/块内重复不再被误合并
             var material = string.Join('\x1f',
                 r.RecordType, r.Ticks.ToString(),
                 r.PoolId ?? "", r.LotteryId ?? "", r.ItemId, r.Count.ToString(),

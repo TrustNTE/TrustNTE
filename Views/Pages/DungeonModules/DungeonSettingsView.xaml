@@ -21,6 +21,12 @@
                 <ui:NumberBox Width="120" Minimum="1" Maximum="999" SmallChange="1" MaxDecimalPlaces="0"
                               Value="{Binding Config.ChallengeCount, Mode=TwoWay}" />
             </controls:SettingItem>
+            <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
+            <controls:SettingItem Title="{helpers:Trans '鼠标被抢走静默等待'}"
+                                  Description="{helpers:Trans '滚动列表时鼠标被手动移走，静默等待几秒再把光标移回（0=不等待）'}">
+                <ui:NumberBox Width="120" Minimum="0" Maximum="60" SmallChange="1" MaxDecimalPlaces="0"
+                              Value="{Binding Config.MouseGrabWaitSeconds, Mode=TwoWay}" />
+            </controls:SettingItem>
         </StackPanel>
     </ui:CardExpander>
 </UserControl>

@@ -10,31 +10,31 @@
     <UserControl.Resources>
         <!-- 利用 DataTemplate 自动匹配对应的 View -->
         <DataTemplate DataType="{x:Type vmModules:AutoFishingViewModel}">
-            <modules:AutoFishingView />
+            <modules:AutoFishingView helpers:Searchable.Id="task.fishing" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vmModules:AutoMusicViewModel}">
-            <modules:AutoMusicView />
+            <modules:AutoMusicView helpers:Searchable.Id="task.music" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vmModules:AutoPawViewModel}">
-            <modules:AutoPawView />
+            <modules:AutoPawView helpers:Searchable.Id="task.paw" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vmModules:AutoApartmentViewModel}">
-            <modules:AutoApartmentView />
+            <modules:AutoApartmentView helpers:Searchable.Id="task.apartment" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vmModules:AutoFountainViewModel}">
-            <modules:AutoFountainView />
+            <modules:AutoFountainView helpers:Searchable.Id="task.fountain" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vmModules:AutoMarketViewModel}">
-            <modules:AutoMarketView />
+            <modules:AutoMarketView helpers:Searchable.Id="task.market" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vmModules:AutoGiftViewModel}">
-            <modules:AutoGiftView />
+            <modules:AutoGiftView helpers:Searchable.Id="task.gift" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vmModules:AutoVolleyballHeartViewModel}">
-            <modules:AutoVolleyballHeartView />
+            <modules:AutoVolleyballHeartView helpers:Searchable.Id="task.volleyball" />
         </DataTemplate>
         <DataTemplate DataType="{x:Type vmModules:AutoRedeemViewModel}">
-            <modules:AutoRedeemView />
+            <modules:AutoRedeemView helpers:Searchable.Id="task.redeem" />
         </DataTemplate>
     </UserControl.Resources>
 

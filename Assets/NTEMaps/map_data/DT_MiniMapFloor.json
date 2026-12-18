@@ -1,0 +1,2875 @@
+[
+  {
+    "RowName": "NewRow",
+    "Data": {
+      "BelongsMiniMapFloorArea": "TestMap_yaoql_FloorArea",
+      "floor": "1",
+      "Priority": "0",
+      "FloorName": {
+        "Text": ""
+      },
+      "Rotator": "P=0 Y=0 R=0",
+      "MiniMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [
+            {
+              "ZoomRange": {
+                "LowerBound": {
+                  "Type": "ERangeBoundTypes::Open",
+                  "Value": "0"
+                },
+                "UpperBound": {
+                  "Type": "ERangeBoundTypes::Open",
+                  "Value": "0"
+                }
+              },
+              "TileCountX": "1",
+              "TileCountY": "1",
+              "TileImageDatas": [
+                {
+                  "TileImage": "/Game/UI/Blueprints/Room/yaoqing/jiaohu/character_icon/1.1",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                }
+              ]
+            }
+          ],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_TranslucentGreyTransmittance"
+        },
+        "ThumbnailImage": "/Game/UI/Blueprints/Room/yaoqing/jiaohu/character_icon/1.1",
+        "MiniMapCenterLocation": {
+          "X": 21400.0,
+          "Y": 53200.0,
+          "Z": 130.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1750.0,
+          "Y": 1750.0,
+          "Z": 1.0
+        }
+      },
+      "BigMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_Masked"
+        },
+        "ThumbnailImage": "",
+        "MiniMapCenterLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1000.0,
+          "Y": 1000.0,
+          "Z": 1.0
+        }
+      }
+    }
+  },
+  {
+    "RowName": "NewRow_0",
+    "Data": {
+      "BelongsMiniMapFloorArea": "TestMap_yaoql_FloorArea",
+      "floor": "2",
+      "Priority": "0",
+      "FloorName": {
+        "Text": ""
+      },
+      "Rotator": "P=0 Y=0 R=0",
+      "MiniMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [
+            {
+              "ZoomRange": {
+                "LowerBound": {
+                  "Type": "ERangeBoundTypes::Open",
+                  "Value": "0"
+                },
+                "UpperBound": {
+                  "Type": "ERangeBoundTypes::Open",
+                  "Value": "0"
+                }
+              },
+              "TileCountX": "1",
+              "TileCountY": "1",
+              "TileImageDatas": [
+                {
+                  "TileImage": "/Game/UI/Blueprints/Room/yaoqing/jiaohu/character_icon/beikaobei.beikaobei",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                }
+              ]
+            }
+          ],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_TranslucentGreyTransmittance"
+        },
+        "ThumbnailImage": "/Game/UI/Blueprints/Room/yaoqing/jiaohu/character_icon/beikaobei.beikaobei",
+        "MiniMapCenterLocation": {
+          "X": 21400.0,
+          "Y": 53200.0,
+          "Z": 130.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1750.0,
+          "Y": 1750.0,
+          "Z": 1.0
+        }
+      },
+      "BigMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_Masked"
+        },
+        "ThumbnailImage": "",
+        "MiniMapCenterLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1000.0,
+          "Y": 1000.0,
+          "Z": 1.0
+        }
+      }
+    }
+  },
+  {
+    "RowName": "NewRow_1",
+    "Data": {
+      "BelongsMiniMapFloorArea": "TestMap_yaoql_FloorArea",
+      "floor": "3",
+      "Priority": "0",
+      "FloorName": {
+        "Text": ""
+      },
+      "Rotator": "P=0 Y=0 R=0",
+      "MiniMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [
+            {
+              "ZoomRange": {
+                "LowerBound": {
+                  "Type": "ERangeBoundTypes::Open",
+                  "Value": "0"
+                },
+                "UpperBound": {
+                  "Type": "ERangeBoundTypes::Open",
+                  "Value": "0"
+                }
+              },
+              "TileCountX": "1",
+              "TileCountY": "1",
+              "TileImageDatas": [
+                {
+                  "TileImage": "/Game/UI/Blueprints/Room/yaoqing/jiaohu/character_icon/shenlayao.shenlayao",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                }
+              ]
+            }
+          ],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_TranslucentGreyTransmittance"
+        },
+        "ThumbnailImage": "/Game/UI/Blueprints/Room/yaoqing/jiaohu/character_icon/shenlayao.shenlayao",
+        "MiniMapCenterLocation": {
+          "X": 21400.0,
+          "Y": 53200.0,
+          "Z": 130.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1750.0,
+          "Y": 1750.0,
+          "Z": 1.0
+        }
+      },
+      "BigMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_Masked"
+        },
+        "ThumbnailImage": "",
+        "MiniMapCenterLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1000.0,
+          "Y": 1000.0,
+          "Z": 1.0
+        }
+      }
+    }
+  },
+  {
+    "RowName": "4N_B_1",
+    "Data": {
+      "BelongsMiniMapFloorArea": "4N_B_1",
+      "floor": "-1",
+      "Priority": "0",
+      "FloorName": {
+        "Text": ""
+      },
+      "Rotator": "P=0 Y=0 R=0",
+      "MiniMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [
+            {
+              "ZoomRange": {
+                "LowerBound": {
+                  "Type": "ERangeBoundTypes::Inclusive",
+                  "Value": "0"
+                },
+                "UpperBound": {
+                  "Type": "ERangeBoundTypes::Inclusive",
+                  "Value": "1"
+                }
+              },
+              "TileCountX": "10",
+              "TileCountY": "10",
+              "TileImageDatas": [
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10001.YH_UI_Map_Volcano2_10001",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10002.YH_UI_Map_Volcano2_10002",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10003.YH_UI_Map_Volcano2_10003",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10004.YH_UI_Map_Volcano2_10004",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10005.YH_UI_Map_Volcano2_10005",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10006.YH_UI_Map_Volcano2_10006",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10007.YH_UI_Map_Volcano2_10007",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10008.YH_UI_Map_Volcano2_10008",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10009.YH_UI_Map_Volcano2_10009",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10010.YH_UI_Map_Volcano2_10010",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10011.YH_UI_Map_Volcano2_10011",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10012.YH_UI_Map_Volcano2_10012",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10013.YH_UI_Map_Volcano2_10013",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10014.YH_UI_Map_Volcano2_10014",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10015.YH_UI_Map_Volcano2_10015",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10016.YH_UI_Map_Volcano2_10016",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10017.YH_UI_Map_Volcano2_10017",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10018.YH_UI_Map_Volcano2_10018",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10019.YH_UI_Map_Volcano2_10019",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10020.YH_UI_Map_Volcano2_10020",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10021.YH_UI_Map_Volcano2_10021",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10022.YH_UI_Map_Volcano2_10022",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10023.YH_UI_Map_Volcano2_10023",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10024.YH_UI_Map_Volcano2_10024",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10025.YH_UI_Map_Volcano2_10025",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10026.YH_UI_Map_Volcano2_10026",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10027.YH_UI_Map_Volcano2_10027",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10028.YH_UI_Map_Volcano2_10028",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10029.YH_UI_Map_Volcano2_10029",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10030.YH_UI_Map_Volcano2_10030",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10031.YH_UI_Map_Volcano2_10031",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10032.YH_UI_Map_Volcano2_10032",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10033.YH_UI_Map_Volcano2_10033",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10034.YH_UI_Map_Volcano2_10034",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10035.YH_UI_Map_Volcano2_10035",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10036.YH_UI_Map_Volcano2_10036",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10037.YH_UI_Map_Volcano2_10037",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10038.YH_UI_Map_Volcano2_10038",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10039.YH_UI_Map_Volcano2_10039",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10040.YH_UI_Map_Volcano2_10040",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10041.YH_UI_Map_Volcano2_10041",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10042.YH_UI_Map_Volcano2_10042",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10043.YH_UI_Map_Volcano2_10043",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10044.YH_UI_Map_Volcano2_10044",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10045.YH_UI_Map_Volcano2_10045",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10046.YH_UI_Map_Volcano2_10046",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10047.YH_UI_Map_Volcano2_10047",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10048.YH_UI_Map_Volcano2_10048",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10049.YH_UI_Map_Volcano2_10049",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10050.YH_UI_Map_Volcano2_10050",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10051.YH_UI_Map_Volcano2_10051",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10052.YH_UI_Map_Volcano2_10052",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10053.YH_UI_Map_Volcano2_10053",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10054.YH_UI_Map_Volcano2_10054",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10055.YH_UI_Map_Volcano2_10055",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10056.YH_UI_Map_Volcano2_10056",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10057.YH_UI_Map_Volcano2_10057",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10058.YH_UI_Map_Volcano2_10058",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10059.YH_UI_Map_Volcano2_10059",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10060.YH_UI_Map_Volcano2_10060",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10061.YH_UI_Map_Volcano2_10061",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10062.YH_UI_Map_Volcano2_10062",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10063.YH_UI_Map_Volcano2_10063",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10064.YH_UI_Map_Volcano2_10064",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10065.YH_UI_Map_Volcano2_10065",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10066.YH_UI_Map_Volcano2_10066",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10067.YH_UI_Map_Volcano2_10067",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10068.YH_UI_Map_Volcano2_10068",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10069.YH_UI_Map_Volcano2_10069",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10070.YH_UI_Map_Volcano2_10070",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10071.YH_UI_Map_Volcano2_10071",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10072.YH_UI_Map_Volcano2_10072",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10073.YH_UI_Map_Volcano2_10073",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10074.YH_UI_Map_Volcano2_10074",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10075.YH_UI_Map_Volcano2_10075",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10076.YH_UI_Map_Volcano2_10076",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10077.YH_UI_Map_Volcano2_10077",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10078.YH_UI_Map_Volcano2_10078",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10079.YH_UI_Map_Volcano2_10079",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10080.YH_UI_Map_Volcano2_10080",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10081.YH_UI_Map_Volcano2_10081",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10082.YH_UI_Map_Volcano2_10082",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10083.YH_UI_Map_Volcano2_10083",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10084.YH_UI_Map_Volcano2_10084",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10085.YH_UI_Map_Volcano2_10085",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10086.YH_UI_Map_Volcano2_10086",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10087.YH_UI_Map_Volcano2_10087",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10088.YH_UI_Map_Volcano2_10088",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10089.YH_UI_Map_Volcano2_10089",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10090.YH_UI_Map_Volcano2_10090",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10091.YH_UI_Map_Volcano2_10091",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10092.YH_UI_Map_Volcano2_10092",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10093.YH_UI_Map_Volcano2_10093",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10094.YH_UI_Map_Volcano2_10094",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10095.YH_UI_Map_Volcano2_10095",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10096.YH_UI_Map_Volcano2_10096",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10097.YH_UI_Map_Volcano2_10097",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10098.YH_UI_Map_Volcano2_10098",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10099.YH_UI_Map_Volcano2_10099",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmapChessboard/Volcano_BigF/YH_UI_Map_Volcano2_10100.YH_UI_Map_Volcano2_10100",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                }
+              ]
+            }
+          ],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_TranslucentGreyTransmittance"
+        },
+        "ThumbnailImage": "/Game/UI/UI/minimap/bigworldmapChessboard/YH_UI_Map_Volcanofloorbig.YH_UI_Map_Volcanofloorbig",
+        "MiniMapCenterLocation": {
+          "X": 97013.0,
+          "Y": 145226.0,
+          "Z": -16844.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 80000.0,
+          "Y": 80000.0,
+          "Z": 1.0
+        }
+      },
+      "BigMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_Masked"
+        },
+        "ThumbnailImage": "",
+        "MiniMapCenterLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1000.0,
+          "Y": 1000.0,
+          "Z": 1.0
+        }
+      }
+    }
+  },
+  {
+    "RowName": "Bank_03",
+    "Data": {
+      "BelongsMiniMapFloorArea": "Bank_02",
+      "floor": "-1",
+      "Priority": "0",
+      "FloorName": {
+        "Text": ""
+      },
+      "Rotator": "P=180 Y=0 R=0",
+      "MiniMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [
+            {
+              "ZoomRange": {
+                "LowerBound": {
+                  "Type": "ERangeBoundTypes::Inclusive",
+                  "Value": "0"
+                },
+                "UpperBound": {
+                  "Type": "ERangeBoundTypes::Inclusive",
+                  "Value": "1"
+                }
+              },
+              "TileCountX": "10",
+              "TileCountY": "10",
+              "TileImageDatas": [
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10001.YH_UI_Map_Bank_3F_10001",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10002.YH_UI_Map_Bank_3F_10002",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10003.YH_UI_Map_Bank_3F_10003",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10004.YH_UI_Map_Bank_3F_10004",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10005.YH_UI_Map_Bank_3F_10005",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10006.YH_UI_Map_Bank_3F_10006",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10007.YH_UI_Map_Bank_3F_10007",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10008.YH_UI_Map_Bank_3F_10008",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10009.YH_UI_Map_Bank_3F_10009",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10010.YH_UI_Map_Bank_3F_10010",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10011.YH_UI_Map_Bank_3F_10011",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10012.YH_UI_Map_Bank_3F_10012",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10013.YH_UI_Map_Bank_3F_10013",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10014.YH_UI_Map_Bank_3F_10014",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10015.YH_UI_Map_Bank_3F_10015",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10016.YH_UI_Map_Bank_3F_10016",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10017.YH_UI_Map_Bank_3F_10017",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10018.YH_UI_Map_Bank_3F_10018",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10019.YH_UI_Map_Bank_3F_10019",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10020.YH_UI_Map_Bank_3F_10020",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10021.YH_UI_Map_Bank_3F_10021",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10022.YH_UI_Map_Bank_3F_10022",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10023.YH_UI_Map_Bank_3F_10023",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10024.YH_UI_Map_Bank_3F_10024",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10025.YH_UI_Map_Bank_3F_10025",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10026.YH_UI_Map_Bank_3F_10026",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10027.YH_UI_Map_Bank_3F_10027",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10028.YH_UI_Map_Bank_3F_10028",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10029.YH_UI_Map_Bank_3F_10029",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10030.YH_UI_Map_Bank_3F_10030",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10031.YH_UI_Map_Bank_3F_10031",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10032.YH_UI_Map_Bank_3F_10032",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10033.YH_UI_Map_Bank_3F_10033",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10034.YH_UI_Map_Bank_3F_10034",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10035.YH_UI_Map_Bank_3F_10035",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10036.YH_UI_Map_Bank_3F_10036",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10037.YH_UI_Map_Bank_3F_10037",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10038.YH_UI_Map_Bank_3F_10038",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10039.YH_UI_Map_Bank_3F_10039",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10040.YH_UI_Map_Bank_3F_10040",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10041.YH_UI_Map_Bank_3F_10041",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10042.YH_UI_Map_Bank_3F_10042",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10043.YH_UI_Map_Bank_3F_10043",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10044.YH_UI_Map_Bank_3F_10044",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10045.YH_UI_Map_Bank_3F_10045",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10046.YH_UI_Map_Bank_3F_10046",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10047.YH_UI_Map_Bank_3F_10047",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10048.YH_UI_Map_Bank_3F_10048",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10049.YH_UI_Map_Bank_3F_10049",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10050.YH_UI_Map_Bank_3F_10050",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10051.YH_UI_Map_Bank_3F_10051",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10052.YH_UI_Map_Bank_3F_10052",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10053.YH_UI_Map_Bank_3F_10053",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10054.YH_UI_Map_Bank_3F_10054",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10055.YH_UI_Map_Bank_3F_10055",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10056.YH_UI_Map_Bank_3F_10056",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10057.YH_UI_Map_Bank_3F_10057",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10058.YH_UI_Map_Bank_3F_10058",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10059.YH_UI_Map_Bank_3F_10059",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10060.YH_UI_Map_Bank_3F_10060",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10061.YH_UI_Map_Bank_3F_10061",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10062.YH_UI_Map_Bank_3F_10062",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10063.YH_UI_Map_Bank_3F_10063",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10064.YH_UI_Map_Bank_3F_10064",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10065.YH_UI_Map_Bank_3F_10065",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10066.YH_UI_Map_Bank_3F_10066",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10067.YH_UI_Map_Bank_3F_10067",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10068.YH_UI_Map_Bank_3F_10068",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10069.YH_UI_Map_Bank_3F_10069",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10070.YH_UI_Map_Bank_3F_10070",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10071.YH_UI_Map_Bank_3F_10071",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10072.YH_UI_Map_Bank_3F_10072",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10073.YH_UI_Map_Bank_3F_10073",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10074.YH_UI_Map_Bank_3F_10074",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10075.YH_UI_Map_Bank_3F_10075",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10076.YH_UI_Map_Bank_3F_10076",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10077.YH_UI_Map_Bank_3F_10077",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10078.YH_UI_Map_Bank_3F_10078",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10079.YH_UI_Map_Bank_3F_10079",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10080.YH_UI_Map_Bank_3F_10080",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10081.YH_UI_Map_Bank_3F_10081",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10082.YH_UI_Map_Bank_3F_10082",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10083.YH_UI_Map_Bank_3F_10083",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10084.YH_UI_Map_Bank_3F_10084",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10085.YH_UI_Map_Bank_3F_10085",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10086.YH_UI_Map_Bank_3F_10086",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10087.YH_UI_Map_Bank_3F_10087",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10088.YH_UI_Map_Bank_3F_10088",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10089.YH_UI_Map_Bank_3F_10089",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10090.YH_UI_Map_Bank_3F_10090",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10091.YH_UI_Map_Bank_3F_10091",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10092.YH_UI_Map_Bank_3F_10092",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10093.YH_UI_Map_Bank_3F_10093",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10094.YH_UI_Map_Bank_3F_10094",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10095.YH_UI_Map_Bank_3F_10095",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10096.YH_UI_Map_Bank_3F_10096",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10097.YH_UI_Map_Bank_3F_10097",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10098.YH_UI_Map_Bank_3F_10098",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10099.YH_UI_Map_Bank_3F_10099",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor3/YH_UI_Map_Bank_3F_10100.YH_UI_Map_Bank_3F_10100",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                }
+              ]
+            }
+          ],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_TranslucentGreyTransmittance"
+        },
+        "ThumbnailImage": "/Game/UI/UI/minimap/bigworldmap_bank/YH_UI_Map_Bank_3F.YH_UI_Map_Bank_3F",
+        "MiniMapCenterLocation": {
+          "X": -35650.0,
+          "Y": 5277.744,
+          "Z": 3145.2134
+        },
+        "MiniMapEdgeSize": {
+          "X": 25000.0,
+          "Y": 25000.0,
+          "Z": 1.0
+        }
+      },
+      "BigMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_Masked"
+        },
+        "ThumbnailImage": "",
+        "MiniMapCenterLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1000.0,
+          "Y": 1000.0,
+          "Z": 1.0
+        }
+      }
+    }
+  },
+  {
+    "RowName": "Bank_04",
+    "Data": {
+      "BelongsMiniMapFloorArea": "Bank_02",
+      "floor": "-2",
+      "Priority": "0",
+      "FloorName": {
+        "Text": ""
+      },
+      "Rotator": "P=-90 Y=0 R=0",
+      "MiniMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [
+            {
+              "ZoomRange": {
+                "LowerBound": {
+                  "Type": "ERangeBoundTypes::Inclusive",
+                  "Value": "0"
+                },
+                "UpperBound": {
+                  "Type": "ERangeBoundTypes::Inclusive",
+                  "Value": "1"
+                }
+              },
+              "TileCountX": "10",
+              "TileCountY": "10",
+              "TileImageDatas": [
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10001.YH_UI_Map_Bank_5F_10001",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10002.YH_UI_Map_Bank_5F_10002",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10003.YH_UI_Map_Bank_5F_10003",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10004.YH_UI_Map_Bank_5F_10004",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10005.YH_UI_Map_Bank_5F_10005",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10006.YH_UI_Map_Bank_5F_10006",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10007.YH_UI_Map_Bank_5F_10007",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10008.YH_UI_Map_Bank_5F_10008",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10009.YH_UI_Map_Bank_5F_10009",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10010.YH_UI_Map_Bank_5F_10010",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10011.YH_UI_Map_Bank_5F_10011",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10012.YH_UI_Map_Bank_5F_10012",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10013.YH_UI_Map_Bank_5F_10013",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10014.YH_UI_Map_Bank_5F_10014",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10015.YH_UI_Map_Bank_5F_10015",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10016.YH_UI_Map_Bank_5F_10016",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10017.YH_UI_Map_Bank_5F_10017",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10018.YH_UI_Map_Bank_5F_10018",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10019.YH_UI_Map_Bank_5F_10019",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10020.YH_UI_Map_Bank_5F_10020",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10021.YH_UI_Map_Bank_5F_10021",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10022.YH_UI_Map_Bank_5F_10022",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10023.YH_UI_Map_Bank_5F_10023",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10024.YH_UI_Map_Bank_5F_10024",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10025.YH_UI_Map_Bank_5F_10025",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10026.YH_UI_Map_Bank_5F_10026",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10027.YH_UI_Map_Bank_5F_10027",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10028.YH_UI_Map_Bank_5F_10028",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10029.YH_UI_Map_Bank_5F_10029",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10030.YH_UI_Map_Bank_5F_10030",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10031.YH_UI_Map_Bank_5F_10031",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10032.YH_UI_Map_Bank_5F_10032",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10033.YH_UI_Map_Bank_5F_10033",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10034.YH_UI_Map_Bank_5F_10034",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10035.YH_UI_Map_Bank_5F_10035",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10036.YH_UI_Map_Bank_5F_10036",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10037.YH_UI_Map_Bank_5F_10037",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10038.YH_UI_Map_Bank_5F_10038",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10039.YH_UI_Map_Bank_5F_10039",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10040.YH_UI_Map_Bank_5F_10040",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10041.YH_UI_Map_Bank_5F_10041",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10042.YH_UI_Map_Bank_5F_10042",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10043.YH_UI_Map_Bank_5F_10043",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10044.YH_UI_Map_Bank_5F_10044",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10045.YH_UI_Map_Bank_5F_10045",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10046.YH_UI_Map_Bank_5F_10046",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10047.YH_UI_Map_Bank_5F_10047",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10048.YH_UI_Map_Bank_5F_10048",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10049.YH_UI_Map_Bank_5F_10049",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10050.YH_UI_Map_Bank_5F_10050",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10051.YH_UI_Map_Bank_5F_10051",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10052.YH_UI_Map_Bank_5F_10052",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10053.YH_UI_Map_Bank_5F_10053",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10054.YH_UI_Map_Bank_5F_10054",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10055.YH_UI_Map_Bank_5F_10055",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10056.YH_UI_Map_Bank_5F_10056",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10057.YH_UI_Map_Bank_5F_10057",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10058.YH_UI_Map_Bank_5F_10058",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10059.YH_UI_Map_Bank_5F_10059",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10060.YH_UI_Map_Bank_5F_10060",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10061.YH_UI_Map_Bank_5F_10061",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10062.YH_UI_Map_Bank_5F_10062",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10063.YH_UI_Map_Bank_5F_10063",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10064.YH_UI_Map_Bank_5F_10064",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10065.YH_UI_Map_Bank_5F_10065",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10066.YH_UI_Map_Bank_5F_10066",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10067.YH_UI_Map_Bank_5F_10067",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10068.YH_UI_Map_Bank_5F_10068",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10069.YH_UI_Map_Bank_5F_10069",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10070.YH_UI_Map_Bank_5F_10070",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10071.YH_UI_Map_Bank_5F_10071",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10072.YH_UI_Map_Bank_5F_10072",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10073.YH_UI_Map_Bank_5F_10073",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10074.YH_UI_Map_Bank_5F_10074",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10075.YH_UI_Map_Bank_5F_10075",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10076.YH_UI_Map_Bank_5F_10076",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10077.YH_UI_Map_Bank_5F_10077",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10078.YH_UI_Map_Bank_5F_10078",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10079.YH_UI_Map_Bank_5F_10079",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10080.YH_UI_Map_Bank_5F_10080",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10081.YH_UI_Map_Bank_5F_10081",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10082.YH_UI_Map_Bank_5F_10082",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10083.YH_UI_Map_Bank_5F_10083",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10084.YH_UI_Map_Bank_5F_10084",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10085.YH_UI_Map_Bank_5F_10085",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10086.YH_UI_Map_Bank_5F_10086",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10087.YH_UI_Map_Bank_5F_10087",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10088.YH_UI_Map_Bank_5F_10088",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10089.YH_UI_Map_Bank_5F_10089",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10090.YH_UI_Map_Bank_5F_10090",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10091.YH_UI_Map_Bank_5F_10091",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10092.YH_UI_Map_Bank_5F_10092",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10093.YH_UI_Map_Bank_5F_10093",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10094.YH_UI_Map_Bank_5F_10094",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10095.YH_UI_Map_Bank_5F_10095",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10096.YH_UI_Map_Bank_5F_10096",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10097.YH_UI_Map_Bank_5F_10097",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10098.YH_UI_Map_Bank_5F_10098",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10099.YH_UI_Map_Bank_5F_10099",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4_New/YH_UI_Map_Bank_5F_10100.YH_UI_Map_Bank_5F_10100",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                }
+              ]
+            }
+          ],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_TranslucentGreyTransmittance"
+        },
+        "ThumbnailImage": "/Game/UI/UI/minimap/bigworldmap_bank/YH_UI_Map_Bank_5Fnew.YH_UI_Map_Bank_5Fnew",
+        "MiniMapCenterLocation": {
+          "X": -42000.0,
+          "Y": 350.0,
+          "Z": 4430.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 25000.0,
+          "Y": 25000.0,
+          "Z": 1.0
+        }
+      },
+      "BigMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_Masked"
+        },
+        "ThumbnailImage": "",
+        "MiniMapCenterLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1000.0,
+          "Y": 1000.0,
+          "Z": 1.0
+        }
+      }
+    }
+  },
+  {
+    "RowName": "Bank_05",
+    "Data": {
+      "BelongsMiniMapFloorArea": "Bank_02",
+      "floor": "-3",
+      "Priority": "0",
+      "FloorName": {
+        "Text": ""
+      },
+      "Rotator": "P=90 Y=0 R=0",
+      "MiniMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [
+            {
+              "ZoomRange": {
+                "LowerBound": {
+                  "Type": "ERangeBoundTypes::Inclusive",
+                  "Value": "0"
+                },
+                "UpperBound": {
+                  "Type": "ERangeBoundTypes::Inclusive",
+                  "Value": "1"
+                }
+              },
+              "TileCountX": "10",
+              "TileCountY": "10",
+              "TileImageDatas": [
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10001.YH_UI_Map_Bank_4F_10001",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10002.YH_UI_Map_Bank_4F_10002",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10003.YH_UI_Map_Bank_4F_10003",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10004.YH_UI_Map_Bank_4F_10004",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10005.YH_UI_Map_Bank_4F_10005",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10006.YH_UI_Map_Bank_4F_10006",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10007.YH_UI_Map_Bank_4F_10007",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10008.YH_UI_Map_Bank_4F_10008",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10009.YH_UI_Map_Bank_4F_10009",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10010.YH_UI_Map_Bank_4F_10010",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10011.YH_UI_Map_Bank_4F_10011",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10012.YH_UI_Map_Bank_4F_10012",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10013.YH_UI_Map_Bank_4F_10013",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10014.YH_UI_Map_Bank_4F_10014",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10015.YH_UI_Map_Bank_4F_10015",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10016.YH_UI_Map_Bank_4F_10016",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10017.YH_UI_Map_Bank_4F_10017",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10018.YH_UI_Map_Bank_4F_10018",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10019.YH_UI_Map_Bank_4F_10019",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10020.YH_UI_Map_Bank_4F_10020",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10021.YH_UI_Map_Bank_4F_10021",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10022.YH_UI_Map_Bank_4F_10022",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10023.YH_UI_Map_Bank_4F_10023",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10024.YH_UI_Map_Bank_4F_10024",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10025.YH_UI_Map_Bank_4F_10025",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10026.YH_UI_Map_Bank_4F_10026",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10027.YH_UI_Map_Bank_4F_10027",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10028.YH_UI_Map_Bank_4F_10028",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10029.YH_UI_Map_Bank_4F_10029",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10030.YH_UI_Map_Bank_4F_10030",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10031.YH_UI_Map_Bank_4F_10031",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10032.YH_UI_Map_Bank_4F_10032",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10033.YH_UI_Map_Bank_4F_10033",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10034.YH_UI_Map_Bank_4F_10034",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10035.YH_UI_Map_Bank_4F_10035",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10036.YH_UI_Map_Bank_4F_10036",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10037.YH_UI_Map_Bank_4F_10037",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10038.YH_UI_Map_Bank_4F_10038",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10039.YH_UI_Map_Bank_4F_10039",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10040.YH_UI_Map_Bank_4F_10040",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10041.YH_UI_Map_Bank_4F_10041",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10042.YH_UI_Map_Bank_4F_10042",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10043.YH_UI_Map_Bank_4F_10043",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10044.YH_UI_Map_Bank_4F_10044",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10045.YH_UI_Map_Bank_4F_10045",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10046.YH_UI_Map_Bank_4F_10046",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10047.YH_UI_Map_Bank_4F_10047",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10048.YH_UI_Map_Bank_4F_10048",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10049.YH_UI_Map_Bank_4F_10049",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10050.YH_UI_Map_Bank_4F_10050",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10051.YH_UI_Map_Bank_4F_10051",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10052.YH_UI_Map_Bank_4F_10052",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10053.YH_UI_Map_Bank_4F_10053",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10054.YH_UI_Map_Bank_4F_10054",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10055.YH_UI_Map_Bank_4F_10055",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10056.YH_UI_Map_Bank_4F_10056",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10057.YH_UI_Map_Bank_4F_10057",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10058.YH_UI_Map_Bank_4F_10058",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10059.YH_UI_Map_Bank_4F_10059",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10060.YH_UI_Map_Bank_4F_10060",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10061.YH_UI_Map_Bank_4F_10061",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10062.YH_UI_Map_Bank_4F_10062",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10063.YH_UI_Map_Bank_4F_10063",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10064.YH_UI_Map_Bank_4F_10064",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10065.YH_UI_Map_Bank_4F_10065",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10066.YH_UI_Map_Bank_4F_10066",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10067.YH_UI_Map_Bank_4F_10067",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10068.YH_UI_Map_Bank_4F_10068",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10069.YH_UI_Map_Bank_4F_10069",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10070.YH_UI_Map_Bank_4F_10070",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10071.YH_UI_Map_Bank_4F_10071",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10072.YH_UI_Map_Bank_4F_10072",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10073.YH_UI_Map_Bank_4F_10073",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10074.YH_UI_Map_Bank_4F_10074",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10075.YH_UI_Map_Bank_4F_10075",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10076.YH_UI_Map_Bank_4F_10076",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10077.YH_UI_Map_Bank_4F_10077",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10078.YH_UI_Map_Bank_4F_10078",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10079.YH_UI_Map_Bank_4F_10079",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10080.YH_UI_Map_Bank_4F_10080",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10081.YH_UI_Map_Bank_4F_10081",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10082.YH_UI_Map_Bank_4F_10082",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10083.YH_UI_Map_Bank_4F_10083",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10084.YH_UI_Map_Bank_4F_10084",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10085.YH_UI_Map_Bank_4F_10085",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10086.YH_UI_Map_Bank_4F_10086",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10087.YH_UI_Map_Bank_4F_10087",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10088.YH_UI_Map_Bank_4F_10088",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10089.YH_UI_Map_Bank_4F_10089",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10090.YH_UI_Map_Bank_4F_10090",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10091.YH_UI_Map_Bank_4F_10091",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10092.YH_UI_Map_Bank_4F_10092",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10093.YH_UI_Map_Bank_4F_10093",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10094.YH_UI_Map_Bank_4F_10094",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10095.YH_UI_Map_Bank_4F_10095",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10096.YH_UI_Map_Bank_4F_10096",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10097.YH_UI_Map_Bank_4F_10097",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10098.YH_UI_Map_Bank_4F_10098",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10099.YH_UI_Map_Bank_4F_10099",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                },
+                {
+                  "TileImage": "/Game/UI/UI/minimap/bigworldmap_bank/Floor4/YH_UI_Map_Bank_4F_10100.YH_UI_Map_Bank_4F_10100",
+                  "TileColor": {
+                    "Hex": "000000"
+                  }
+                }
+              ]
+            }
+          ],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_TranslucentGreyTransmittance"
+        },
+        "ThumbnailImage": "/Game/UI/UI/minimap/bigworldmap_bank/YH_UI_Map_Bank_4F.YH_UI_Map_Bank_4F",
+        "MiniMapCenterLocation": {
+          "X": -21508.785,
+          "Y": 5280.0,
+          "Z": 4485.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 25000.0,
+          "Y": 25000.0,
+          "Z": 1.0
+        }
+      },
+      "BigMapBackgroundRenderData": {
+        "BackgroundRenderRule": {
+          "BackgroundTileDatas": [],
+          "BackgroundTileDatasMobile": [],
+          "BlendMode": "EBlendMode::BLEND_Masked"
+        },
+        "ThumbnailImage": "",
+        "MiniMapCenterLocation": {
+          "X": 0.0,
+          "Y": 0.0,
+          "Z": 0.0
+        },
+        "MiniMapEdgeSize": {
+          "X": 1000.0,
+          "Y": 1000.0,
+          "Z": 1.0
+        }
+      }
+    }
+  }
+]

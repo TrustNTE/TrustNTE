@@ -33,7 +33,8 @@ namespace TrustNTE.Services
                 _logService.LogError("❌ 没有找到异环游戏窗口！");
                 if (!App.IsAutoStartCommand)
                 {
-                    Application.Current?.Dispatcher.Invoke(() => new StartErrorWindow { Owner = Application.Current.MainWindow }.ShowDialog());
+                    // 统一走 EngineGuard 单例弹窗，避免与快捷键路线重复弹
+                    EngineGuard.ForceShowGuide();
                 }
                 return;
             }
@@ -43,6 +44,8 @@ namespace TrustNTE.Services
             Interlocked.Exchange(ref _frameCount, 0);
             _lastHeartbeatUtc = _engineStartUtc;
             _heartbeatBaseFrames = 0;
+            _heartbeatBaseCaptured = 0;
+            _heartbeatMaxFrameAgeMs = 0;
             _everBoundGame = true;
             _logService.Log("成功绑定异环窗口句柄");
             if (Win32Input.GetClientRect(hwnd, out var initialRc))
@@ -106,117 +109,189 @@ namespace TrustNTE.Services
                 var utcNow = DateTime.UtcNow;
                 if ((utcNow - _lastHeartbeatUtc).TotalSeconds >= 60)
                 {
+                    double elapsed = (utcNow - _lastHeartbeatUtc).TotalSeconds;
                     long frames = Interlocked.Read(ref _frameCount);
-                    double fps = (frames - _heartbeatBaseFrames) / (utcNow - _lastHeartbeatUtc).TotalSeconds;
-                    _logService.LogInfo($"[引擎] 心跳 | 区间 {fps:F1} FPS | 累计 {frames:N0} 帧");
+                    double fps = (frames - _heartbeatBaseFrames) / elapsed;
+                    // 预览延迟：截图时刻 → 预览窗口显示时刻（由 ReportPreviewShown 逐帧回报）
+                    string latencyText = DrainPreviewLatencyText() ?? "预览延迟 无（预览窗口未显示画面）";
+                    _logService.LogInfo($"[引擎] 心跳 | 区间 {fps:F1} FPS | 累计 {frames:N0} 帧 | {latencyText}");
+
+                    // 截图诊断心跳：每轮主动截一张，所以"截图帧率"与上面的引擎帧率应基本一致；
+                    // 若截图帧率明显低于引擎帧率，说明有相当比例的轮次截图失败（窗口最小化/句柄失效）。
+                    // "单帧最大耗时"是区间内最慢一次截图的耗时，直接反映截图引擎是否卡顿。
+                    long capturedNow = _gameService.GetCapturedFrameCount();
+                    double captureFps = (capturedNow - _heartbeatBaseCaptured) / elapsed;
+                    double avgCost = _gameService.ConsumeAvgCaptureCostMs();
+                    _logService.LogCapture(
+                        $"[截图] 心跳 | 引擎 {TrustNTE.Services.Game.ScreenCapturer.DescribeEngine(_gameService.CurrentModeDisplay)}" +
+                        $" | 截图 {captureFps:F1} FPS | 单帧截图耗时 均 {avgCost:F0} ms" +
+                        $" | 单帧最大耗时 {_heartbeatMaxFrameAgeMs} ms | {latencyText}");
+                    _heartbeatBaseCaptured = capturedNow;
+                    _heartbeatMaxFrameAgeMs = 0;
+
                     _lastHeartbeatUtc = utcNow;
                     _heartbeatBaseFrames = frames;
                 }
 
+                // 以本轮开始时刻为基准计算剩余可等待时间：截图 + 处理用掉的时间从节拍里扣除，
+                // 这样节拍表示"两轮起点之间的间隔"，而不是"处理完再固定等 N 毫秒"。
+                // 旧写法每轮固定空等 TriggerInterval，与截图耗时叠加后把帧率压得很低；新写法在处理耗时超过节拍时不再等待、立即进入下一轮。
+                long tickStartMs = Environment.TickCount64;
+
+                Mat? raw = null;        // 本轮截图得到的原始帧（未归一化）
+                Mat? processMat = null; // 归一化后的 1080P 标准帧；发布后所有权交给 _latestFrame
                 try
                 {
-                    using var mat = _gameService.CaptureWindow();
-                    if (mat != null && !mat.Empty())
+                    // 本轮唯一一次截图：主动向游戏窗口现截一张，拿到即为最新画面，不经过任何中间缓存。
+                    // ShotAtMs 是这一帧的拍摄时刻，预览延迟、画面年龄都从它算起。
+                    var (shotFrame, shotAtMs) = _gameService.CaptureFrame();
+                    raw = shotFrame;
+                    if (raw == null || raw.Empty())
                     {
-                        Interlocked.Increment(ref _frameCount);
-                        long frameAge = _gameService.GetCaptureFrameAgeMs();
-                        if (frameAge > Math.Max(currentInterval * 5, 500))
-                        {
-                            if ((DateTime.Now - _lastStaleWarnTime).TotalSeconds > 5)
-                            {
-                                _lastStaleWarnTime = DateTime.Now;
-                                _logService.LogWarning($"[截图] 画面已 {frameAge}ms 未更新，截图通道疑似卡死，执行单发兜底");
-                            }
-                            _gameService.ForceSingleShot();
-
-                        }
-
-                        Mat processMat = mat.Clone();
-                        try
-                        {
-                            if (Win32Input.GetClientRect(CurrentHwnd, out var crc) && crc.Right > crc.Left)
-                            {
-                                int w = crc.Right - crc.Left;
-                                int h = crc.Bottom - crc.Top;
-                                double dpi = Win32Input.GetDpiForWindow(CurrentHwnd) / 96.0;
-
-                                bool changed = w != _lastTrackedW || h != _lastTrackedH || Math.Abs(dpi - _lastTrackedDpi) > 0.01;
-                                if (changed)
-                                {
-                                    if (_lastTrackedW > 0 && (DateTime.Now - _lastResizeLogAt).TotalMilliseconds > 1000)
-                                    {
-                                        _logService.LogInfo($"[NteCore] 检测到窗口变化: 视口 {_lastTrackedW}x{_lastTrackedH} → {w}x{h} | DPI {_lastTrackedDpi:F2} → {dpi:F2} | 归一化系数已实时同步");
-                                        _lastResizeLogAt = DateTime.Now;
-
-                                        double aspect = (double)w / h;
-                                        if (Math.Abs(aspect - 16.0 / 9.0) > 0.05)
-                                        {
-                                            _logService.LogWarning($"[NteCore] 当前视口 {w}x{h} 宽高比偏离 16:9，模板匹配可能失准，建议恢复 16:9 分辨率！");
-                                        }
-                                    }
-                                    _lastTrackedW = w;
-                                    _lastTrackedH = h;
-                                    _lastTrackedDpi = dpi;
-                                }
-                                _nteRenderCtx.UpdateNteContext(w, h);
-                            }
-                            else
-                            {
-                                _nteRenderCtx.UpdateNteContext(processMat.Width, processMat.Height);
-                            }
-
-                            Mat syncedMat = _nteRenderCtx.SyncNteRenderFrame(processMat);
-                            processMat.Dispose();
-                            processMat = syncedMat;
-
-                            await _supervisor.InspectGameFrameAsync(processMat, hwnd, cfgNow, token);
-
-                            lock (_frameLock) { _latestFrame?.Dispose(); _latestFrame = processMat.Clone(); }
-
-                            if (IsPreviewWindowOpen && OnFrameCaptured != null && Interlocked.Exchange(ref _isUiRunning, 1) == 0)
-                            {
-                                var uiMat = processMat.Clone();
-                                var dispatchToken = _dispatchCts!.Token;
-                                _ = Task.Run(() =>
-                                {
-                                    try { dispatchToken.ThrowIfCancellationRequested(); _triggerManager.DrawDebug(uiMat); OnFrameCaptured?.Invoke(ImageHelper.MatToBitmapSource(uiMat)); }
-                                    catch (OperationCanceledException) { }
-                                    finally { uiMat.Dispose(); Interlocked.Exchange(ref _isUiRunning, 0); }
-                                });
-                            }
-
-                            if (cfgNow.IsCombatDebugWindowOpen && OnCombatDebugFrameCaptured != null && Interlocked.Exchange(ref _isCombatDebugRunning, 1) == 0)
-                            {
-                                var debugMat = processMat.Clone();
-                                var dispatchToken = _dispatchCts!.Token;
-                                _ = Task.Run(() =>
-                                {
-                                    try { dispatchToken.ThrowIfCancellationRequested(); _triggerManager.DrawCombatDebug(debugMat); OnCombatDebugFrameCaptured?.Invoke(ImageHelper.MatToBitmapSource(debugMat)); }
-                                    catch (OperationCanceledException) { }
-                                    finally { debugMat.Dispose(); Interlocked.Exchange(ref _isCombatDebugRunning, 0); }
-                                });
-                            }
-
-
-                            if (Interlocked.Exchange(ref _isBizRunning, 1) == 0)
-                            {
-                                var bizMat = processMat.Clone();
-                                var dispatchToken = _dispatchCts!.Token;
-                                _ = Task.Run(() =>
-                                {
-                                    try { dispatchToken.ThrowIfCancellationRequested(); _triggerManager.Dispatch(bizMat, 1.0, dispatchToken); }
-                                    catch (OperationCanceledException) { }
-                                    catch (Exception ex) { _logService.LogError($"业务识别异常: {ex.Message}"); }
-                                    finally { bizMat.Dispose(); Interlocked.Exchange(ref _isBizRunning, 0); }
-                                });
-                            }
-                        }
-                        finally { processMat.Dispose(); }
+                        // 截不到图（窗口最小化/句柄失效/引擎瞬时失败）：短暂退避后重试，不进入巡检与触发器分发，避免拿空帧误判。
+                        raw?.Dispose(); raw = null;
+                        long backoff = Math.Min(currentInterval, 100);
+                        if (backoff > 0) await Task.Delay((int)backoff, token);
+                        continue;
                     }
+
+                    Interlocked.Increment(ref _frameCount);
+
+                    // 画面年龄：拍摄时刻到现在过了多久。主动截图模式下它约等于单帧截图耗时；
+                    // 若明显偏大说明截图引擎本身变慢（PrintWindow 卡顿 / WGC 回读阻塞），可作为引擎降速的告警依据。
+                    // 旧实现里"画面长时间不更新 → 强制单发兜底"的逻辑已不再需要：每轮本身就是一次新截图，不存在缓存卡死。
+                    long frameAge = Math.Max(0, Environment.TickCount64 - shotAtMs);
+                    if (frameAge > _heartbeatMaxFrameAgeMs) _heartbeatMaxFrameAgeMs = frameAge;
+                    if (frameAge > Math.Max(currentInterval * 5, 500))
+                    {
+                        if ((DateTime.Now - _lastStaleWarnTime).TotalSeconds > 5)
+                        {
+                            _lastStaleWarnTime = DateTime.Now;
+                            _logService.LogCapture($"[截图] 本帧截图耗时 {frameAge}ms（截图引擎慢或游戏画面未响应）");
+                        }
+                    }
+
+                    if (Win32Input.GetClientRect(CurrentHwnd, out var crc) && crc.Right > crc.Left)
+                    {
+                        int w = crc.Right - crc.Left;
+                        int h = crc.Bottom - crc.Top;
+                        double dpi = Win32Input.GetDpiForWindow(CurrentHwnd) / 96.0;
+
+                        bool changed = w != _lastTrackedW || h != _lastTrackedH || Math.Abs(dpi - _lastTrackedDpi) > 0.01;
+                        if (changed)
+                        {
+                            if (_lastTrackedW > 0 && (DateTime.Now - _lastResizeLogAt).TotalMilliseconds > 1000)
+                            {
+                                _logService.LogInfo($"[NteCore] 检测到窗口变化: 视口 {_lastTrackedW}x{_lastTrackedH} → {w}x{h} | DPI {_lastTrackedDpi:F2} → {dpi:F2} | 归一化系数已实时同步");
+                                _lastResizeLogAt = DateTime.Now;
+
+                                double aspect = (double)w / h;
+                                if (Math.Abs(aspect - 16.0 / 9.0) > 0.05)
+                                {
+                                    _logService.LogWarning($"[NteCore] 当前视口 {w}x{h} 宽高比偏离 16:9，模板匹配可能失准，建议恢复 16:9 分辨率！");
+                                }
+                            }
+                            _lastTrackedW = w;
+                            _lastTrackedH = h;
+                            _lastTrackedDpi = dpi;
+                        }
+                        _nteRenderCtx.UpdateNteContext(w, h);
+                    }
+                    else
+                    {
+                        _nteRenderCtx.UpdateNteContext(raw.Width, raw.Height);
+                    }
+
+                    // 归一化为 1080P 标准帧。尺寸已是标准时直接接管 raw 的所有权，不再整帧克隆：
+                    // 一帧 1080P 彩色图约 6MB，旧实现"取帧 Clone → 处理 Clone → 发布 Clone → 预览 Clone → 分发 Clone"每帧复制四五份，
+                    // 全部落在大对象堆上，是 GC 卡顿和预览掉帧的来源之一。这里把每帧的整帧复制压到"归一化 1 次 + 各异步消费者各 1 次"。
+                    if (raw.Width == NteRenderContextManager.NteBaseWidth && raw.Height == NteRenderContextManager.NteBaseHeight)
+                    {
+                        processMat = raw;   // 所有权转移
+                        raw = null;
+                    }
+                    else
+                    {
+                        processMat = _nteRenderCtx.SyncNteRenderFrame(raw);
+                        raw.Dispose();      // 原始帧已用完，立即释放
+                        raw = null;
+                    }
+
+                    // 先发布再巡检：业务代码通过 GetLatestFrame() 读取的就是本轮这张新帧，
+                    // 不必等巡检/触发器分发（模板匹配、自动剧情等，可能耗时几十到上百毫秒）结束才能看到最新画面。
+                    // 这些消费者只读这张图，发布方（本循环）在本轮结束前不会替换或释放它，所以并发读取是安全的。
+                    lock (_frameLock) { _latestFrame?.Dispose(); _latestFrame = processMat; }
+                    Mat published = processMat;
+                    processMat = null;    // 所有权已交给 _latestFrame，finally 不再释放它
+
+                    int nowTick = Environment.TickCount;
+
+                    // 预览推送限流：≤30fps。预览窗口显示不需要引擎全帧率，
+                    // 超频推送只会拖垮 GC 与渲染线程（整窗卡死的元凶），跳过的帧直接不转换。
+                    // 推送放在巡检/分发之前：预览显示的是"刚截到"的画面，不再被识别耗时拖后，
+                    // 这是预览比游戏画面慢半秒到一秒的主要原因之一。
+                    if (IsPreviewWindowOpen && OnFrameCaptured != null
+                        && (uint)(nowTick - _lastUiPushTick) >= 33
+                        && Interlocked.Exchange(ref _isUiRunning, 1) == 0)
+                    {
+                        _lastUiPushTick = nowTick;
+                        var uiMat = published.Clone();   // 预览在后台线程转换，必须持有独立副本
+                        var dispatchToken = _dispatchCts!.Token;
+                        _ = Task.Run(() =>
+                        {
+                            // 预览帧保持干净：不再叠加触发器调试 ROI（战斗调试窗口走 DrawCombatDebug 单独通道）
+                            try { dispatchToken.ThrowIfCancellationRequested(); OnFrameCaptured?.Invoke(ImageHelper.MatToBitmapSource(uiMat), shotAtMs); }
+                            catch (OperationCanceledException) { }
+                            finally { uiMat.Dispose(); Interlocked.Exchange(ref _isUiRunning, 0); }
+                        });
+                    }
+
+                    // 战斗调试窗口：按需绘制触发器 ROI 后推送，与预览各自限流、互不阻塞
+                    if (cfgNow.IsCombatDebugWindowOpen && OnCombatDebugFrameCaptured != null
+                        && (uint)(nowTick - _lastCombatPushTick) >= 33
+                        && Interlocked.Exchange(ref _isCombatDebugRunning, 1) == 0)
+                    {
+                        _lastCombatPushTick = nowTick;
+                        var debugMat = published.Clone();
+                        var dispatchToken = _dispatchCts!.Token;
+                        _ = Task.Run(() =>
+                        {
+                            try { dispatchToken.ThrowIfCancellationRequested(); _triggerManager.DrawCombatDebug(debugMat); OnCombatDebugFrameCaptured?.Invoke(ImageHelper.MatToBitmapSource(debugMat)); }
+                            catch (OperationCanceledException) { }
+                            finally { debugMat.Dispose(); Interlocked.Exchange(ref _isCombatDebugRunning, 0); }
+                        });
+                    }
+
+                    // 触发器业务分发在后台线程执行识别：上一轮还没识别完就跳过本轮（单槽 latest-wins），
+                    // 保证识别再慢也不会把主循环拖住，主循环始终按节拍截图、发布新帧。
+                    if (Interlocked.Exchange(ref _isBizRunning, 1) == 0)
+                    {
+                        var bizMat = published.Clone();
+                        var dispatchToken = _dispatchCts!.Token;
+                        _ = Task.Run(() =>
+                        {
+                            try { dispatchToken.ThrowIfCancellationRequested(); _triggerManager.Dispatch(bizMat, 1.0, dispatchToken); }
+                            catch (OperationCanceledException) { }
+                            catch (Exception ex) { _logService.LogError($"业务识别异常: {ex.Message}"); }
+                            finally { bizMat.Dispose(); Interlocked.Exchange(ref _isBizRunning, 0); }
+                        });
+                    }
+
+                    await _supervisor.InspectGameFrameAsync(published, hwnd, cfgNow, token);
                 }
                 catch (OperationCanceledException) { throw; }
                 catch (Exception ex) { _logService.LogError($"主循环异常: {ex.Message}"); }
-                await Task.Delay(currentInterval, token);
+                finally
+                {
+                    // 只有尚未转移所有权的帧才会在这里被释放；已发布的帧由 _latestFrame 的下一次替换负责释放
+                    raw?.Dispose();
+                    processMat?.Dispose();
+                }
+
+                // 自适应节拍：本轮总耗时不足一个节拍才补足差额；已经超过节拍（截图慢/巡检重）则不等待、立刻下一轮。
+                // 保证慢机器上帧率不会被"处理时间 + 固定等待"双重拖慢，快机器上仍严格按 TriggerInterval 节流。
+                long remainMs = currentInterval - (Environment.TickCount64 - tickStartMs);
+                if (remainMs > 0) await Task.Delay((int)Math.Min(remainMs, 2000), token);
             }
         }
     }

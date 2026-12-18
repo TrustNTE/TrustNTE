@@ -39,7 +39,7 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
             Config = BindConfig(c => c.Apartment, (main, cfg) => main.Apartment = cfg);
         }
 
-        // [Phase 1] 持久化由基类接管，这里只保留联动刷新与校验
+        // 持久化由基类接管，这里只保留联动刷新与校验
         protected override void OnConfigChanged(PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(Config.StaminaCost))

@@ -17,12 +17,32 @@
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                     <ui:Button Content="{Binding LogWindowBtnText}" Command="{Binding OpenLogWindowCommand}" Margin="0,0,10,0" />
                     <ui:Button Content="{helpers:Trans '打开日志目录'}" Command="{Binding OpenLogDirectoryCommand}" Margin="0,0,10,0" />
-                    <ui:Button Content="{Binding MaskBtnText}" Command="{Binding ToggleMaskCommand}" Margin="0,0,24,0" />
+                    <ui:Button Content="{Binding MaskBtnText}" Command="{Binding ToggleMaskCommand}" Margin="0,0,10,0" />
+                    <!-- 清空产出的日志文件：确认弹窗在 StartPageViewModel.Log.cs 的 ClearLogFiles -->
+                    <ui:Button Content="{helpers:Trans '清空日志文件'}" Command="{Binding ClearLogFilesCommand}" Margin="0,0,24,0" />
                 </StackPanel>
             </Grid>
         </ui:CardExpander.Header>
 
         <StackPanel Margin="16">
+            <!-- 遮罩日志显示内容（勾选框：勾哪些显示哪些；「全部」一次性全勾，五个全勾自动勾上全部） -->
+            <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="150" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ui:TextBlock Grid.Column="0" FontTypography="Body" Text="{helpers:Trans '遮罩显示内容:'}" VerticalAlignment="Center" />
+                <WrapPanel Grid.Column="1" Orientation="Horizontal">
+                    <CheckBox Content="{helpers:Trans '全部'}" IsChecked="{Binding MaskLogAll, Mode=TwoWay}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <CheckBox Content="{helpers:Trans '信息'}" IsChecked="{Binding MaskLogInfo, Mode=TwoWay}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <CheckBox Content="{helpers:Trans '警告'}" IsChecked="{Binding MaskLogWarn, Mode=TwoWay}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <CheckBox Content="{helpers:Trans '错误'}" IsChecked="{Binding MaskLogError, Mode=TwoWay}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <CheckBox Content="{helpers:Trans '调试'}" IsChecked="{Binding MaskLogDebug, Mode=TwoWay}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <CheckBox Content="{helpers:Trans '追踪'}" IsChecked="{Binding MaskLogTrace, Mode=TwoWay}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                    <CheckBox Content="{helpers:Trans '截图'}" IsChecked="{Binding MaskLogCapture, Mode=TwoWay}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                </WrapPanel>
+            </Grid>
+
             <!-- 透明度控制 -->
             <Grid Margin="0,0,0,10">
                 <Grid.ColumnDefinitions>
@@ -57,8 +77,43 @@
                 <ComboBox Grid.Column="1" HorizontalAlignment="Left" Width="150" SelectedIndex="{Binding MaskPositionIndex, Mode=TwoWay}">
                     <ComboBoxItem Content="{helpers:Trans '左下角'}" />
                     <ComboBoxItem Content="{helpers:Trans '右下角'}" />
+                    <ComboBoxItem Content="{helpers:Trans '左上角'}" />
+                    <ComboBoxItem Content="{helpers:Trans '右上角'}" />
                 </ComboBox>
             </Grid>
+
+            <Separator Margin="-16,5,-16,10" BorderThickness="0,1,0,0" />
+
+            <!-- 快捷键遮罩提示：单独一组，横向一行放完（开关 / 提示数量 / 滚动速度） -->
+            <WrapPanel Orientation="Horizontal" Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" Margin="0,0,18,0" VerticalAlignment="Center">
+                    <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '快捷键遮罩提示:'}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  ToolTip="{helpers:Trans '在游戏内日志遮罩的上方显示一层已配置的快捷键提示；跟随日志遮罩的位置，日志遮罩关闭时一并隐藏'}" />
+                    <ComboBox Width="110" SelectedIndex="{Binding HotkeyHintMaskIndex, Mode=TwoWay}"
+                              ToolTip="{helpers:Trans '在游戏内日志遮罩的上方显示一层已配置的快捷键提示；跟随日志遮罩的位置，日志遮罩关闭时一并隐藏'}">
+                        <ComboBoxItem Content="{helpers:Trans '启用'}" />
+                        <ComboBoxItem Content="{helpers:Trans '禁用'}" />
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,18,0" VerticalAlignment="Center">
+                    <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '快捷键提示数量:'}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  ToolTip="{helpers:Trans '快捷键遮罩提示一次显示几行；快捷键多于这个数时循环滚动'}" />
+                    <ui:NumberBox Width="100"
+                                  Value="{Binding HotkeyHintRowCount, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                  Minimum="1" Maximum="20" SmallChange="1" MaxDecimalPlaces="0"
+                                  SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"
+                                  ToolTip="{helpers:Trans '快捷键遮罩提示一次显示几行；快捷键多于这个数时循环滚动'}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '滚动速度:'}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                  ToolTip="{helpers:Trans '快捷键提示每秒滚动多少像素；数值越大滚得越快'}" />
+                    <ui:NumberBox Width="100"
+                                  Value="{Binding HotkeyHintScrollSpeed, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                  Minimum="5" Maximum="40" SmallChange="1" MaxDecimalPlaces="0"
+                                  SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"
+                                  ToolTip="{helpers:Trans '快捷键提示每秒滚动多少像素；数值越大滚得越快'}" />
+                </StackPanel>
+            </WrapPanel>
 
             <Separator Margin="-16,5,-16,10" BorderThickness="0,1,0,0" />
 

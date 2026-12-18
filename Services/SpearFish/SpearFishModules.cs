@@ -30,6 +30,7 @@ public static class SpearFishButtonModules
     public static readonly SpearFishButtonModule Torpedo = new("鱼雷", "Nte_Torpedo", new Rect(463, 896, 81, 77), SpearFishActionKind.KeyPress, VkEx.E, "使用鱼雷捕鱼");
     public static readonly SpearFishButtonModule ClickBlank = new("点击空白继续", "Nte_ClickBlank", new Rect(846, 932, 131, 50), SpearFishActionKind.KeyPress, VkEx.Esc, "结束钓鱼返回");
     public static readonly SpearFishButtonModule Fishing = new("捕鱼", "Nte_Fishing", new Rect(1172, 571, 77, 38), SpearFishActionKind.KeyPress, VkEx.F, "F交互捕鱼");
+    public static readonly SpearFishButtonModule FishPondEmpty = new("鱼池已空", "FishPondEmpty", new Rect(891, 502, 92, 70), SpearFishActionKind.KeyPress, 0, "鱼池已空");
 }
 
 /// <summary>前台物理辅助：光标移动 + 物理左/右键（仅前台驱动时使用；后台模式不用它）。</summary>

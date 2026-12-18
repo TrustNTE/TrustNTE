@@ -143,18 +143,21 @@ namespace TrustNTE.Services
                     var hwnd = CurrentHwnd != IntPtr.Zero ? CurrentHwnd : FindGameWindowQuiet();
                     if (hwnd == IntPtr.Zero) continue;
 
-                    Mat? frame;
-                    if (!_captureGate.Wait(0)) continue;
-                    try { frame = _gameService.CaptureWindowOf(hwnd); }
-                    finally { _captureGate.Release(); }
+                    // 空闲守护只在引擎未运行时执行，与主循环不会同时截图；
+                    // 多个截图调用方之间的串行化由 GameService 内部的截图锁负责，这里不再需要额外的闸门。
+                    Mat? frame = _gameService.CaptureWindowOf(hwnd);
 
-                    if (frame == null || frame.Empty()) continue;
+                    if (frame == null || frame.Empty()) { frame?.Dispose(); continue; }
 
                     if (Win32Input.GetClientRect(hwnd, out var crc) && crc.Right > crc.Left)
                         _nteRenderCtx.UpdateNteContext(crc.Right - crc.Left, crc.Bottom - crc.Top);
-                    var synced = _nteRenderCtx.SyncNteRenderFrame(frame);
-                    frame.Dispose();
-                    frame = synced;
+                    // 已是 1080P 标准帧时直接复用，避免整帧克隆
+                    if (frame.Width != NteRenderContextManager.NteBaseWidth || frame.Height != NteRenderContextManager.NteBaseHeight)
+                    {
+                        var synced = _nteRenderCtx.SyncNteRenderFrame(frame);
+                        frame.Dispose();
+                        frame = synced;
+                    }
 
                     try { await _supervisor.InspectIdleFrameAsync(frame, hwnd, cfg, token); }
                     finally { frame.Dispose(); }

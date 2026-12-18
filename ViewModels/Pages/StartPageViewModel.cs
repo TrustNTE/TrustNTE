@@ -9,6 +9,7 @@ using System.Windows;
 using TrustNTE.Helpers;
 using TrustNTE.Models;
 using TrustNTE.Services;
+using TrustNTE.Services.Implementations;
 using TrustNTE.Services.Interfaces;
 
 namespace TrustNTE.ViewModels.Pages
@@ -29,6 +30,7 @@ namespace TrustNTE.ViewModels.Pages
         private readonly IModelDownloadService _modelDownloadService;
 
         private readonly IShellService _shellService;
+        private readonly IPositionService _positionService;
 
         private AppConfig _config;
         private bool _isInitializing = true;
@@ -58,8 +60,11 @@ namespace TrustNTE.ViewModels.Pages
             IOcrService ocrService,
             IClipboardService clipboardService,
             IModelDownloadService modelDownloadService,
-            IShellService shellService)
+        IShellService shellService,
+        IPositionService positionService,
+        HotkeyCoordinatorService hotkeyCoordinator)
         {
+            _hotkeyCoordinator = hotkeyCoordinator;
             _automationService = automationService;
             _configService = configService;
             _logService = logService;
@@ -72,6 +77,7 @@ namespace TrustNTE.ViewModels.Pages
             _clipboardService = clipboardService;
             _modelDownloadService = modelDownloadService;
             _shellService = shellService;
+            _positionService = positionService;
 
             _localApiService = localApiService;
 
@@ -90,6 +96,19 @@ namespace TrustNTE.ViewModels.Pages
             AutoClaimRewards = _config.AutoClaimRewards;
             MaskOpacity = _config.MaskOpacity;
             MaskTextOpacity = _config.MaskTextOpacity;
+            MaskLogInfo = _config.MaskLogInfo;
+            MaskLogWarn = _config.MaskLogWarn;
+            MaskLogError = _config.MaskLogError;
+            MaskLogDebug = _config.MaskLogDebug;
+            MaskLogTrace = _config.MaskLogTrace;
+            MaskLogCapture = _config.MaskLogCapture;
+            HotkeyHintMaskIndex = _config.HotkeyHintMaskEnabled ? 0 : 1;
+            HotkeyHintRowCount = Views.Windows.HotkeyHintWindow.ClampRows(_config.HotkeyHintRowCount);
+            HotkeyHintScrollSpeed = Views.Windows.HotkeyHintWindow.ClampSpeed(_config.HotkeyHintScrollSpeed);
+
+            // 配置值与控件默认值相同时不会触发 Changed 回调，必须主动同步一次；
+            // 否则遮罩的允许级别集合会保持 null，回退为默认的“全部”并漏出 TRACE。
+            ApplyMaskLogLevels();
 
             // 恢复日志开关状态
             IsLogEnabled = _config.IsLogEnabled;
@@ -125,7 +144,7 @@ namespace TrustNTE.ViewModels.Pages
             InitializeOcr();
             // 调用截图引擎的初始化
             InitializeCapture();
-
+            InitializeHotkeyHint();
             // 启动后台定时器，每 200 毫秒强制检查并刷新一次日志
             _logFlushTimer = new System.Threading.Timer(_ => FlushLogs(), null, 200, 200);
             // 初始化完毕，关掉防抖锁
@@ -186,6 +205,9 @@ namespace TrustNTE.ViewModels.Pages
                 StartButtonText = isRunning ? TranslationService.Instance["停止"] : TranslationService.Instance["启动"];
                 StatusText = isRunning ? TranslationService.Instance["自动化运行中..."] : TranslationService.Instance["已停止"];
                 OnPropertyChanged(nameof(PreviewPlaceholderVisibility));
+                if (isRunning)
+                    TryStartPositionCaptureWithEngine();   // 引擎启动：开关=启用则确保抓包已开（幂等）
+                // 引擎停止不再联动停抓包：抓包状态完全由「同时启用抓包工具」开关实时决定
             });
 
             if (!isRunning)
@@ -241,12 +263,23 @@ namespace TrustNTE.ViewModels.Pages
             config.AutoClaimRewards = this.AutoClaimRewards;
             config.MaskOpacity = this.MaskOpacity;
             config.MaskTextOpacity = this.MaskTextOpacity;
+            config.MaskLogInfo = this.MaskLogInfo;
+            config.MaskLogWarn = this.MaskLogWarn;
+            config.MaskLogError = this.MaskLogError;
+            config.MaskLogDebug = this.MaskLogDebug;
+            config.MaskLogTrace = this.MaskLogTrace;
+            config.MaskLogCapture = this.MaskLogCapture;
+            config.HotkeyHintMaskEnabled = this.HotkeyHintMaskIndex == 0;
+            config.HotkeyHintRowCount = Views.Windows.HotkeyHintWindow.ClampRows(this.HotkeyHintRowCount);
+            config.HotkeyHintScrollSpeed = Views.Windows.HotkeyHintWindow.ClampSpeed(this.HotkeyHintScrollSpeed);
             config.EnableLocalApi = this.IsApiEnabled;
             config.MouseDriveType = this.MouseDriveType;
             config.CaptureMode = this.SelectedCaptureMode;
                         // 把日志开关保存到配置文件
             config.IsLogEnabled = this.IsLogEnabled;
-
+            config.StartCaptureWithEngine = SelectedCaptureWithEngine == "启用";
+            config.PipEnabled = IsPipEnabled;
+            config.PipPosition = SelectedPipPositionIndex;
             _configService.Save(config);
         }
 
@@ -270,6 +303,7 @@ namespace TrustNTE.ViewModels.Pages
             _logFlushTimer?.Dispose();
 
             DisposeCapture();
+            DisposeHotkeyHint();
             DisposeCarousel();
         }
     }

@@ -1,0 +1,156 @@
+{
+  "version": "2026-12",
+  "map": "bank (DLC_Bank_Safety)",
+  "note": "银行 7 层定位参数。1F/2F/6F/7F 有官方 center；3F/4F/5F 官方无对应行，center=null。",
+  "common": {
+    "grid": 10,
+    "tile_size": 512,
+    "canvas": 5120,
+    "edge_size": 25000,
+    "scale": 4.882812,
+    "tile_index": "tile_id = 10001 + row*10 + col",
+    "world_to_px": "px = (wx - origin.x) / scale ; py = (wy - origin.y) / scale",
+    "py_no_flip": true,
+    "px_to_tile": "row = floor(py / 512) ; col = floor(px / 512)"
+  },
+  "floors": [
+    {
+      "floor": "1F",
+      "row_name": "DLC_Bank_Safety",
+      "image": "Bank_mpas/Bank_1F.png",
+      "has_official_center": true,
+      "center": {
+        "x": -35362.266,
+        "y": -18705.652
+      },
+      "origin": {
+        "x": -47862.266,
+        "y": -31205.652
+      },
+      "edge_size": 25000.0,
+      "grid": 10,
+      "tile_size": 512,
+      "canvas": 5120,
+      "scale": 4.882812,
+      "world_range": {
+        "x": [
+          -47862.3,
+          -22862.3
+        ],
+        "y": [
+          -31205.7,
+          -6205.7
+        ]
+      },
+      "tile_dir": "Floor1"
+    },
+    {
+      "floor": "2F",
+      "row_name": "Bank_02",
+      "image": "Bank_mpas/Bank_2F.png",
+      "has_official_center": true,
+      "center": {
+        "x": -34173.484,
+        "y": 5277.744
+      },
+      "origin": {
+        "x": -46673.484,
+        "y": -7222.256
+      },
+      "edge_size": 25000.0,
+      "grid": 10,
+      "tile_size": 512,
+      "canvas": 5120,
+      "scale": 4.882812,
+      "world_range": {
+        "x": [
+          -46673.5,
+          -21673.5
+        ],
+        "y": [
+          -7222.3,
+          17777.7
+        ]
+      },
+      "tile_dir": "Floor2"
+    },
+    {
+      "floor": "3F",
+      "row_name": null,
+      "image": "Bank_mpas/Bank_3F.png",
+      "has_official_center": false
+    },
+    {
+      "floor": "4F",
+      "row_name": null,
+      "image": "Bank_mpas/Bank_4F.png",
+      "has_official_center": false
+    },
+    {
+      "floor": "5F",
+      "row_name": null,
+      "image": "Bank_mpas/Bank_5F.png",
+      "has_official_center": false
+    },
+    {
+      "floor": "6F",
+      "row_name": "Bank_06",
+      "image": "Bank_mpas/Bank_6F.png",
+      "has_official_center": true,
+      "center": {
+        "x": -35714.05,
+        "y": 38459.863
+      },
+      "origin": {
+        "x": -48214.05,
+        "y": 25959.863
+      },
+      "edge_size": 25000.0,
+      "grid": 10,
+      "tile_size": 512,
+      "canvas": 5120,
+      "scale": 4.882812,
+      "world_range": {
+        "x": [
+          -48214.1,
+          -23214.1
+        ],
+        "y": [
+          25959.9,
+          50959.9
+        ]
+      },
+      "tile_dir": "Floor6"
+    },
+    {
+      "floor": "7F",
+      "row_name": "Bank_07",
+      "image": "Bank_mpas/Bank_7F.png",
+      "has_official_center": true,
+      "center": {
+        "x": -34755.89,
+        "y": 60558.305
+      },
+      "origin": {
+        "x": -47255.89,
+        "y": 48058.305
+      },
+      "edge_size": 25000.0,
+      "grid": 10,
+      "tile_size": 512,
+      "canvas": 5120,
+      "scale": 4.882812,
+      "world_range": {
+        "x": [
+          -47255.9,
+          -22255.9
+        ],
+        "y": [
+          48058.3,
+          73058.3
+        ]
+      },
+      "tile_dir": "Floor7"
+    }
+  ]
+}

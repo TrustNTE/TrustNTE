@@ -313,7 +313,7 @@ namespace TrustNTE.Services
         public Task InjectTextAsync(IntPtr hwnd, string text, int delayMs, CancellationToken ct)
             => NteTextInjector.InjectTextAsync(hwnd, text, delayMs, ct);
 
-        // ==================== [DEBUG] 内部吞吐量统计 ====================
+        // ====================  内部吞吐量统计 ====================
 #if DEBUG
         private int _dbgClicks, _dbgKeys;
         private long _lastDbgFlushMs = Environment.TickCount64;

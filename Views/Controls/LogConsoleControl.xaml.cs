@@ -9,40 +9,36 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using TrustNTE.Helpers;
-
 // 显性别名：GlobalUsings.cs 全局引入了 System.Windows.Forms / System.Drawing，
-// 裸写 Brush / KeyEventArgs / Clipboard 会撞名（CS0104）
+// 裸写 Brush / KeyEventArgs 会撞名（CS0104）。
+// 剪贴板统一走 ClipboardHelper（Win32），不再需要 System.Windows.Clipboard 别名。
 using Brush = System.Windows.Media.Brush;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
-using Clipboard = System.Windows.Clipboard;
 
 namespace TrustNTE.Views.Controls
 {
-    public enum LogEntryLevel { Debug = 0, Info = 1, Warn = 2, Error = 3 }
+    // 追加 Trace = 4、Capture = 5（必须追加在末尾，不能插队——枚举值即过滤优先级）
+    public enum LogEntryLevel { Debug = 0, Info = 1, Warn = 2, Error = 3, Trace = 4, Capture = 5 }
 
     public sealed class LogEntry
     {
         public string Text { get; }
         public LogEntryLevel Level { get; }
         public Brush Brush { get; }
-
         public LogEntry(string text, LogEntryLevel level, Brush brush)
         {
-            Text = text; Level = level; Brush = brush;
+            Text = text;
+            Level = level;
+            Brush = brush;
         }
     }
 
     public partial class LogConsoleControl : UserControl
     {
         public static readonly DependencyProperty TitleProperty = DependencyProperty.Register(
-            nameof(Title), typeof(string), typeof(LogConsoleControl),
-            new PropertyMetadata("运行日志", OnTitleChanged));
+            nameof(Title), typeof(string), typeof(LogConsoleControl), new PropertyMetadata("运行日志", OnTitleChanged));
 
-        public string Title
-        {
-            get => (string)GetValue(TitleProperty);
-            set => SetValue(TitleProperty, value);
-        }
+        public string Title { get => (string)GetValue(TitleProperty); set => SetValue(TitleProperty, value); }
 
         private static void OnTitleChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
@@ -63,8 +59,20 @@ namespace TrustNTE.Views.Controls
         /// <summary>显示过滤下限。仅影响显示，不影响生成与复制。</summary>
         public LogEntryLevel MinLevel { get; set; } = LogEntryLevel.Debug;
 
-        /// <summary>★ DEBUG专用chip：true 时忽略 MinLevel，仅显示 Debug 级条目。</summary>
+        /// <summary> DEBUG专用chip：true 时忽略 MinLevel，仅显示 Debug 级条目。</summary>
         public bool DebugOnly { get; private set; }
+
+        /// <summary> TRACE专用chip：true 时忽略 MinLevel，仅显示 Trace 级条目。</summary>
+        public bool TraceOnly { get; private set; }
+
+        /// <summary>截图专用chip：true 时忽略 MinLevel，仅显示 Capture 级（截图引擎/抓帧心跳/截图失败）条目。</summary>
+        public bool CaptureOnly { get; private set; }
+
+        /// <summary>
+        /// 遮罩专用的「允许级别集合」过滤。非 null 时 Matches 改走纯并集语义（只显示集合内的级别），
+        /// 与日志窗口的 MinLevel/DebugOnly/TraceOnly 三套单选逻辑完全隔离——本控件日志窗口实例不调用此方法，字段保持 null 不受影响。
+        /// </summary>
+        private HashSet<LogEntryLevel>? _maskAllowedLevels;
 
         public LogConsoleControl()
         {
@@ -72,7 +80,6 @@ namespace TrustNTE.Views.Controls
             _view = CollectionViewSource.GetDefaultView(_entries);
             _view.Filter = o => o is LogEntry e && Matches(e);
             LogList.ItemsSource = _view;
-
             _flushTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
             _flushTimer.Tick += (_, _) => FlushLogs();
             this.Loaded += (_, _) => { _flushTimer?.Start(); EnsureScrollViewerTracked(); };
@@ -108,6 +115,8 @@ namespace TrustNTE.Views.Controls
             if (tag.Equals("DEBUG", StringComparison.OrdinalIgnoreCase)) return LogEntryLevel.Debug;
             if (tag.Equals("WARN", StringComparison.OrdinalIgnoreCase)) return LogEntryLevel.Warn;
             if (tag.Equals("ERROR", StringComparison.OrdinalIgnoreCase)) return LogEntryLevel.Error;
+            if (tag.Equals("TRACE", StringComparison.OrdinalIgnoreCase)) return LogEntryLevel.Trace;
+            if (tag.Equals("CAPTURE", StringComparison.OrdinalIgnoreCase)) return LogEntryLevel.Capture;
             return LogEntryLevel.Info;
         }
 
@@ -149,17 +158,37 @@ namespace TrustNTE.Views.Controls
             return null;
         }
 
-        /// <summary>切换显示过滤（级别 chips 调用）。debugOnly=true 时只看 DEBUG 级条目。</summary>
-        public void ApplyMinLevel(LogEntryLevel level, bool debugOnly = false)
+        /// <summary>切换显示过滤（级别 chips 调用）。debugOnly/traceOnly/captureOnly=true 时只看对应级别。</summary>
+        public void ApplyMinLevel(LogEntryLevel level, bool debugOnly = false, bool traceOnly = false, bool captureOnly = false)
         {
             MinLevel = level;
             DebugOnly = debugOnly;
+            TraceOnly = traceOnly;
+            CaptureOnly = captureOnly;
             _view.Refresh();
         }
 
-        /// <summary>★ 统一过滤判定：DebugOnly 模式只看DEBUG级；否则按下限过滤。</summary>
+        /// <summary>
+        /// 遮罩专用：设置允许显示的级别集合（纯并集，勾哪些显示哪些）。传 null 恢复为日志窗口的 MinLevel 逻辑。
+        /// </summary>
+        public void SetMaskAllowedLevels(IEnumerable<LogEntryLevel>? levels)
+        {
+            _maskAllowedLevels = levels is null ? null : new HashSet<LogEntryLevel>(levels);
+            _view.Refresh();
+        }
+
+        /// <summary> 统一过滤判定：DebugOnly/TraceOnly/CaptureOnly 只看对应级别；TRACE、CAPTURE 行仅在「全部」跟随显示。</summary>
         private bool Matches(LogEntry e)
-            => DebugOnly ? e.Level == LogEntryLevel.Debug : e.Level >= MinLevel;
+        {
+            // 遮罩模式优先：纯并集，只显示勾选的级别（含 TRACE，不再受"全部才显示"约束）
+            if (_maskAllowedLevels != null) return _maskAllowedLevels.Contains(e.Level);
+            if (DebugOnly) return e.Level == LogEntryLevel.Debug;
+            if (TraceOnly) return e.Level == LogEntryLevel.Trace;
+            if (CaptureOnly) return e.Level == LogEntryLevel.Capture;
+            // TRACE / CAPTURE 是正交通道：只在「全部」(MinLevel=Debug) 跟随显示，INFO/WARN/ERROR chip 不夹带
+            if (e.Level == LogEntryLevel.Trace || e.Level == LogEntryLevel.Capture) return MinLevel == LogEntryLevel.Debug;
+            return e.Level >= MinLevel;
+        }
 
         private void CopySelected_Click(object sender, RoutedEventArgs e) => CopySelected();
         private void SelectAll_Click(object sender, RoutedEventArgs e) => LogList.SelectAll();
@@ -179,7 +208,8 @@ namespace TrustNTE.Views.Controls
             var sb = new System.Text.StringBuilder();
             foreach (var item in LogList.SelectedItems)
                 if (item is LogEntry le) sb.AppendLine(le.Text);
-            try { Clipboard.SetText(sb.ToString()); } catch { /* 剪贴板被占用，静默 */ }
+            // 走 Win32 版：内部已重试且全程吞异常，不会把 CLIPBRD_E_CANT_OPEN 抛到调试器。
+            ClipboardHelper.SetText(sb.ToString());
         }
 
         /// <summary>全选并复制整个缓冲，返回复制的行数。</summary>

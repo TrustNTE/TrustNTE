@@ -20,13 +20,13 @@
                       VerticalScrollBarVisibility="Auto"
                       HorizontalScrollBarVisibility="Disabled">
             <StackPanel Margin="0,0,42,0">
-                <modules:DungeonSettingsView DataContext="{Binding Settings}" />
-                <modules:ExperienceDungeonView DataContext="{Binding Experience}" />
-                <modules:AbilityMaterialDungeonView DataContext="{Binding AbilityMaterial}" />
-                <modules:ArcPlateDungeonView DataContext="{Binding ArcPlate}" />
-                <modules:EmptyCurtainDungeonView DataContext="{Binding EmptyCurtain}" />
-                <modules:PilgrimageDungeonView DataContext="{Binding Pilgrimage}" />
-                <modules:HuntDungeonView DataContext="{Binding Hunt}" />
+                <modules:DungeonSettingsView helpers:Searchable.Id="dungeon.settings" DataContext="{Binding Settings}" />
+                <modules:ExperienceDungeonView helpers:Searchable.Id="dungeon.exp" DataContext="{Binding Experience}" />
+                <modules:AbilityMaterialDungeonView helpers:Searchable.Id="dungeon.ability" DataContext="{Binding AbilityMaterial}" />
+                <modules:ArcPlateDungeonView helpers:Searchable.Id="dungeon.arcplate" DataContext="{Binding ArcPlate}" />
+                <modules:EmptyCurtainDungeonView helpers:Searchable.Id="dungeon.emptycurtain" DataContext="{Binding EmptyCurtain}" />
+                <modules:PilgrimageDungeonView helpers:Searchable.Id="dungeon.pilgrimage" DataContext="{Binding Pilgrimage}" />
+                <modules:HuntDungeonView helpers:Searchable.Id="dungeon.hunt" DataContext="{Binding Hunt}" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

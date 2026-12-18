@@ -8,6 +8,8 @@
             <ResourceDictionary.MergedDictionaries>
                 <ui:ThemesDictionary Theme="Dark" />
                 <ui:ControlsDictionary />
+                <!-- 全局平滑 CardExpander（高度展开动画），须在 WPF-UI 字典之后以覆盖默认样式 -->
+                <ResourceDictionary Source="Themes/SmoothCardExpander.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <!-- ========================================== -->
@@ -38,6 +40,7 @@
             <helper:NullToCollapsedConverter x:Key="NullToCollapsedConverter"/>
             <helper:KeyNameToVkConverter x:Key="KeyNameToVkConverter" />
             <helper:TransValueConverter x:Key="TransValueConverter" />
+            <helper:TreeLevelToIndentConverter x:Key="TreeLevelToIndentConverter" />
 
             <Style TargetType="{x:Type Control}">
                 <Setter Property="FocusVisualStyle" Value="{x:Null}" />

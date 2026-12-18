@@ -5,7 +5,7 @@
                  xmlns:controls="clr-namespace:TrustNTE.Views.Controls"
                  xmlns:helpers="clr-namespace:TrustNTE.Helpers"
                  Title="{helpers:Trans 'TrustNTE - 运行日志'}"
-                 Height="500" Width="800"
+                 Height="500" Width="1000"
                  WindowStartupLocation="CenterScreen"
                  WindowBackdropType="Mica"
                  ExtendsContentIntoTitleBar="True"
@@ -105,12 +105,15 @@
         <Grid Grid.Row="1" Margin="16,0,16,10">
             <!-- 左：级别过滤 chips -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center">
-                <RadioButton x:Name="ChipAll"   Content="{helpers:Trans '全部'}"  GroupName="LogLvl" Tag="Debug"     IsChecked="True" Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
-                <RadioButton x:Name="ChipInfo"  Content="INFO"    GroupName="LogLvl" Tag="Info"      Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
-                <RadioButton x:Name="ChipWarn"  Content="WARN"    GroupName="LogLvl" Tag="Warn"      Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
-                <RadioButton x:Name="ChipError" Content="ERROR"   GroupName="LogLvl" Tag="Error"     Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
-                <!-- ★ 新增：DEBUG专用chip（Tag=DebugOnly → 只看DEBUG级条目） -->
-                <RadioButton x:Name="ChipDebug" Content="DEBUG"   GroupName="LogLvl" Tag="DebugOnly" Style="{StaticResource ChipStyle}" Checked="Chip_Checked"/>
+                <RadioButton x:Name="ChipAll" Content="{helpers:Trans '全部'}" GroupName="LogLvl" Tag="Debug" IsChecked="True" Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
+                <RadioButton x:Name="ChipInfo" Content="{helpers:Trans '信息'}" GroupName="LogLvl" Tag="Info" Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
+                <!-- 截图专用chip（Tag=CaptureOnly → 只看 CAPTURE 级：截图引擎/抓帧心跳/截图失败；切勿写成 Tag="Capture"，会被解析成 MinLevel=5 导致全窗口空白） -->
+                <RadioButton x:Name="ChipCapture" Content="{helpers:Trans '截图'}" GroupName="LogLvl" Tag="CaptureOnly" Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
+                <RadioButton x:Name="ChipWarn" Content="{helpers:Trans '警告'}" GroupName="LogLvl" Tag="Warn" Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
+                <RadioButton x:Name="ChipError" Content="{helpers:Trans '错误'}" GroupName="LogLvl" Tag="Error" Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
+                <RadioButton x:Name="ChipDebug" Content="{helpers:Trans '调试'}" GroupName="LogLvl" Tag="DebugOnly" Style="{StaticResource ChipStyle}" Margin="0,0,6,0" Checked="Chip_Checked"/>
+                <!-- TRACE专用chip（Tag=TraceOnly → 只看TRACE级抓包条目；切勿写成 Tag="Trace"，会被解析成 MinLevel=4 导致全窗口空白） -->
+                <RadioButton x:Name="ChipTrace" Content="{helpers:Trans '追踪'}" GroupName="LogLvl" Tag="TraceOnly" Style="{StaticResource ChipStyle}" Checked="Chip_Checked"/>
             </StackPanel>
 
             <!-- 右：开发者模式（虫子图标） + 复制 + 清空 -->

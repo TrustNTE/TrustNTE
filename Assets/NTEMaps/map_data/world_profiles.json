@@ -1,0 +1,138 @@
+{
+  "version": "2026-12-09",
+  "note": "世界组配置：field18 签名是跨会话的世界 ID（权威），端口是会话级初始猜测（换服会变）。状态机顺序见 state_machine。参数来自 maps_manifest.json / bank_meta.json / map_meta.json，签名 hash 由 22 份 pcap 全量 364 帧实测提取（主城274/4N86/银行2/异常2）。一期只建文件不改行为（签名只写日志）；二期按 state_machine 实现。",
+  "formula": "px = (x - origin.x) / scale ; py = (y - origin.y) / scale ; row = floor(py / tile_size) ; col = floor(px / tile_size)",
+
+  "signatures": [
+    {
+      "group": "main",
+      "used_bits": 741,
+      "raw0": 77,
+      "raw0_hex": "0x4d",
+      "head_sha256_16": "db4e22d45b827751",
+      "frames_total": 274,
+      "cross_session_verified": true,
+      "note": "跨 4 端口(30100/30158/30222/30206)/2 prefix 稳定，确认为世界 ID 不是会话 ID。★2026-12-09 新包凭依种18帧+扫晴娘11帧补入 30206。"
+    },
+    {
+      "group": "4n",
+      "used_bits": 597,
+      "raw0": 5,
+      "raw0_hex": "0x05",
+      "head_sha256_16": "27e8b4e4f7e91a08",
+      "frames_total": 86,
+      "cross_session_verified": false,
+      "note": "单会话样本，待跨会话验证。间隔中位数 0.448~1.051s（★2026-12-09 更正：旧记 447~1050s 是按 µs 解析 ns 时间戳，放大 1000 倍），稀疏非周期。"
+    },
+    {
+      "group": "bank",
+      "used_bits": 789,
+      "raw0": 101,
+      "raw0_hex": "0x65",
+      "head_sha256_16": "2481e14471eb2354",
+      "frames_total": 2,
+      "cross_session_verified": false,
+      "note": "单会话样本，待跨会话验证。全量仅 2 帧(LG2/LG3 各 1)，大厅 0 帧。★2026-12-09 补 hash（原条目缺此字段）：实测 sha256(raw[:32])[:16]=2481e14471eb2354。"
+    }
+  ],
+
+  "port_bootstrap": {
+    "note": "会话开始的初始猜测，不等 f18。端口是会话级的、换服会变；与 f18 矛盾时信 f18 并记 anomaly。未列出的端口必须响亮记日志，禁止静默落主城。★'match' 一律指服务端 UDP 端口（port_prefix=端口数字前缀 / exact=精确端口），不是 wire prefix——后者已被证明不可靠。ranges + weekly_boss_ports 共同构成 bootstrap 表。",
+    "ranges": [
+      {
+        "group": "main",
+        "match": "port_prefix",
+        "value": "301",
+        "note": "主城通配 301xx：30100/30158 实测。"
+      },
+      {
+        "group": "main",
+        "match": "exact",
+        "value": 30222,
+        "note": "主城 30222 实测，属 302xx、301 前缀不覆盖，必须显式列出。★旧版只写 301xx 漏此项，泡影罐头工厂/胡迪尼会话会被误判未知端口。"
+      },
+      {
+        "group": "main",
+        "match": "exact",
+        "value": 30206,
+        "note": "主城战斗流实测（prefix=4，本地端口 58824；分解者/凭依种/扫晴娘同一会话）。★会话级记录，不是永久标识；此前不在表内，靠 f18 741/0x4d 确认主城（凭依种18帧+扫晴娘11帧）。"
+      },
+      {
+        "group": "4n",
+        "match": "exact",
+        "value": 30538,
+        "note": "4N 五区实测服务端端口。"
+      },
+      {
+        "group": "bank",
+        "match": "exact",
+        "value": 30564,
+        "note": "银行实测服务端端口；大厅/银行大厅唯一可用标识(prefix 29 与阿拉克涅撞)。"
+      },
+      { "group": "main", "match": "exact", "value": 30574, "note": "周本月光当铺，实测端口。" },
+      { "group": "main", "match": "exact", "value": 30528, "note": "周本贵腐巢母，实测端口。" },
+      { "group": "main", "match": "exact", "value": 30516, "note": "永不谢幕的阿拉克涅，实测端口。" }
+    ],
+    "weekly_boss_ports": [
+      { "file": "周本月光当铺", "prefix": 13, "port": 30574, "group": "main" },
+      { "file": "周本贵腐巢母", "prefix": 21, "port": 30528, "group": "main" },
+      { "file": "永不谢幕的阿拉克涅", "prefix": 29, "port": 30516, "group": "main" }
+    ],
+    "collision_check": "三份周本端口 30574/30528/30516 互不撞，也不撞 30538(4N)/30564(银行)；阿拉克涅 prefix 29 与银行大厅撞 prefix 但端口不同——再证 prefix 不可靠。"
+  },
+
+  "groups": {
+    "main": {
+      "name": "主城大世界",
+      "default": true,
+      "scale": 30.501754,
+      "origin": { "x": -398230.9, "y": -318230.9 },
+      "world_range": { "x": [-398230.9, 398230.9], "y": [-318230.9, 478230.9] },
+      "tile_size": 512,
+      "grid": 51,
+      "canvas": 26112,
+      "tile_dir": "Word_maps/主城瓦片",
+      "note": "canvas 26112 = grid 51 × 512。三份周本为短窗口(8.7~43.5s)内未见 f18，不是实测坐实'无 f18'；坐标按主城参数落点合理，走本组，需更长抓包裁决。"
+    },
+    "4n": {
+      "name": "4N 六区",
+      "tile_size": 512,
+      "note": "6 个子图各有独立 scale/origin/world_range；按坐标落 world_range 选子图。子图 tile_dir 为解包目录名，需拷入并改名 tile_row_col.png。",
+      "regions": [
+        { "id": "Maps_4N", "name": "沃伦大陆", "tile_dir": "4N/Mainland", "grid": 10, "scale": 7.03125, "origin": { "x": -17004.065, "y": -13465.842 }, "world_range": { "x": [-17004.1, 18995.9], "y": [-13465.8, 22534.2] } },
+        { "id": "4N_A", "name": "绵绵村", "tile_dir": "4N/Village", "grid": 10, "scale": 5.46875, "origin": { "x": -39896.059, "y": 112169.5 }, "world_range": { "x": [-39896.1, -11896.1], "y": [112169.5, 140169.5] } },
+        { "id": "4N_B", "name": "巧克力火山", "tile_dir": "4N/Volcano", "grid": 10, "scale": 15.625, "origin": { "x": 69272.0, "y": 99881.0 }, "world_range": { "x": [69272.0, 149272.0], "y": [99881.0, 179881.0] } },
+        { "id": "4N_C", "name": "牛奶雪冰山", "tile_dir": "4N/SnowMountain", "grid": 15, "scale": 16.927083, "origin": { "x": -395684.0, "y": 80553.0 }, "world_range": { "x": [-395684.0, -265684.0], "y": [80553.0, 210553.0] }, "note": "225 张瓦片连号 10001~10225，tile_id=10001+row*15+col；按 col=10 会撞号 70 次。" },
+        { "id": "4N_D", "name": "琥珀湖", "tile_dir": "4N/Lake", "grid": 10, "scale": 17.578125, "origin": { "x": 92639.0, "y": -175269.0 }, "world_range": { "x": [92639.0, 182639.0], "y": [-175269.0, -85269.0] } },
+        { "id": "4N_E", "name": "赤龙古堡", "tile_dir": "4N/Castle", "grid": 10, "scale": 15.625, "origin": { "x": -182121.0, "y": -183865.0 }, "world_range": { "x": [-182121.0, -102121.0], "y": [-183865.0, -103865.0] } }
+      ]
+    },
+    "bank": {
+      "name": "银行 (DLC_Bank_Safety)",
+      "tile_size": 512,
+      "grid": 10,
+      "scale": 4.882812,
+      "canvas": 5120,
+      "note": "支持 4/7 层(1F/2F/6F/7F 有官方 center 和 origin)；3F/4F/5F 无参数→Unknown，不是 bug。所有层 world_range 重叠，必须按 XY center 距离细判，不能用 Z 分层(Z 完全重叠)。",
+      "floors": [
+        { "id": "bank_1F", "name": "银行 1F", "tile_dir": "Bank/Floor1", "center": { "x": -35362.266, "y": -18705.652 }, "origin": { "x": -47862.266, "y": -31205.652 }, "world_range": { "x": [-47862.3, -22862.3], "y": [-31205.7, -6205.7] } },
+        { "id": "bank_2F", "name": "银行 2F", "tile_dir": "Bank/Floor2", "center": { "x": -34173.484, "y": 5277.744 }, "origin": { "x": -46673.484, "y": -7222.256 }, "world_range": { "x": [-46673.5, -21673.5], "y": [-7222.3, 17777.7] } },
+        { "id": "bank_6F", "name": "银行 6F", "tile_dir": "Bank/Floor6", "center": { "x": -35714.05, "y": 38459.863 }, "origin": { "x": -48214.05, "y": 25959.863 }, "world_range": { "x": [-48214.1, -23214.1], "y": [25959.9, 50959.9] } },
+        { "id": "bank_7F", "name": "银行 7F", "tile_dir": "Bank/Floor7", "center": { "x": -34755.89, "y": 60558.305 }, "origin": { "x": -47255.89, "y": 48058.305 }, "world_range": { "x": [-47255.9, -22255.9], "y": [48058.3, 73058.3] } }
+      ],
+      "unresolved_floors": ["3F", "4F", "5F"]
+    }
+  },
+
+  "state_machine": {
+    "note": "二期定稿：端口管进门，f18 管确认纠正，默认主城只兜底。一期不实现，仅记录规则供二期编码。",
+    "step1_port_bootstrap": "会话开始按 port 设初始 MapId(30538→4n / 30564→bank / 301xx、30222、30206(主城战斗流会话级) 与三份周本端口 30574·30528·30516→main)，不等 f18；未知端口响亮记日志，不静默落主城。端口是会话级猜测：两批抓包端口全不同，换服会变；表中端口为本批实测值，f18 才是跨会话权威。22 份语料出现的 9 个服务端端口(30100/30158/30222/30206/30538/30564/30574/30528/30516)已被 ranges + exact 全部接住。",
+    "step2_f18_confirm": "签名 ≥1 帧 + 持续 ≥1 秒无相反签名即确认；与端口矛盾时信 f18 + 记 anomaly + 响亮日志。741 已跨 4 端口(30100/30158/30222/30206)验证；597/789 待跨会话验证。未知三元组(如 997/0xcd、1301/0x65)记 anomaly、不切图。单帧即切的残余风险由端口一致性检查 + 响亮日志兜底(不是可选项)。",
+    "step3_fallback": "默认主城只兜端口也不认识的会话；保留'无签名 + 坐标持续出界 → Unknown + 原因'。",
+    "debounce": { "min_frames": 1, "quiet_ms": 1000, "note": "禁用旧的'连续3~5帧'阈值——银行全量仅 2 帧，照写永远切不过去；ns 口径下 4N 约 0.448~1.051s/帧、战斗簇内约 0.15s、簇间隔最大 17.5s，1 秒窗约跨 1~2 帧。" },
+    "sticky_ms": 20000,
+    "sticky_note": "已确认的世界组在 20 秒无 f18 帧间隔内不回落默认主城（战斗簇实测最大间隔 17.5s + 余量）；参数来自 22 份语料的 ns 节奏表，旧的'间隔 447~1050s'是时间戳单位放大 1000 倍的错值，已作废。",
+    "buffer_timeout_ms": 2500,
+    "anomaly_on_conflict": true
+  }
+}

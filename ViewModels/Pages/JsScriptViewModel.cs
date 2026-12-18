@@ -5,13 +5,13 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Windows;
+
+using TrustNTE.Helpers.Presentation;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.Services.Scripting;
-using TrustNTE.Views.Windows;
 
 namespace TrustNTE.ViewModels.Pages
 {
@@ -109,13 +109,24 @@ namespace TrustNTE.ViewModels.Pages
             try
             {
                 var result = await _jsEngine.ExecuteScriptAsync(EditorText, 0, CancellationToken.None);
-                Append($"[{DateTime.Now:HH:mm:ss}] ✅ 完成 | 返回: {result}");
+                switch (result.Finish)
+                {
+                    case ScriptFinish.Stopped:
+                        Append($"[{DateTime.Now:HH:mm:ss}] ⏹ 已停止（后台脚本可能仍在运行）"); break;
+                    case ScriptFinish.TimedOut:
+                        Append($"[{DateTime.Now:HH:mm:ss}] ⏱ 执行超时"); break;
+                    case ScriptFinish.Error:
+                        Append($"[{DateTime.Now:HH:mm:ss}] ❌ {result.Error}"); break;
+                    default:
+                        Append($"[{DateTime.Now:HH:mm:ss}] ✅ 完成 | 返回: {result.Output}"); break;
+                }
             }
-            catch (OperationCanceledException) { Append($"[{DateTime.Now:HH:mm:ss}] ⏹ 已停止"); }
-            catch (TimeoutException) { Append($"[{DateTime.Now:HH:mm:ss}] ⏱ 执行超时"); }
             catch (Exception ex) { Append($"[{DateTime.Now:HH:mm:ss}] ❌ {ex.Message}"); }
             finally { IsScriptRunning = false; }
         }
+        [RelayCommand]
+        private void OpenApiDoc() => ApiDoc.OpenViewer();
+
 
         /// <summary>   停止当前脚本（立即返回，脚本在后台被中断）。</summary>
         [RelayCommand]
@@ -132,13 +143,8 @@ namespace TrustNTE.ViewModels.Pages
             Process.Start(new ProcessStartInfo { FileName = ScriptsDir, UseShellExecute = true });
         }
 
+        /// <summary>点击 AI 模型格子 → 弹出详情/操作窗口。</summary>
         [RelayCommand]
-        private void OpenDoc()
-        {
-            var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
-                "Assets", "Docs", "JavaScriptSearchScriptDevelopmentGuide.md");
-            var md = File.Exists(path) ? File.ReadAllText(path) : "# 文档缺失\r\n" + path;
-            new DocViewerWindow("JS 脚本开发指南", md).Show();
-        }
+        private async Task OpenAi(AiInfo ai) => await AiMod.ShowAsync(ai);
     }
 }

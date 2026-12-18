@@ -33,6 +33,21 @@ namespace TrustNTE.Helpers
         }
     }
 
+    /// <summary>
+    /// 树层级 → 左缩进：Level=0 → 0px，每层 +24px（与快捷键树每行 24px 展开箭头列对齐）。
+    /// 目录与功能项使用同一公式，保证同层级的目录和叶子文字对齐。
+    /// </summary>
+    public class TreeLevelToIndentConverter : IValueConverter
+    {
+        public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        {
+            int level = value is int l ? l : 0;
+            double step = double.TryParse(parameter?.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var s) ? s : 24;
+            return new Thickness(step * level, 0, 0, 0);
+        }
+        public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotImplementedException();
+    }
+
     public class BooleanToInverseVisibilityConverter : IValueConverter
     {
         public object Convert(object value, Type targetType, object parameter, CultureInfo culture)

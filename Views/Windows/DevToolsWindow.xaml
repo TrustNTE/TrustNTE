@@ -54,11 +54,16 @@
                            Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
                 <ui:ToggleSwitch IsChecked="{Binding MagnifierOn}"/>
             </StackPanel>
-            <ui:Button Content="{helpers:Trans '保存图像'}" Command="{Binding SaveImageCommand}" Margin="0,0,8,0"/>
+            <ui:Button Content="{helpers:Trans '保存图像'}" Command="{Binding SaveImageCommand}"
+                       IsEnabled="{Binding CanManualSave}" Margin="0,0,8,0"/>
             <ui:Button Content="{helpers:Trans '打开目录'}" Command="{Binding OpenImageDirCommand}" Margin="0,0,8,0"/>
 
-            <ui:Button Content="{helpers:Trans '清空取色'}" Command="{Binding ClearPicksCommand}"/>
-            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Margin="16,0,0,0" MaxWidth="260"
+            <ui:Button Content="{helpers:Trans '清空取色'}" Command="{Binding ClearPicksCommand}" Margin="0,0,8,0"/>
+            <ui:Button Content="{helpers:Trans '适应窗口'}" Click="OnZoomFitClick" Margin="0,0,6,0"/>
+            <TextBlock x:Name="ZoomLabel" Text="100%" VerticalAlignment="Center" Margin="0,0,8,0"
+                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"
+                       ToolTip="{helpers:Trans '滚轮缩放 · 中键拖动平移 · 双击中键复原'}"/>
+            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" Margin="8,0,0,0" MaxWidth="260"
                        TextTrimming="CharacterEllipsis"
                        Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
         </WrapPanel>
@@ -70,41 +75,52 @@
                 <ColumnDefinition Width="380"/>
             </Grid.ColumnDefinitions>
 
-            <!-- 画面区:Image/Canvas 尺寸由代码精确设定=画面显示尺寸,黑边在控件外 -->
+            <!-- 画面区:ScrollViewer 提供滚轮缩放/中键平移；Image/Canvas 尺寸由代码精确设定=画面显示尺寸。
+                 缩放只改控件宽高(不用 RenderTransform)，所以 ToImage 的"一步除法"坐标换算在任意倍率下都精确。 -->
             <Border Grid.Column="0" CornerRadius="8" ClipToBounds="True" BorderThickness="1"
                     Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
                     BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}">
-                <Grid x:Name="FrameHost" Background="Transparent" Cursor="Cross"
-                      MouseMove="FrameHost_MouseMove" MouseLeave="FrameHost_MouseLeave"
-                      MouseLeftButtonDown="FrameHost_Click"
-                      MouseLeftButtonUp="FrameHost_MouseUp"
-                      SizeChanged="FrameHost_SizeChanged">
-                    <Image x:Name="FrameImageCtl" Source="{Binding FrameImage}" Stretch="Fill"
-                           HorizontalAlignment="Center" VerticalAlignment="Center"
-                           RenderOptions.BitmapScalingMode="HighQuality"/>
-                    <Canvas x:Name="CrossCanvas" IsHitTestVisible="False"
-                            HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Line x:Name="CrossV" Stroke="#00E000" StrokeThickness="1" Visibility="Collapsed"/>
-                        <Line x:Name="CrossH" Stroke="#00E000" StrokeThickness="1" Visibility="Collapsed"/>
-                        <Rectangle x:Name="SelRect" Stroke="#00E000" StrokeThickness="1"
-                                   StrokeDashArray="4 2" Visibility="Collapsed"/>
-                    </Canvas>
-                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
-                               Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding FrameImage}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Visible"/>
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                        <Run Text="{helpers:Trans '画面未就绪'}"/><LineBreak/>
-                        <Run Text="{helpers:Trans '请先在【启动】页开启截图引擎,或点击【抓取画面】'}" FontSize="12"/>
-                    </TextBlock>
-                </Grid>
+                <ScrollViewer x:Name="FrameScroll"
+                              HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
+                              PreviewMouseWheel="FrameScroll_PreviewMouseWheel"
+                              PreviewMouseDown="FrameScroll_PreviewMouseDown"
+                              PreviewMouseUp="FrameScroll_PreviewMouseUp"
+                              PreviewMouseMove="FrameScroll_PreviewMouseMove">
+                    <Grid x:Name="FrameHost" Background="Transparent" Cursor="Cross"
+                          MouseMove="FrameHost_MouseMove" MouseLeave="FrameHost_MouseLeave"
+                          MouseLeftButtonDown="FrameHost_Click"
+                          MouseLeftButtonUp="FrameHost_MouseUp"
+                          SizeChanged="FrameHost_SizeChanged">
+                        <!-- 图片与十字线共用同一居中原点，逐像素对齐 -->
+                        <Grid x:Name="ImageHost" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Image x:Name="FrameImageCtl" Source="{Binding FrameImage}" Stretch="Fill"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   RenderOptions.BitmapScalingMode="HighQuality"/>
+                            <Canvas x:Name="CrossCanvas" IsHitTestVisible="False"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Line x:Name="CrossV" Stroke="#00E000" StrokeThickness="1" Visibility="Collapsed"/>
+                                <Line x:Name="CrossH" Stroke="#00E000" StrokeThickness="1" Visibility="Collapsed"/>
+                                <Rectangle x:Name="SelRect" Stroke="#00E000" StrokeThickness="1"
+                                           StrokeDashArray="4 2" Visibility="Collapsed"/>
+                            </Canvas>
+                        </Grid>
+                        <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center"
+                                   Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding FrameImage}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                            <Run Text="{helpers:Trans '画面未就绪'}"/><LineBreak/>
+                            <Run Text="{helpers:Trans '请先在【启动】页开启截图引擎,或点击【抓取画面】'}" FontSize="12"/>
+                        </TextBlock>
+                    </Grid>
+                </ScrollViewer>
             </Border>
 
             <!-- 右栏页签 -->
@@ -119,6 +135,16 @@
                                  IsChecked="{Binding IsColorPickerTab}"/>
                     <RadioButton Content="{helpers:Trans '截图器'}" GroupName="dtTab" MinWidth="100"
                                  IsChecked="{Binding IsEditorTab}"/>
+                    <!-- 文档按钮：普通 Button（不进 dtTab 单选组，点了不会切走模式） -->
+                    <ui:Button Padding="4,2" Appearance="Transparent" Cursor="Hand"
+                               Click="OpenDoc_Click" ToolTip="{helpers:Trans '开发者工具使用说明'}">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="DocumentText24" FontSize="14" Margin="0,0,4,0"
+                                           Foreground="{ui:ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center"/>
+                            <TextBlock Text="{helpers:Trans '文档'}" FontSize="12"
+                                       Foreground="{ui:ThemeResource AccentTextFillColorPrimaryBrush}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </ui:Button>
                 </StackPanel>
 
                 <!-- ── 取色器页 ── -->
@@ -170,8 +196,61 @@
                     <ui:Button Content="{helpers:Trans '截图'}" Command="{Binding CaptureToEditorCommand}"
                                Appearance="Primary" Height="44" Margin="0,0,0,8"
                                Icon="{ui:SymbolIcon Symbol=Camera24}"/>
+
+                    <!-- 自动保存：勾选后展开紧凑设置行；未勾选时与改动前完全一致 -->
+                    <CheckBox Content="{helpers:Trans '自动保存'}" IsChecked="{Binding AutoSaveEnabled}"
+                              Margin="2,0,0,8" FontSize="12"
+                              Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}"/>
+
+                    <Border Visibility="{Binding AutoSaveEnabled, Converter={StaticResource BoolToVis}}"
+                            Margin="0,0,0,8" Padding="10,8" CornerRadius="6"
+                            Background="{ui:ThemeResource ControlFillColorDefaultBrush}"
+                            BorderBrush="{ui:ThemeResource ControlStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{helpers:Trans '张数'}" VerticalAlignment="Center"
+                                           Margin="0,0,6,0" FontSize="12"
+                                           Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                                <ui:NumberBox Grid.Column="1" Value="{Binding AutoSaveCount, UpdateSourceTrigger=PropertyChanged}"
+                                              Minimum="1" Maximum="10" MaxDecimalPlaces="0"
+                                              SpinButtonPlacementMode="Compact" MinWidth="70" Margin="0,0,10,0"/>
+                                <TextBlock Grid.Column="2" Text="{helpers:Trans '连拍间隔(ms)'}" VerticalAlignment="Center"
+                                           Margin="0,0,6,0" FontSize="12"
+                                           Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                                <ui:NumberBox Grid.Column="3" Value="{Binding AutoSaveIntervalMs, UpdateSourceTrigger=PropertyChanged}"
+                                              Minimum="50" Maximum="5000" MaxDecimalPlaces="0"
+                                              SpinButtonPlacementMode="Compact" MinWidth="80"
+                                              IsEnabled="{Binding IsBurst}"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{helpers:Trans '保存路径'}" VerticalAlignment="Center"
+                                           Margin="0,0,6,0" FontSize="12"
+                                           Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"/>
+                                <TextBox Grid.Column="1" Text="{Binding AutoSavePath, UpdateSourceTrigger=PropertyChanged}"
+                                         FontSize="11" VerticalContentAlignment="Center" Margin="0,0,6,0"
+                                         ToolTip="UserData\DeveloperTools\DeveloperTools_Image"/>
+                                <ui:Button Grid.Column="2" Content="{helpers:Trans '浏览'}"
+                                           Command="{Binding BrowseAutoSavePathCommand}" Padding="8,4" FontSize="11"/>
+                            </Grid>
+                            <TextBlock Text="yyyyMMdd_HHmmss_fff_序号.png" FontSize="10"
+                                       Foreground="{ui:ThemeResource TextFillColorTertiaryBrush}"/>
+                        </StackPanel>
+                    </Border>
+
                     <ui:Button Content="{helpers:Trans '保存'}" Command="{Binding SaveImageCommand}"
-                               Height="44" Margin="0,0,0,8"/>
+                               IsEnabled="{Binding CanManualSave}" Height="44" Margin="0,0,0,8"/>
                     <ui:Button Content="{helpers:Trans '编辑'}" Command="{Binding OpenEditorCommand}"
                                Height="44" Margin="0,0,0,12"/>
                     <TextBlock Text="{helpers:Trans '提示: 在左侧画面直接拖框 = 框选截图'}" FontSize="11"

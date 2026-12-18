@@ -1,0 +1,1967 @@
+{
+  "version": "2026-12-05",
+  "tile_size": 512,
+  "grid_rule": "  grid 以 grid_override 为准；DT_LevelMiniMap 的 TileCountX 不可信",
+  "coordinate_rule": "px = (x - origin.x) / scale ; py = (y - origin.y) / scale   【无 Y 翻转、无镜像，实测 612 图标命中率 93.3%】",
+  "known_unknowns": [
+    "minimap 运行时采样哪一档(tier)未验证",
+    "GetLatestFrame 是否返回共享缓冲未验证"
+  ],
+  "map_count": 37,
+  "maps": [
+    {
+      "row": "TestMap_yaoql",
+      "center": {
+        "x": 22340.0,
+        "y": 44130.0
+      },
+      "edge_size": 50000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 32,
+          "grid_dt": 32,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 16384,
+          "scale": 3.051758,
+          "px_per_world": 0.32768,
+          "origin": {
+            "x": -2660.0,
+            "y": 19130.0
+          },
+          "world_range": {
+            "x": [
+              -2660.0,
+              47340.0
+            ],
+            "y": [
+              19130.0,
+              69130.0
+            ]
+          },
+          "tile_dir": null,
+          "tile_count": 0,
+          "has_images": false,
+          "render_group": null
+        }
+      ]
+    },
+    {
+      "row": "testwyan",
+      "center": {
+        "x": -41887.0,
+        "y": 2800.0
+      },
+      "edge_size": 750000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 32,
+          "grid_dt": 32,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 16384,
+          "scale": 45.776367,
+          "px_per_world": 0.02184533,
+          "origin": {
+            "x": -416887.0,
+            "y": -372200.0
+          },
+          "world_range": {
+            "x": [
+              -416887.0,
+              333113.0
+            ],
+            "y": [
+              -372200.0,
+              377800.0
+            ]
+          },
+          "tile_dir": null,
+          "tile_count": 0,
+          "has_images": false,
+          "render_group": null
+        }
+      ]
+    },
+    {
+      "row": "XL_map_bigworld_test",
+      "center": {
+        "x": 0.0,
+        "y": 80000.0
+      },
+      "edge_size": 796461.8,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.75,
+            1.0
+          ],
+          "grid": 51,
+          "grid_dt": 51,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 26112,
+          "scale": 30.501754,
+          "px_per_world": 0.032785,
+          "origin": {
+            "x": -398230.9,
+            "y": -318230.9
+          },
+          "world_range": {
+            "x": [
+              -398230.9,
+              398230.9
+            ],
+            "y": [
+              -318230.9,
+              478230.9
+            ]
+          },
+          "tile_dir": "13-bigworldmap-1",
+          "tile_count": 2601,
+          "has_images": true,
+          "render_group": "lineart"
+        },
+        {
+          "zoom": [
+            0.45,
+            0.75
+          ],
+          "grid": 25,
+          "grid_dt": 25,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 12800,
+          "scale": 62.223578,
+          "px_per_world": 0.01607108,
+          "origin": {
+            "x": -398230.9,
+            "y": -318230.9
+          },
+          "world_range": {
+            "x": [
+              -398230.9,
+              398230.9
+            ],
+            "y": [
+              -318230.9,
+              478230.9
+            ]
+          },
+          "tile_dir": "13-bigworldmap-2",
+          "tile_count": 625,
+          "has_images": true,
+          "render_group": "lineart"
+        },
+        {
+          "zoom": [
+            0.0,
+            0.45
+          ],
+          "grid": 12,
+          "grid_dt": 12,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 6144,
+          "scale": 129.632454,
+          "px_per_world": 0.00771412,
+          "origin": {
+            "x": -398230.9,
+            "y": -318230.9
+          },
+          "world_range": {
+            "x": [
+              -398230.9,
+              398230.9
+            ],
+            "y": [
+              -318230.9,
+              478230.9
+            ]
+          },
+          "tile_dir": "13-bigworldmap-3",
+          "tile_count": 144,
+          "has_images": true,
+          "render_group": "lineart"
+        }
+      ]
+    },
+    {
+      "row": "MassAI_wtao",
+      "center": {
+        "x": -41887.0,
+        "y": 2800.0
+      },
+      "edge_size": 750000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 32,
+          "grid_dt": 32,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 16384,
+          "scale": 45.776367,
+          "px_per_world": 0.02184533,
+          "origin": {
+            "x": -416887.0,
+            "y": -372200.0
+          },
+          "world_range": {
+            "x": [
+              -416887.0,
+              333113.0
+            ],
+            "y": [
+              -372200.0,
+              377800.0
+            ]
+          },
+          "tile_dir": null,
+          "tile_count": 0,
+          "has_images": false,
+          "render_group": null
+        }
+      ]
+    },
+    {
+      "row": "Zhuqing_level",
+      "center": {
+        "x": -41887.0,
+        "y": 2800.0
+      },
+      "edge_size": 750000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 32,
+          "grid_dt": 32,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 16384,
+          "scale": 45.776367,
+          "px_per_world": 0.02184533,
+          "origin": {
+            "x": -416887.0,
+            "y": -372200.0
+          },
+          "world_range": {
+            "x": [
+              -416887.0,
+              333113.0
+            ],
+            "y": [
+              -372200.0,
+              377800.0
+            ]
+          },
+          "tile_dir": null,
+          "tile_count": 0,
+          "has_images": false,
+          "render_group": null
+        }
+      ]
+    },
+    {
+      "row": "Testmap_liuyang",
+      "center": {
+        "x": -40532.004,
+        "y": 131446.33
+      },
+      "edge_size": 500000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.75,
+            1.0
+          ],
+          "grid": 44,
+          "grid_dt": 32,
+          "grid_override": 44,
+          "tile_size": 512,
+          "canvas": 22528,
+          "scale": 22.194602,
+          "px_per_world": 0.045056,
+          "origin": {
+            "x": -290532.004,
+            "y": -118553.67
+          },
+          "world_range": {
+            "x": [
+              -290532.0,
+              209468.0
+            ],
+            "y": [
+              -118553.7,
+              381446.3
+            ]
+          },
+          "tile_dir": "bigworldmap",
+          "tile_count": 1024,
+          "has_images": true,
+          "render_group": "lineart"
+        },
+        {
+          "zoom": [
+            0.45,
+            0.75
+          ],
+          "grid": 16,
+          "grid_dt": 16,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 8192,
+          "scale": 61.035156,
+          "px_per_world": 0.016384,
+          "origin": {
+            "x": -290532.004,
+            "y": -118553.67
+          },
+          "world_range": {
+            "x": [
+              -290532.0,
+              209468.0
+            ],
+            "y": [
+              -118553.7,
+              381446.3
+            ]
+          },
+          "tile_dir": "bigworldmapSecond",
+          "tile_count": 256,
+          "has_images": true,
+          "render_group": "lineart"
+        },
+        {
+          "zoom": [
+            0.0,
+            0.45
+          ],
+          "grid": 8,
+          "grid_dt": 8,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 4096,
+          "scale": 122.070312,
+          "px_per_world": 0.008192,
+          "origin": {
+            "x": -290532.004,
+            "y": -118553.67
+          },
+          "world_range": {
+            "x": [
+              -290532.0,
+              209468.0
+            ],
+            "y": [
+              -118553.7,
+              381446.3
+            ]
+          },
+          "tile_dir": "bigworldmapThird",
+          "tile_count": 64,
+          "has_images": true,
+          "render_group": "lineart"
+        }
+      ]
+    },
+    {
+      "row": "DLC_Hockshop",
+      "center": {
+        "x": 202644.08,
+        "y": -33926.07
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": 102644.08,
+            "y": -133926.07
+          },
+          "world_range": {
+            "x": [
+              102644.1,
+              302644.1
+            ],
+            "y": [
+              -133926.1,
+              66073.9
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_FilmOrbit_map_WP",
+      "center": {
+        "x": 19305.87,
+        "y": -11821.067
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": -80694.13,
+            "y": -111821.067
+          },
+          "world_range": {
+            "x": [
+              -80694.1,
+              119305.9
+            ],
+            "y": [
+              -111821.1,
+              88178.9
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_Hockshop_week",
+      "center": {
+        "x": 191893.0,
+        "y": -42945.703
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": 91893.0,
+            "y": -142945.703
+          },
+          "world_range": {
+            "x": [
+              91893.0,
+              291893.0
+            ],
+            "y": [
+              -142945.7,
+              57054.3
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "TestMap_Racing_WP",
+      "center": {
+        "x": 9008.948,
+        "y": 2591.7354
+      },
+      "edge_size": 50000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 32,
+          "grid_dt": 32,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 16384,
+          "scale": 3.051758,
+          "px_per_world": 0.32768,
+          "origin": {
+            "x": -15991.052,
+            "y": -22408.265
+          },
+          "world_range": {
+            "x": [
+              -15991.1,
+              34008.9
+            ],
+            "y": [
+              -22408.3,
+              27591.7
+            ]
+          },
+          "tile_dir": null,
+          "tile_count": 0,
+          "has_images": false,
+          "render_group": null
+        }
+      ]
+    },
+    {
+      "row": "DLC_RT_C1",
+      "center": {
+        "x": -4500.0,
+        "y": 14000.0
+      },
+      "edge_size": 160000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 8,
+          "grid_dt": 8,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 4096,
+          "scale": 39.0625,
+          "px_per_world": 0.0256,
+          "origin": {
+            "x": -84500.0,
+            "y": -66000.0
+          },
+          "world_range": {
+            "x": [
+              -84500.0,
+              75500.0
+            ],
+            "y": [
+              -66000.0,
+              94000.0
+            ]
+          },
+          "tile_dir": "DLC_RT_C1",
+          "tile_count": 64,
+          "has_images": true,
+          "render_group": "lineart"
+        }
+      ]
+    },
+    {
+      "row": "DLC_RT_C2",
+      "center": {
+        "x": 0.0,
+        "y": -24000.0
+      },
+      "edge_size": 120000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 8,
+          "grid_dt": 8,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 4096,
+          "scale": 29.296875,
+          "px_per_world": 0.03413333,
+          "origin": {
+            "x": -60000.0,
+            "y": -84000.0
+          },
+          "world_range": {
+            "x": [
+              -60000.0,
+              60000.0
+            ],
+            "y": [
+              -84000.0,
+              36000.0
+            ]
+          },
+          "tile_dir": "DLC_RT_C2",
+          "tile_count": 64,
+          "has_images": true,
+          "render_group": "lineart"
+        }
+      ]
+    },
+    {
+      "row": "DLC_RT_C2_Racing",
+      "center": {
+        "x": 0.0,
+        "y": -24000.0
+      },
+      "edge_size": 120000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 8,
+          "grid_dt": 8,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 4096,
+          "scale": 29.296875,
+          "px_per_world": 0.03413333,
+          "origin": {
+            "x": -60000.0,
+            "y": -84000.0
+          },
+          "world_range": {
+            "x": [
+              -60000.0,
+              60000.0
+            ],
+            "y": [
+              -84000.0,
+              36000.0
+            ]
+          },
+          "tile_dir": "DLC_RT_C2",
+          "tile_count": 64,
+          "has_images": true,
+          "render_group": "lineart"
+        }
+      ]
+    },
+    {
+      "row": "DLC_Hotel_Week",
+      "center": {
+        "x": 191893.0,
+        "y": -42945.703
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": 91893.0,
+            "y": -142945.703
+          },
+          "world_range": {
+            "x": [
+              91893.0,
+              291893.0
+            ],
+            "y": [
+              -142945.7,
+              57054.3
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_Museum_Lamp",
+      "center": {
+        "x": 191893.0,
+        "y": -42945.703
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": 91893.0,
+            "y": -142945.703
+          },
+          "world_range": {
+            "x": [
+              91893.0,
+              291893.0
+            ],
+            "y": [
+              -142945.7,
+              57054.3
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "XL_map_bigworld_test3",
+      "center": {
+        "x": -40532.004,
+        "y": 131446.33
+      },
+      "edge_size": 500000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 32,
+          "grid_dt": 32,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 16384,
+          "scale": 30.517578,
+          "px_per_world": 0.032768,
+          "origin": {
+            "x": -290532.004,
+            "y": -118553.67
+          },
+          "world_range": {
+            "x": [
+              -290532.0,
+              209468.0
+            ],
+            "y": [
+              -118553.7,
+              381446.3
+            ]
+          },
+          "tile_dir": null,
+          "tile_count": 0,
+          "has_images": false,
+          "render_group": null
+        }
+      ]
+    },
+    {
+      "row": "DLC_TrialCharacter_Rabbit",
+      "center": {
+        "x": 191893.0,
+        "y": -42945.703
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": 91893.0,
+            "y": -142945.703
+          },
+          "world_range": {
+            "x": [
+              91893.0,
+              291893.0
+            ],
+            "y": [
+              -142945.7,
+              57054.3
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_Bank_Safety",
+      "center": {
+        "x": -35362.266,
+        "y": -18705.652
+      },
+      "edge_size": 25000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 4.882812,
+          "px_per_world": 0.2048,
+          "origin": {
+            "x": -47862.266,
+            "y": -31205.652
+          },
+          "world_range": {
+            "x": [
+              -47862.3,
+              -22862.3
+            ],
+            "y": [
+              -31205.7,
+              -6205.7
+            ]
+          },
+          "tile_dir": "Floor1",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_Museum_Lamp_Story2",
+      "center": {
+        "x": 191893.0,
+        "y": -42945.703
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": 91893.0,
+            "y": -142945.703
+          },
+          "world_range": {
+            "x": [
+              91893.0,
+              291893.0
+            ],
+            "y": [
+              -142945.7,
+              57054.3
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_Hospital_FB",
+      "center": {
+        "x": 202644.08,
+        "y": -33926.07
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": 102644.08,
+            "y": -133926.07
+          },
+          "world_range": {
+            "x": [
+              102644.1,
+              302644.1
+            ],
+            "y": [
+              -133926.1,
+              66073.9
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "lvqq_level",
+      "center": {
+        "x": 22340.0,
+        "y": 44130.0
+      },
+      "edge_size": 50000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 32,
+          "grid_dt": 32,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 16384,
+          "scale": 3.051758,
+          "px_per_world": 0.32768,
+          "origin": {
+            "x": -2660.0,
+            "y": 19130.0
+          },
+          "world_range": {
+            "x": [
+              -2660.0,
+              47340.0
+            ],
+            "y": [
+              19130.0,
+              69130.0
+            ]
+          },
+          "tile_dir": null,
+          "tile_count": 0,
+          "has_images": false,
+          "render_group": null
+        }
+      ]
+    },
+    {
+      "row": "DLC_DunnerHouse_Week",
+      "center": {
+        "x": 191893.0,
+        "y": -42945.703
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": 91893.0,
+            "y": -142945.703
+          },
+          "world_range": {
+            "x": [
+              91893.0,
+              291893.0
+            ],
+            "y": [
+              -142945.7,
+              57054.3
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "Maps_4N",
+      "center": {
+        "x": 995.9351,
+        "y": 4534.1577
+      },
+      "edge_size": 36000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.75,
+            1.0
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 7.03125,
+          "px_per_world": 0.14222222,
+          "origin": {
+            "x": -17004.065,
+            "y": -13465.842
+          },
+          "world_range": {
+            "x": [
+              -17004.1,
+              18995.9
+            ],
+            "y": [
+              -13465.8,
+              22534.2
+            ]
+          },
+          "tile_dir": "Mainland",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown",
+          "note": "DT 数据表重复，三档参数相同，非真实多档"
+        },
+        {
+          "zoom": [
+            0.45,
+            0.75
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 7.03125,
+          "px_per_world": 0.14222222,
+          "origin": {
+            "x": -17004.065,
+            "y": -13465.842
+          },
+          "world_range": {
+            "x": [
+              -17004.1,
+              18995.9
+            ],
+            "y": [
+              -13465.8,
+              22534.2
+            ]
+          },
+          "tile_dir": "Mainland",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown",
+          "note": "DT 数据表重复，三档参数相同，非真实多档"
+        },
+        {
+          "zoom": [
+            0.0,
+            0.45
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 7.03125,
+          "px_per_world": 0.14222222,
+          "origin": {
+            "x": -17004.065,
+            "y": -13465.842
+          },
+          "world_range": {
+            "x": [
+              -17004.1,
+              18995.9
+            ],
+            "y": [
+              -13465.8,
+              22534.2
+            ]
+          },
+          "tile_dir": "Mainland",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown",
+          "note": "DT 数据表重复，三档参数相同，非真实多档"
+        }
+      ]
+    },
+    {
+      "row": "TestMap_yaoql_Gameplay_1",
+      "center": {
+        "x": 21300.0,
+        "y": 56260.0
+      },
+      "edge_size": 1000.0,
+      "zero_point": {
+        "X": 21300.0,
+        "Y": 56260.0,
+        "Z": 130.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            0.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 1.953125,
+          "px_per_world": 0.512,
+          "origin": {
+            "x": 20800.0,
+            "y": 55760.0
+          },
+          "world_range": {
+            "x": [
+              20800.0,
+              21800.0
+            ],
+            "y": [
+              55760.0,
+              56760.0
+            ]
+          },
+          "tile_dir": "11",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ],
+      "note": "退化条目：zoom=[0,0], canvas=512"
+    },
+    {
+      "row": "4N_A",
+      "center": {
+        "x": -25896.059,
+        "y": 126169.5
+      },
+      "edge_size": 28000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 5.46875,
+          "px_per_world": 0.18285714,
+          "origin": {
+            "x": -39896.059,
+            "y": 112169.5
+          },
+          "world_range": {
+            "x": [
+              -39896.1,
+              -11896.1
+            ],
+            "y": [
+              112169.5,
+              140169.5
+            ]
+          },
+          "tile_dir": "Village",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "4N_D",
+      "center": {
+        "x": 137639.0,
+        "y": -130269.0
+      },
+      "edge_size": 90000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 17.578125,
+          "px_per_world": 0.05688889,
+          "origin": {
+            "x": 92639.0,
+            "y": -175269.0
+          },
+          "world_range": {
+            "x": [
+              92639.0,
+              182639.0
+            ],
+            "y": [
+              -175269.0,
+              -85269.0
+            ]
+          },
+          "tile_dir": "Lake",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "4N_C",
+      "center": {
+        "x": -330684.0,
+        "y": 145553.0
+      },
+      "edge_size": 130000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 15,
+          "grid_dt": 15,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 7680,
+          "scale": 16.927083,
+          "px_per_world": 0.05907692,
+          "origin": {
+            "x": -395684.0,
+            "y": 80553.0
+          },
+          "world_range": {
+            "x": [
+              -395684.0,
+              -265684.0
+            ],
+            "y": [
+              80553.0,
+              210553.0
+            ]
+          },
+          "tile_dir": "SnowMountain",
+          "tile_count": 225,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "4N_E",
+      "center": {
+        "x": -142121.0,
+        "y": -143865.0
+      },
+      "edge_size": 80000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 15.625,
+          "px_per_world": 0.064,
+          "origin": {
+            "x": -182121.0,
+            "y": -183865.0
+          },
+          "world_range": {
+            "x": [
+              -182121.0,
+              -102121.0
+            ],
+            "y": [
+              -183865.0,
+              -103865.0
+            ]
+          },
+          "tile_dir": "Castle",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "4N_B",
+      "center": {
+        "x": 109272.0,
+        "y": 139881.0
+      },
+      "edge_size": 80000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 15.625,
+          "px_per_world": 0.064,
+          "origin": {
+            "x": 69272.0,
+            "y": 99881.0
+          },
+          "world_range": {
+            "x": [
+              69272.0,
+              149272.0
+            ],
+            "y": [
+              99881.0,
+              179881.0
+            ]
+          },
+          "tile_dir": "Volcano",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "Bank_02",
+      "center": {
+        "x": -34173.484,
+        "y": 5277.744
+      },
+      "edge_size": 25000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 4.882812,
+          "px_per_world": 0.2048,
+          "origin": {
+            "x": -46673.484,
+            "y": -7222.256
+          },
+          "world_range": {
+            "x": [
+              -46673.5,
+              -21673.5
+            ],
+            "y": [
+              -7222.3,
+              17777.7
+            ]
+          },
+          "tile_dir": "Floor2",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "Bank_06",
+      "center": {
+        "x": -35714.05,
+        "y": 38459.863
+      },
+      "edge_size": 25000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 4.882812,
+          "px_per_world": 0.2048,
+          "origin": {
+            "x": -48214.05,
+            "y": 25959.863
+          },
+          "world_range": {
+            "x": [
+              -48214.1,
+              -23214.1
+            ],
+            "y": [
+              25959.9,
+              50959.9
+            ]
+          },
+          "tile_dir": "Floor6",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "Bank_07",
+      "center": {
+        "x": -34755.89,
+        "y": 60558.305
+      },
+      "edge_size": 25000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 10,
+          "grid_dt": 10,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 5120,
+          "scale": 4.882812,
+          "px_per_world": 0.2048,
+          "origin": {
+            "x": -47255.89,
+            "y": 48058.305
+          },
+          "world_range": {
+            "x": [
+              -47255.9,
+              -22255.9
+            ],
+            "y": [
+              48058.3,
+              73058.3
+            ]
+          },
+          "tile_dir": "Floor7",
+          "tile_count": 100,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_HeiYu",
+      "center": {
+        "x": 15158.928,
+        "y": -27968.178
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": -84841.072,
+            "y": -127968.178
+          },
+          "world_range": {
+            "x": [
+              -84841.1,
+              115158.9
+            ],
+            "y": [
+              -127968.2,
+              72031.8
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_Scaled_zx01",
+      "center": {
+        "x": 8629.001,
+        "y": 11518.372
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": -91370.999,
+            "y": -88481.628
+          },
+          "world_range": {
+            "x": [
+              -91371.0,
+              108629.0
+            ],
+            "y": [
+              -88481.6,
+              111518.4
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_WuChao_Week",
+      "center": {
+        "x": 191893.0,
+        "y": -42945.703
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": 91893.0,
+            "y": -142945.703
+          },
+          "world_range": {
+            "x": [
+              91893.0,
+              291893.0
+            ],
+            "y": [
+              -142945.7,
+              57054.3
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "DLC_School_boss01_WP",
+      "center": {
+        "x": 15158.928,
+        "y": -27968.178
+      },
+      "edge_size": 200000.0,
+      "zero_point": {
+        "X": 0.0,
+        "Y": 0.0,
+        "Z": 0.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.0,
+            1.0
+          ],
+          "grid": 1,
+          "grid_dt": 1,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 512,
+          "scale": 390.625,
+          "px_per_world": 0.00256,
+          "origin": {
+            "x": -84841.072,
+            "y": -127968.178
+          },
+          "world_range": {
+            "x": [
+              -84841.1,
+              115158.9
+            ],
+            "y": [
+              -127968.2,
+              72031.8
+            ]
+          },
+          "tile_dir": "minimap",
+          "tile_count": 1,
+          "has_images": true,
+          "render_group": "unknown"
+        }
+      ]
+    },
+    {
+      "row": "Map_TankBattleTest",
+      "center": {
+        "x": -40532.004,
+        "y": 131446.33
+      },
+      "edge_size": 500000.0,
+      "zero_point": {
+        "X": -150000.0,
+        "Y": 100000.0,
+        "Z": 2230.0
+      },
+      "tiers": [
+        {
+          "zoom": [
+            0.75,
+            1.0
+          ],
+          "grid": 44,
+          "grid_dt": 32,
+          "grid_override": 44,
+          "tile_size": 512,
+          "canvas": 22528,
+          "scale": 22.194602,
+          "px_per_world": 0.045056,
+          "origin": {
+            "x": -290532.004,
+            "y": -118553.67
+          },
+          "world_range": {
+            "x": [
+              -290532.0,
+              209468.0
+            ],
+            "y": [
+              -118553.7,
+              381446.3
+            ]
+          },
+          "tile_dir": "bigworldmap",
+          "tile_count": 1024,
+          "has_images": true,
+          "render_group": "lineart"
+        },
+        {
+          "zoom": [
+            0.45,
+            0.75
+          ],
+          "grid": 16,
+          "grid_dt": 16,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 8192,
+          "scale": 61.035156,
+          "px_per_world": 0.016384,
+          "origin": {
+            "x": -290532.004,
+            "y": -118553.67
+          },
+          "world_range": {
+            "x": [
+              -290532.0,
+              209468.0
+            ],
+            "y": [
+              -118553.7,
+              381446.3
+            ]
+          },
+          "tile_dir": "bigworldmapSecond",
+          "tile_count": 256,
+          "has_images": true,
+          "render_group": "lineart"
+        },
+        {
+          "zoom": [
+            0.0,
+            0.45
+          ],
+          "grid": 8,
+          "grid_dt": 8,
+          "grid_override": null,
+          "tile_size": 512,
+          "canvas": 4096,
+          "scale": 122.070312,
+          "px_per_world": 0.008192,
+          "origin": {
+            "x": -290532.004,
+            "y": -118553.67
+          },
+          "world_range": {
+            "x": [
+              -290532.0,
+              209468.0
+            ],
+            "y": [
+              -118553.7,
+              381446.3
+            ]
+          },
+          "tile_dir": "bigworldmapThird",
+          "tile_count": 64,
+          "has_images": true,
+          "render_group": "lineart"
+        }
+      ]
+    }
+  ]
+}

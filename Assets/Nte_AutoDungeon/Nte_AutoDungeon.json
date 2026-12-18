@@ -1,0 +1,464 @@
+{
+    "Nte_HoudiniMagicStage": {
+        "x": 0,
+        "y": 0,
+        "w": 229,
+        "h": 34,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_WuShouTieYu_ICO": {
+        "x": 96,
+        "y": 104,
+        "w": 63,
+        "h": 67,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_RabbitHole": {
+        "x": 358,
+        "y": 281,
+        "w": 87,
+        "h": 31,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_DebtCollector_ICO": {
+        "x": 96,
+        "y": 325,
+        "w": 63,
+        "h": 56,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_NeverEndingArachne_ICO": {
+        "x": 0,
+        "y": 368,
+        "w": 63,
+        "h": 70,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_NobleRotBroodmother_ICO": {
+        "x": 96,
+        "y": 391,
+        "w": 55,
+        "h": 53,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_MoFeiKeSi_Ico": {
+        "x": 169,
+        "y": 288,
+        "w": 57,
+        "h": 48,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_HoudiniTrickStage": {
+        "x": 239,
+        "y": 0,
+        "w": 224,
+        "h": 30,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_BubbleShadowCannery": {
+        "x": 223,
+        "y": 44,
+        "w": 167,
+        "h": 27,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Teleport": {
+        "x": 169,
+        "y": 346,
+        "w": 52,
+        "h": 40,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_BanDie": {
+        "x": 421,
+        "y": 198,
+        "w": 60,
+        "h": 30,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_YouChaoNiao": {
+        "x": 364,
+        "y": 323,
+        "w": 86,
+        "h": 28,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_HaiQiu": {
+        "x": 96,
+        "y": 454,
+        "w": 61,
+        "h": 34,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_AnomalyHunt_Page": {
+        "x": 169,
+        "y": 438,
+        "w": 40,
+        "h": 45,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_AnomalyHunt": {
+        "x": 357,
+        "y": 238,
+        "w": 87,
+        "h": 33,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_NeverEndingArachne": {
+        "x": 353,
+        "y": 395,
+        "w": 94,
+        "h": 19,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_HeiZhiShu": {
+        "x": 259,
+        "y": 281,
+        "w": 89,
+        "h": 32,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_YouChaoNiao_ICO": {
+        "x": 0,
+        "y": 204,
+        "w": 63,
+        "h": 73,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_YinBaMoWang_ICO": {
+        "x": 96,
+        "y": 181,
+        "w": 63,
+        "h": 63,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_HeiZhiShu_ICO": {
+        "x": 96,
+        "y": 254,
+        "w": 63,
+        "h": 61,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_BanDie_ICO": {
+        "x": 0,
+        "y": 128,
+        "w": 73,
+        "h": 66,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_HaiQiu_ICO": {
+        "x": 0,
+        "y": 287,
+        "w": 63,
+        "h": 71,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_SaiRunNiTi_ICO": {
+        "x": 0,
+        "y": 44,
+        "w": 86,
+        "h": 74,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_SaiRunNiTi": {
+        "x": 169,
+        "y": 198,
+        "w": 118,
+        "h": 30,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_WuShouTieYu": {
+        "x": 297,
+        "y": 198,
+        "w": 114,
+        "h": 28,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Hunt_YinBaMoWang": {
+        "x": 296,
+        "y": 104,
+        "w": 128,
+        "h": 29,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_NobleRotBroodmother": {
+        "x": 353,
+        "y": 361,
+        "w": 100,
+        "h": 24,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_DebtCollector": {
+        "x": 413,
+        "y": 150,
+        "w": 72,
+        "h": 27,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_MoFeiKeSi": {
+        "x": 259,
+        "y": 323,
+        "w": 95,
+        "h": 28,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_AnomalyPilgrimage": {
+        "x": 259,
+        "y": 238,
+        "w": 88,
+        "h": 33,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_AnomalyPilgrimage_Page": {
+        "x": 169,
+        "y": 104,
+        "w": 117,
+        "h": 36,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_EmptyCurtain_Page": {
+        "x": 0,
+        "y": 448,
+        "w": 84,
+        "h": 42,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_EmptyCurtain": {
+        "x": 434,
+        "y": 104,
+        "w": 49,
+        "h": 34,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_ArcDiscBreakthroughMaterial_Page": {
+        "x": 169,
+        "y": 238,
+        "w": 80,
+        "h": 40,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_ArcDiscBreakthroughMaterial": {
+        "x": 169,
+        "y": 396,
+        "w": 59,
+        "h": 32,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_EsperUpgradeMaterial_Page": {
+        "x": 96,
+        "y": 44,
+        "w": 117,
+        "h": 50,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_EsperUpgradeMaterial": {
+        "x": 259,
+        "y": 361,
+        "w": 84,
+        "h": 31,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_ExperienceAndArmorCoin_Page": {
+        "x": 169,
+        "y": 150,
+        "w": 106,
+        "h": 38,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_Go": {
+        "x": 259,
+        "y": 402,
+        "w": 58,
+        "h": 29,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_ExperienceAndArmorCoin": {
+        "x": 400,
+        "y": 44,
+        "w": 84,
+        "h": 39,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_DungeonList": {
+        "x": 259,
+        "y": 441,
+        "w": 35,
+        "h": 44,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    },
+    "Nte_ExplorationGuide": {
+        "x": 285,
+        "y": 150,
+        "w": 118,
+        "h": 31,
+        "ox": 0,
+        "oy": 0,
+        "points": {
+            
+        }
+    }
+}

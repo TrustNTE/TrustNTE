@@ -20,7 +20,7 @@
                     </ui:CardExpander.Header>
                     <StackPanel>
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
-                        <Grid Margin="16">
+                        <Grid Margin="16" helpers:Searchable.Id="settings.lang.ui">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -36,7 +36,7 @@
 
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
 
-                        <Grid Margin="16">
+                        <Grid Margin="16" helpers:Searchable.Id="settings.lang.game">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -52,7 +52,7 @@
 
                         <!-- ▼ 软件界面字体：选择 ▼ -->
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
-                        <Grid Margin="16,12">
+                        <Grid Margin="16,12" helpers:Searchable.Id="settings.font.ui">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -71,7 +71,7 @@
 
                         <!-- ▼ 字体文件：下载 / 打开目录 / 删除 ▼ -->
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
-                        <Grid Margin="16,12">
+                        <Grid Margin="16,12" helpers:Searchable.Id="settings.font.files">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -98,7 +98,7 @@
                     </ui:CardExpander.Header>
                     <StackPanel>
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
-                        <Grid Margin="16">
+                        <Grid Margin="16" helpers:Searchable.Id="settings.theme">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -126,7 +126,7 @@
                     </ui:CardExpander.Header>
                     <StackPanel>
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
-                        <Grid Margin="16">
+                        <Grid Margin="16" helpers:Searchable.Id="settings.update">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -139,7 +139,7 @@
 
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
 
-                        <Grid Margin="16">
+                        <Grid Margin="16" helpers:Searchable.Id="settings.update">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -162,7 +162,7 @@
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
 
                         <!-- 开机自启动 -->
-                        <Grid Margin="16">
+                        <Grid Margin="16" helpers:Searchable.Id="settings.autostart">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -177,7 +177,7 @@
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
 
                         <!-- 自启后自动挂机 -->
-                        <Grid Margin="16">
+                        <Grid Margin="16" helpers:Searchable.Id="settings.autostart.run">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
@@ -193,17 +193,73 @@
                         <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
 
                         <!-- 停止截图后继续守护 -->
-                        <Grid Margin="16">
+                        <Grid Margin="16" helpers:Searchable.Id="settings.idleguard">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0">
                                 <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '停止截图后继续守护'}" />
-                                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" 
+                                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
                                               Text="{helpers:Trans '引擎停止后，是否仍自动处理掉线重连/闪退重启。关闭则完全收工。未开启过截图前，此功能不生效。'}" />
                             </StackPanel>
                             <ui:ToggleSwitch Grid.Column="1" Margin="0,0,36,0" IsChecked="{Binding Config.IdleGuardEnabled, Mode=TwoWay}" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
+
+                        <!-- 任务自救失败时重启游戏 -->
+                        <Grid Margin="16" helpers:Searchable.Id="settings.selfrescue.restart">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '任务自救失败时重启游戏'}" />
+                                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
+                                              Text="{helpers:Trans '自动任务连续自救 5 次仍回不到主界面时，是否重启游戏。重启后该任务会从头重跑。关闭则只报错停手。'}" />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" Margin="0,0,36,0" IsChecked="{Binding Config.TaskSelfRescueRestartGame, Mode=TwoWay}" VerticalAlignment="Center" />
+                        </Grid>
+
+                        <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
+
+                        <!-- 鼠标被抢走时暂停任务 -->
+                        <Grid Margin="16" helpers:Searchable.Id="settings.mousesteal">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '鼠标被抢走时暂停任务'}" />
+                                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
+                                              Text="{helpers:Trans '任务运行时游戏窗口失去前台记为一次。前 N 次静默等待玩家回来，超过 N 次立即暂停任务并弹出置顶提示。'}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="0,0,36,0" VerticalAlignment="Center">
+                                <ui:ToggleSwitch IsChecked="{Binding Config.MouseStealGuardEnabled, Mode=TwoWay}"
+                                                 VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <ui:NumberBox Value="{Binding Config.MouseStealPauseThreshold, Mode=TwoWay}"
+                                              Minimum="0" Maximum="10" MaxDecimalPlaces="0"
+                                              Width="90" SpinButtonPlacementMode="Compact" ClearButtonEnabled="False"
+                                              VerticalAlignment="Center" />
+                                <ui:TextBlock Text="{helpers:Trans '次'}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Separator Margin="-18,0" BorderThickness="0,1,0,0" />
+
+                        <!-- 启动时后台热加载大地图 -->
+                        <Grid Margin="16" helpers:Searchable.Id="settings.preload">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '启动时热加载地图'}" />
+                                <ui:TextBlock FontTypography="Caption" Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}"
+                                              Text="{helpers:Trans '启动后在后台线程预加载大地图（30MB+），首次使用地图匹配不等待。默认关闭：大地图始终为后台懒加载，不会卡界面，只是首次匹配需等其解码完成。'}" />
+                            </StackPanel>
+                            <ui:ToggleSwitch Grid.Column="1" Margin="0,0,36,0" IsChecked="{Binding Config.BackgroundPreload, Mode=TwoWay}" VerticalAlignment="Center" />
                         </Grid>
                     </StackPanel>
                 </ui:CardExpander>
@@ -213,7 +269,7 @@
                         <ui:TextBlock FontTypography="Body" Text="{helpers:Trans '关于 TrustNTE'}" />
                     </ui:CardExpander.Header>
                     <StackPanel Margin="16">
-                        <ui:Button Content="{helpers:Trans '查看项目信息'}" Command="{Binding ShowAboutCommand}" />
+                        <ui:Button helpers:Searchable.Id="settings.about" Content="{helpers:Trans '查看项目信息'}" Command="{Binding ShowAboutCommand}" />
                     </StackPanel>
                 </ui:CardExpander>
 

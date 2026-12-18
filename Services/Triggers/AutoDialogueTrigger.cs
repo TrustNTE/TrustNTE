@@ -32,10 +32,10 @@ namespace TrustNTE.Services.Triggers
             /// <summary>是否需要开启了“自动传送”才执行</summary>
             public bool RequireTeleport { get; init; } = false;
 
-            /// <summary>【新增】需要位于活动界面（Nte_Activity 命中）才参与模板匹配</summary>
+            /// <summary>需要位于活动界面（Nte_Activity 命中）才参与模板匹配</summary>
             public bool RequireActivityUi { get; init; } = false;
 
-            /// <summary>【新增】本规则动作执行后的冷却毫秒；默认全局 500，环期赠礼用 1000 实现“延迟1秒”</summary>
+            /// <summary>本规则动作执行后的冷却毫秒；默认全局 500，环期赠礼用 1000 实现“延迟1秒”</summary>
             public int PostActionCooldownMs { get; init; } = 500;
 
             /// <summary>自定义日志前缀，若为空则使用默认拼接</summary>
@@ -236,7 +236,7 @@ namespace TrustNTE.Services.Triggers
                 // 1. 检查传送开关
                 if (rule.RequireTeleport && !config.AutoTeleportEnabled) continue;
 
-                // 2. 【新增】不在活动界面 → 跳过，把匹配预算留给其他规则
+                // 2. 不在活动界面 → 跳过，把匹配预算留给其他规则
                 if (rule.RequireActivityUi && !activityUi) continue;
 
                 // 3. 检查独立配置开关

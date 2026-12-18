@@ -1,0 +1,67 @@
+[
+  {
+    "RowName": "AT_COM",
+    "Data": {
+      "LineWidget": "/Game/UI/Blueprints/MiniMap/BPUW_MiniMapNavigationPathLine_1.BPUW_MiniMapNavigationPathLine_1_C",
+      "ZOrder": "0",
+      "Thinkness": "6",
+      "DashLength": "26",
+      "GapLength": "10",
+      "Color": {
+        "Hex": "0BD4FF"
+      }
+    }
+  },
+  {
+    "RowName": "AT_QUEST",
+    "Data": {
+      "LineWidget": "/Game/UI/Blueprints/MiniMap/BPUW_MiniMapNavigationPathLine_2.BPUW_MiniMapNavigationPathLine_2_C",
+      "ZOrder": "1",
+      "Thinkness": "6",
+      "DashLength": "26",
+      "GapLength": "10",
+      "Color": {
+        "Hex": "FFDE00"
+      }
+    }
+  },
+  {
+    "RowName": "AT_Delegate",
+    "Data": {
+      "LineWidget": "/Game/UI/Blueprints/MiniMap/BPUW_MiniMapNavigationPathLine_3.BPUW_MiniMapNavigationPathLine_3_C",
+      "ZOrder": "2",
+      "Thinkness": "6",
+      "DashLength": "26",
+      "GapLength": "10",
+      "Color": {
+        "Hex": "14FF7E"
+      }
+    }
+  },
+  {
+    "RowName": "RaceNavigationPath",
+    "Data": {
+      "LineWidget": "/Game/UI/Blueprints/MiniMap/BPUW_MiniMapNavigationPathLine_3.BPUW_MiniMapNavigationPathLine_3_C",
+      "ZOrder": "0",
+      "Thinkness": "6",
+      "DashLength": "26",
+      "GapLength": "10",
+      "Color": {
+        "Hex": "14FF7E"
+      }
+    }
+  },
+  {
+    "RowName": "RacePassedNavigationPath",
+    "Data": {
+      "LineWidget": "/Game/UI/Blueprints/MiniMap/BPUW_MiniMapNavigationPathLine_3.BPUW_MiniMapNavigationPathLine_3_C",
+      "ZOrder": "1",
+      "Thinkness": "8",
+      "DashLength": "26",
+      "GapLength": "10",
+      "Color": {
+        "Hex": "FF4E52"
+      }
+    }
+  }
+]

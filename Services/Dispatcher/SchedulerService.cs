@@ -159,6 +159,21 @@ namespace TrustNTE.Services
             }
         }
 
+        /// <summary>调度任务结果：用状态替代异常做控制流，停止/跳过/超时都不 throw（零调试器红字）。</summary>
+        private enum TaskOutcome { Completed, Stopped, Skipped, TimedOut, Failed }
+
+        /// <summary>可取消等待，被取消时返回 true 而不抛异常（避免调试器"引发的异常"通知）。</summary>
+        private static async Task<bool> DelayOrCancelledAsync(int ms, CancellationToken ct)
+        {
+            long deadline = Environment.TickCount64 + Math.Max(0, ms);
+            while (Environment.TickCount64 < deadline)
+            {
+                if (ct.IsCancellationRequested) return true;
+                await Task.Delay((int)Math.Min(50, Math.Max(0, deadline - Environment.TickCount64)));
+            }
+            return ct.IsCancellationRequested;
+        }
+
         private async Task RunTasksAsync(SchedulerGroupDoc group, CancellationToken groupToken)
         {
             foreach (var t in group.Tasks.ToList())
@@ -183,53 +198,49 @@ namespace TrustNTE.Services
                         _log.LogInfo($"[{group.Name}] ▶ {t.Name}（第{i + 1}/{Math.Max(1, t.RunNum)}次）");
 
                         // 失败重试：RetryCount = 失败后的额外尝试次数（0 = 不重试）。
-                        // 停止/跳过（OperationCanceledException）不重试，直接交给外层；
-                        // 超时与普通异常在未耗尽重试次数时重试，最后一次失败抛给外层走原语义。
+                        // 停止/跳过不重试；超时与普通异常在未耗尽重试次数时重试。
                         var maxAttempt = Math.Max(0, t.RetryCount);
+                        var outcome = TaskOutcome.Completed;
+                        string? error = null;
                         for (int attempt = 0; ; attempt++)
                         {
-                            try
+                            if (attempt > 0)
                             {
-                                if (attempt > 0)
-                                {
-                                    Notify(group.Name, t.Name, $"失败重试 {attempt}/{maxAttempt}");
-                                    _log.LogWarning($"[{group.Name}] {t.Name} 第{i + 1}次执行失败，{t.RetryDelayMs}ms 后重试（{attempt}/{maxAttempt}）");
-                                    await Task.Delay(Math.Max(0, t.RetryDelayMs), taskCts.Token);
-                                }
-                                await RunTaskAsync(t, i + 1, group.Name, taskCts.Token);
-                                break; // 本轮成功，退出重试循环
+                                if (await DelayOrCancelledAsync(Math.Max(0, t.RetryDelayMs), taskCts.Token))
+                                { outcome = TaskOutcome.Stopped; break; }
+                                if (taskCts.IsCancellationRequested) { outcome = TaskOutcome.Stopped; break; }
+                                Notify(group.Name, t.Name, $"失败重试 {attempt}/{maxAttempt}");
+                                _log.LogWarning($"[{group.Name}] {t.Name} 第{i + 1}次执行失败，{t.RetryDelayMs}ms 后重试（{attempt}/{maxAttempt}）");
                             }
-                            catch (OperationCanceledException) { throw; }
-                            catch (Exception ex) when (attempt < maxAttempt)
-                            {
-                                _log.LogDebug($"[{group.Name}] {t.Name} 第 {attempt + 1} 次尝试失败（将重试）: {ex.Message}");
-                            }
+
+                            (outcome, error) = await RunTaskAsync(t, i + 1, group.Name, taskCts.Token);
+                            if (outcome == TaskOutcome.Completed) break;
+                            if (outcome is TaskOutcome.Stopped or TaskOutcome.Skipped) break;   // 停止不重试
+                            if (attempt >= maxAttempt) break;                                   // 重试耗尽
+                            _log.LogDebug($"[{group.Name}] {t.Name} 第 {attempt + 1} 次尝试失败（将重试）: {error}");
                         }
 
-                        Notify(group.Name, t.Name, $"完成 {sw.Elapsed.TotalSeconds:F0}s");
-                        _log.LogInfo($"[{group.Name}] ✔ {t.Name} 完成，耗时 {sw.Elapsed.TotalSeconds:F1}s");
-                    }
-                    catch (OperationCanceledException) when (taskCts.IsCancellationRequested && !groupToken.IsCancellationRequested)
-                    {
-                        Notify(group.Name, t.Name, "已跳过");
-                        break;
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        Notify(group.Name, t.Name, "已停止");
-                        break;
-                    }
-                    catch (TimeoutException)
-                    {
-                        Notify(group.Name, t.Name, "执行超时");
-                        _log.LogWarning($"[{group.Name}] {t.Name} 超时（{t.TimeoutSeconds}s）");
-                        break;
-                    }
-                    catch (Exception ex)
-                    {
-                        Notify(group.Name, t.Name, "执行失败");
-                        _log.LogError($"[{group.Name}] ✘ {t.Name} 异常: {ex.Message}");
-                        break;
+                        switch (outcome)
+                        {
+                            case TaskOutcome.Stopped:
+                            case TaskOutcome.Skipped:
+                                bool skip = taskCts.IsCancellationRequested && !groupToken.IsCancellationRequested;
+                                Notify(group.Name, t.Name, skip ? "已跳过" : "已停止");
+                                break;
+                            case TaskOutcome.TimedOut:
+                                Notify(group.Name, t.Name, "执行超时");
+                                _log.LogWarning($"[{group.Name}] {t.Name} 超时（{t.TimeoutSeconds}s）");
+                                break;
+                            case TaskOutcome.Failed:
+                                Notify(group.Name, t.Name, "执行失败");
+                                _log.LogError($"[{group.Name}] ✘ {t.Name} 异常: {error}");
+                                break;
+                            default:
+                                Notify(group.Name, t.Name, $"完成 {sw.Elapsed.TotalSeconds:F0}s");
+                                _log.LogInfo($"[{group.Name}] ✔ {t.Name} 完成，耗时 {sw.Elapsed.TotalSeconds:F1}s");
+                                break;
+                        }
+                        if (outcome != TaskOutcome.Completed) break;   // 非成功 → 不再跑该任务的剩余次数
                     }
                     finally
                     {
@@ -239,30 +250,45 @@ namespace TrustNTE.Services
             }
         }
 
-        private async Task RunTaskAsync(SchedulerTaskItem t, int iteration, string groupName, CancellationToken ct)
+        private async Task<(TaskOutcome outcome, string? error)> RunTaskAsync(SchedulerTaskItem t, int iteration, string groupName, CancellationToken ct)
         {
             switch (t.Type)
             {
                 case "JsScript":
                     var path = Path.Combine(SchedulerGroupService.ScriptsDir, t.Target);
-                    if (!File.Exists(path)) throw new FileNotFoundException($"脚本不存在: {t.Target}");
-                    var code = await File.ReadAllTextAsync(path, ct);
+                    if (!File.Exists(path)) return (TaskOutcome.Failed, $"脚本不存在: {t.Target}");
+                    string code;
+                    try { code = File.ReadAllText(path); }                 // 同步读，取消不抛
+                    catch (Exception ex) { return (TaskOutcome.Failed, ex.Message); }
+                    if (ct.IsCancellationRequested) return (TaskOutcome.Stopped, null);
                     var timeoutMs = t.TimeoutSeconds > 0 ? t.TimeoutSeconds * 1000 : 0;
                     _log.LogDebug($"[{groupName}] {t.Name} 执行脚本 | iteration={iteration} | 超时={timeoutMs}ms");
-                    await _jsEngine.ExecuteScriptAsync(code, timeoutMs, ct, iteration, groupName);
-                    break;
+
+                    var r = await _jsEngine.ExecuteScriptAsync(code, timeoutMs, ct, iteration, groupName);
+                    var outcome = r.Finish switch
+                    {
+                        ScriptFinish.Stopped => TaskOutcome.Stopped,
+                        ScriptFinish.TimedOut => TaskOutcome.TimedOut,
+                        ScriptFinish.Error => TaskOutcome.Failed,
+                        _ => TaskOutcome.Completed
+                    };
+                    return (outcome, r.Error);
 
                 case "Shell":
-                    await ExecuteShellAsync(t, ct);
-                    break;
+                    try { await ExecuteShellAsync(t, ct); return (TaskOutcome.Completed, null); }
+                    catch (OperationCanceledException) { return (TaskOutcome.Stopped, null); }
+                    catch (TimeoutException) { return (TaskOutcome.TimedOut, null); }
+                    catch (Exception ex) { return (TaskOutcome.Failed, ex.Message); }
 
                 case "KeyMouse":
-                    await ExecuteMacroAsync(t, ct);
-                    break;
+                    try { await ExecuteMacroAsync(t, ct); return (TaskOutcome.Completed, null); }
+                    catch (OperationCanceledException) { return (TaskOutcome.Stopped, null); }
+                    catch (TimeoutException) { return (TaskOutcome.TimedOut, null); }
+                    catch (Exception ex) { return (TaskOutcome.Failed, ex.Message); }
 
                 default:
                     _log.LogWarning($"未知任务类型 {t.Type}，跳过");
-                    break;
+                    return (TaskOutcome.Completed, null);
             }
         }
 

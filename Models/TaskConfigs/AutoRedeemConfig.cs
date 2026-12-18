@@ -49,7 +49,7 @@ namespace TrustNTE.Models.TaskConfigs
         [ObservableProperty] private int _clickSettingsDelayMs = 2000;
         /// <summary>粘贴后、点确认前的稳定等待（毫秒）</summary>
         [ObservableProperty] private int _pasteDelayMs = 300;
-        /// <summary>点击确认后的结算等待（毫秒，对齐 BGI 5100ms 等动画播完）</summary>
+        /// <summary>点击确认后的结算等待（毫秒， 5100ms 等动画播完）</summary>
         [ObservableProperty] private int _afterConfirmDelayMs = 5100;
 
         /// <summary>兑换码合法格式（空行/非法行直接跳过不进游戏流程）</summary>

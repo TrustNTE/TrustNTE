@@ -93,7 +93,7 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
             _gameService = gameService; _windowService = windowService;
             _router = router; _automationService = automationService; _dialogService = dialogService;
 
-            // [Phase 1] 持久化由基类 BindConfig 接管（属性变化 → Load → 写回 → Save，500ms 防抖）
+            // 持久化由基类 BindConfig 接管（属性变化 → Load → 写回 → Save，500ms 防抖）
             Config = BindConfig(c => c.Music, (main, cfg) => main.Music = cfg);
             RoiVm = new AutoMusicRoiViewModel(Config);
 

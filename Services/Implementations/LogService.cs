@@ -13,14 +13,13 @@ namespace TrustNTE.Services.Interfaces.Implementations
     {
         public event Action<string>? OnLogReceived;
         public bool IsEnabled { get; set; } = true;
-
         /// <summary>开发者模式总闸：由日志窗口开关推送，App 启动时按配置初始化。</summary>
         public bool VerboseEnabled { get; set; }
+        public bool TraceEnabled { get; set; }
 
         private readonly string _logDir;
         private readonly ConcurrentQueue<string> _fileQueue = new();
         private readonly object _fileLock = new();
-
         private const long MaxFileSize = 20 * 1024 * 1024;
         private const int MaxFileCount = 14;
 
@@ -34,14 +33,12 @@ namespace TrustNTE.Services.Interfaces.Implementations
         private DateTime _lastRepeatUtc;
 
         // 隐私脱敏：C:\Users\ 用户名打码
-        private static readonly Regex UserPathRegex =
-            new Regex(@"C:\\Users\\[^\\]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        private static readonly Regex UserPathRegex = new Regex(@"C:\\Users\\[^\\]+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
         public LogService()
         {
             _logDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs");
             if (!Directory.Exists(_logDir)) Directory.CreateDirectory(_logDir);
-
             Task.Run(ProcessFileQueueAsync);
         }
 
@@ -58,23 +55,40 @@ namespace TrustNTE.Services.Interfaces.Implementations
         public void LogWarning(string message) => WriteLog("WARN", message, true);
         public void LogError(string message) => WriteLog("ERROR", message, true);
 
+        /// <summary>
+        /// 抓包 TRACE 通道：独立总闸 TraceEnabled（默认关，由抓包服务 Start/Stop 控制）。
+        /// 直接走 Emit 绕过连发折叠——逐包日志不能被 2 秒 ×N 合并，也不污染 INFO 的折叠状态机。
+        /// </summary>
+        public void LogTrace(string message)
+        {
+            if (!IsEnabled || !TraceEnabled) return;
+            string safeMessage = UserPathRegex.Replace(message, @"C:\Users\***");
+            Emit("TRACE", safeMessage, true);
+        }
+
+        /// <summary>
+        /// 截图诊断通道：不受 VerboseEnabled / TraceEnabled 门控，玩家双击 exe 也能看到。
+        /// 与 TRACE 同理直接走 Emit 绕过连发折叠——不污染 INFO 的折叠状态机（调用方自行控制频率，如心跳 60 秒一条）。
+        /// </summary>
+        public void LogCapture(string message)
+        {
+            if (!IsEnabled) return;
+            Emit("CAPTURE", UserPathRegex.Replace(message, @"C:\Users\***"), true);
+        }
+
         private void WriteLog(string level, string message, bool pushToUi)
         {
             if (!IsEnabled) return;
-
             // 1. 隐私脱敏
             string safeMessage = UserPathRegex.Replace(message, @"C:\Users\***");
-
             // 2. 连发折叠（锁内只做纯判定，不做 IO/事件回调，防重入死锁）
             string? pendingSummary = null;
             string summaryLevel = "INFO";
             bool suppressed = false;
-
             lock (_dedupeLock)
             {
                 string key = level + "|" + safeMessage;
                 DateTime nowUtc = DateTime.UtcNow;
-
                 if (key == _lastKey && (nowUtc - _lastRepeatUtc).TotalSeconds < RepeatWindowSeconds)
                 {
                     _repeatCount++;
@@ -88,7 +102,6 @@ namespace TrustNTE.Services.Interfaces.Implementations
                         pendingSummary = $"{_lastMessage}（连续 ×{_repeatCount}）";
                         summaryLevel = _lastLevel;
                     }
-
                     _lastKey = key;
                     _lastMessage = safeMessage;
                     _lastLevel = level;
@@ -96,9 +109,7 @@ namespace TrustNTE.Services.Interfaces.Implementations
                     _lastRepeatUtc = nowUtc;
                 }
             }
-
             if (suppressed) return;
-
             if (pendingSummary != null) Emit(summaryLevel, pendingSummary, pushToUi);
             Emit(level, safeMessage, pushToUi);
         }
@@ -107,7 +118,6 @@ namespace TrustNTE.Services.Interfaces.Implementations
         {
             string time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
             _fileQueue.Enqueue($"[{time}] [{level}] {safeMessage}");
-
             if (pushToUi)
                 OnLogReceived?.Invoke($"[{DateTime.Now:HH:mm:ss.fff}] [{level}] {safeMessage}");
         }
@@ -143,6 +153,36 @@ namespace TrustNTE.Services.Interfaces.Implementations
             }
         }
 
+        /// <summary>
+        /// 清空产出的日志文件。与后台写文件线程共用 _fileLock：删除期间不会有并发写入，
+        /// 先从队列里丢弃尚未落盘的行，再删文件，避免旧日志被回写进新文件。
+        /// 连发折叠状态一并重置，防止清空后补出一条 ×N 摘要。
+        /// 写文件走 GetCurrentLogFile()，删完下一批日志会自动新建一份空文件。
+        /// </summary>
+        public int ClearLogFiles()
+        {
+            lock (_fileLock)
+            {
+                while (_fileQueue.TryDequeue(out _)) { }
+                lock (_dedupeLock)
+                {
+                    _lastKey = null;
+                    _lastMessage = "";
+                    _lastLevel = "INFO";
+                    _repeatCount = 0;
+                    _lastRepeatUtc = DateTime.UtcNow;
+                }
+
+                int deleted = 0;
+                foreach (string file in Directory.GetFiles(_logDir, "Log_*.txt"))
+                {
+                    File.Delete(file);
+                    deleted++;
+                }
+                return deleted;
+            }
+        }
+
         public void Flush()
         {
             try { WriteQueueToFile(); } catch { }
@@ -155,8 +195,7 @@ namespace TrustNTE.Services.Interfaces.Implementations
                 string currentFile = GetCurrentLogFile();
                 using (var sw = new StreamWriter(currentFile, true))
                 {
-                    while (_fileQueue.TryDequeue(out var line))
-                        sw.WriteLine(line);
+                    while (_fileQueue.TryDequeue(out var line)) sw.WriteLine(line);
                 }
             }
         }
@@ -165,7 +204,6 @@ namespace TrustNTE.Services.Interfaces.Implementations
         {
             string dateStr = DateTime.Now.ToString("yyyyMMdd");
             var files = Directory.GetFiles(_logDir, $"Log_{dateStr}_*.txt").OrderByDescending(f => f).ToList();
-
             string? currentFile = files.FirstOrDefault();
             if (currentFile == null || new FileInfo(currentFile).Length > MaxFileSize)
             {

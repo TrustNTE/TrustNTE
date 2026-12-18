@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -8,39 +9,83 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
-using Application = System.Windows.Application;
 
 namespace TrustNTE.Update
 {
     class Program
     {
-        //   修改① TrustNTE.update.exe 已移出跳过名单：更新包里的新版更新器会随包装入（自我更新）
+        private const string UpdaterExeName = "TrustNTE.update.exe";
+
+        // 更新器是稳定引导器，永不自我替换：一旦自更新成功，新 exe 哈希会与主程序内置的
+        // pin 常量不一致，旧版主程序将永久拒绝拉起更新器（更新通道静默死亡）。
         private static readonly string[] SkipFileNames =
         {
             "config.json",
-            "TrustNTE.update.dll",
-            "TrustNTE.update.deps.json",
-            "TrustNTE.update.runtimeconfig.json",
+            UpdaterExeName,
             "TrustNTE.update.pdb"
         };
 
-        private static readonly string[] SkipDirNames = { "Logs", "log" };
-
-        private const string UpdaterExeName = "TrustNTE.update.exe";
-        private const string UpdaterOldName = "TrustNTE.update.old.exe";
+        private static readonly string[] SkipDirNames =
+        {
+            "Logs", "log", "UserData", "Data"
+        };
 
         private static Mutex? _mutex;
-
-        public static void ReleaseMutex() => _mutex?.Dispose();
+        private static readonly CancellationTokenSource _cts = new();
+        private static string _logPath = string.Empty;
 
         public static string? GithubUrl { get; private set; }
         public static string? TencentUrl { get; private set; }
         public static string? ExpectedSha256 { get; private set; }
-        public static string SelectedUrl { get; set; } = "";
+        public static string? TargetVersion { get; private set; }
+        public static string SelectedUrl { get; set; } = string.Empty;
+        public static CancellationToken CancelToken => _cts.Token;
+
+        public static void CancelUpdate()
+        {
+            try { _cts.Cancel(); } catch { }
+        }
+
+        public static void ReleaseMutex() => _mutex?.Dispose();
+
+        // 不能放在 %LocalAppData%\TrustNTE：setup.iss 的 {app} 正是该目录，卸载会删掉备份。
+        // ProgramData 是全机共享的：按安装路径哈希分子目录，避免多份安装互相覆盖备份/日志。
+        private static string WorkRoot = string.Empty;
+
+        private static string BuildWorkRoot()
+        {
+            string dir = AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            string appId = Convert.ToHexString(SHA256.HashData(
+                System.Text.Encoding.UTF8.GetBytes(dir)))[..12];
+            string root = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TrustNTE", appId);
+
+            // 逐级检测重解析点：低权限进程抢先创建 junction 时拒绝写入。
+            string cursor = Path.GetDirectoryName(root)!;
+            while (!string.IsNullOrEmpty(cursor) && cursor.Length >= 3)
+            {
+                if (Directory.Exists(cursor) &&
+                    (File.GetAttributes(cursor) & FileAttributes.ReparsePoint) != 0)
+                    throw new IOException("更新工作目录被重定向，已拒绝写入。");
+                var parent = Path.GetDirectoryName(cursor);
+                if (parent == cursor) break;
+                cursor = parent!;
+            }
+            Directory.CreateDirectory(root);
+            return root;
+        }
 
         public static async Task Start(string[] args)
         {
-            _mutex = new Mutex(true, @"Local\TrustNTE_Update_Lock", out bool createdNew);
+            bool createdNew;
+            try
+            {
+                _mutex = new Mutex(true, @"Global\TrustNTE_Update_Lock", out createdNew);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                _mutex = new Mutex(true, @"Local\TrustNTE_Update_Lock", out createdNew);
+            }
             if (!createdNew)
             {
                 MessageBox.Show("更新程序已经在运行中。", "提示", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -48,12 +93,19 @@ namespace TrustNTE.Update
                 return;
             }
 
-            //   修改② 清理上一轮自我更新留下的旧更新器（此时旧进程已退出，可安全删除）
-            try { File.Delete(Path.Combine(AppContext.BaseDirectory, UpdaterOldName)); } catch { }
+            try
+            {
+                WorkRoot = BuildWorkRoot();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("无法初始化更新工作目录：" + ex.Message, "更新程序", MessageBoxButton.OK, MessageBoxImage.Error);
+                Application.Current.Shutdown();
+                return;
+            }
 
             Log("Updater 启动。参数：" + string.Join(" ", args));
 
-            // 界面渲染出来！
             var win = new UpdateWindow();
             Application.Current.MainWindow = win;
             win.Show();
@@ -61,24 +113,58 @@ namespace TrustNTE.Update
             try
             {
                 var p = ParseArgs(args);
-                GithubUrl = p.GithubUrl ?? p.DownloadUrl;
-                TencentUrl = p.TencentUrl;
-                ExpectedSha256 = p.Sha256;
-                SelectedUrl = GithubUrl ?? TencentUrl ?? "";
 
-                // 如果用户是双击打开的（没有参数）
+#if DEBUG
+                if (UpdateToken.TryParse(p.ManifestToken, out var debugPayload, out _))
+                {
+                    GithubUrl = debugPayload.U;
+                    ExpectedSha256 = debugPayload.S;
+                    TargetVersion = debugPayload.V;
+                }
+                else
+                {
+                    GithubUrl = p.GithubUrl ?? p.DownloadUrl;
+                    TencentUrl = p.TencentUrl;
+                    ExpectedSha256 = p.Sha256;
+                }
+#else
+                if (!UpdateToken.TryParse(p.ManifestToken, out var payload, out string manifestError))
+                {
+                    Log("清单校验失败：" + manifestError);
+                    win.UpdateStatus(manifestError, isError: true);
+                    win.SetCloseOnly();
+                    return;
+                }
+                GithubUrl = payload.U;
+                ExpectedSha256 = payload.S;
+                TargetVersion = payload.V;
+#endif
+                SelectedUrl = GithubUrl ?? TencentUrl ?? string.Empty;
+
                 if (string.IsNullOrWhiteSpace(SelectedUrl))
                 {
-                    Log("未提供下载链接。");
+                    Log("未提供有效的更新地址。");
                     win.UpdateStatus("未获取到有效的更新地址，请从主程序启动。", isError: true);
-                    win.ActionBtn.Content = "关 闭";
-                    return; // 只 return 不 Shutdown，窗口留着
+                    win.SetCloseOnly();
+                    return;
+                }
+
+                if (!UpdateToken.IsValidSha256(ExpectedSha256))
+                {
+                    win.UpdateStatus("更新清单缺少有效的 SHA256，已中止更新。", isError: true);
+                    win.SetCloseOnly();
+                    return;
+                }
+
+                if (!await WaitMainExitedAsync(p.RestartFromPid))
+                {
+                    Log("主程序或子进程未在 45 秒内退出，中止更新。");
+                    win.UpdateStatus("主程序或其子进程仍在运行，请完全退出 TrustNTE 后重试。", isError: true);
+                    win.SetCloseOnly();
+                    return;
                 }
 
                 win.InitSources(GithubUrl, TencentUrl, (url) => SelectedUrl = url);
-                win.UpdateStatus("正在等待主程序退出...");
-                await WaitMainExitedAsync(p.RestartFromPid);
-
                 if (string.IsNullOrWhiteSpace(TencentUrl))
                 {
                     win.BeginUpdate();
@@ -92,45 +178,42 @@ namespace TrustNTE.Update
             {
                 Log("初始化致命错误：" + ex);
                 win.UpdateStatus($"初始化失败：{ex.Message}", isError: true);
+                win.SetCloseOnly();
             }
         }
 
         public static async Task<bool> StartUpdateAsync(UpdateWindow win)
         {
-            string tempRoot = Path.Combine(AppContext.BaseDirectory, $"_update_{Guid.NewGuid():N}");
+            string tempRoot = Path.Combine(WorkRoot, "UpdateTemp", $"_update_{Guid.NewGuid():N}");
+            string backupDir = Path.Combine(WorkRoot, "UpdateBackup", DateTime.Now.ToString("yyyyMMdd_HHmmss"));
+            var journal = new List<FileAction>();
+
             try
             {
+                CancelToken.ThrowIfCancellationRequested();
+
+                if (!UpdateToken.IsValidSha256(ExpectedSha256))
+                    throw new Exception("缺少有效的 SHA256 校验值，已中止更新。");
+
                 string zipPath = Path.Combine(tempRoot, "update.zip");
                 string extractDir = Path.Combine(tempRoot, "extract");
-                string backupDir = Path.Combine(tempRoot, "backup");
                 Directory.CreateDirectory(tempRoot);
+                Directory.CreateDirectory(backupDir);
 
                 win.UpdateStatus("正在连接服务器...");
-                try
-                {
-                    await DownloadAsync(SelectedUrl, zipPath, win);
-                }
-                catch (Exception ex) when (SelectedUrl == GithubUrl && !string.IsNullOrWhiteSpace(TencentUrl))
-                {
-                    Log($"GitHub 下载失败，尝试切换腾讯云: {ex.Message}");
-                    win.UpdateStatus("GitHub 下载失败，正在切换腾讯云...");
-                    SelectedUrl = TencentUrl!;
-                    await DownloadAsync(SelectedUrl, zipPath, win);
-                }
+                await DownloadAsync(SelectedUrl, zipPath, win, CancelToken);
 
-                if (!string.IsNullOrWhiteSpace(ExpectedSha256))
-                {
-                    win.UpdateStatus("正在校验文件完整性...");
-                    string actual = ComputeSha256(zipPath);
-                    // OrdinalIgnoreCase：JSON 里小写哈希也能正确比对，无需改大小写
-                    if (!string.Equals(actual, ExpectedSha256, StringComparison.OrdinalIgnoreCase))
-                        throw new Exception("文件校验失败，更新包可能已损坏。");
-                }
+                win.UpdateStatus("正在校验文件完整性...");
+                string actual = await Task.Run(() => ComputeFileSha256(zipPath), CancelToken);
+                if (!string.Equals(actual, ExpectedSha256, StringComparison.OrdinalIgnoreCase))
+                    throw new Exception("文件校验失败，更新包可能已损坏。");
+
+                win.UpdateStatus("正在检查更新包结构...");
+                await Task.Run(() => ValidateZip(zipPath), CancelToken);
 
                 win.UpdateStatus("正在解压更新包...");
                 win.UpdateProgress(40);
-                Directory.CreateDirectory(extractDir);
-                ZipFile.ExtractToDirectory(zipPath, extractDir, true);
+                await Task.Run(() => ZipFile.ExtractToDirectory(zipPath, extractDir, true), CancelToken);
 
                 string sourceDir = NormalizeExtractRoot(extractDir);
                 if (!File.Exists(Path.Combine(sourceDir, "TrustNTE.exe")))
@@ -138,21 +221,32 @@ namespace TrustNTE.Update
 
                 win.UpdateStatus("正在替换程序文件...");
                 win.UpdateProgress(60);
-                bool ok = ReplaceFiles(sourceDir, AppContext.BaseDirectory, backupDir);
+                bool ok = await Task.Run(
+                    () => ReplaceFiles(sourceDir, AppContext.BaseDirectory, backupDir, journal), CancelToken);
                 if (!ok)
                 {
                     Log("部分文件替换失败，开始回滚...");
-                    Rollback(backupDir, AppContext.BaseDirectory);
-                    throw new Exception("部分文件替换失败，已尝试回滚。");
+                    var (rollbackOk, errors) = Rollback(journal, backupDir, AppContext.BaseDirectory);
+                    string hint = rollbackOk
+                        ? "回滚已完成。"
+                        : "回滚不完整：" + string.Join("；", errors);
+                    throw new Exception($"部分文件替换失败，{hint} 备份仍保留在：{backupDir}");
                 }
 
                 try { Directory.Delete(tempRoot, true); } catch { }
+                Log("更新完成。备份保留于 " + backupDir);
 
-                //   修改③ 不再自动拉起主程序 —— 显示完成页，由玩家自己决定启动还是退出
                 win.UpdateStatus("更新完成");
                 win.UpdateProgress(100);
-                win.ShowDoneState(updated: true);
+                win.ShowDoneState(true, TargetVersion);
                 return true;
+            }
+            catch (OperationCanceledException)
+            {
+                Log("更新已取消。");
+                win.UpdateStatus("更新已取消。", true);
+                try { if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true); } catch { }
+                return false;
             }
             catch (Exception ex)
             {
@@ -163,6 +257,8 @@ namespace TrustNTE.Update
             }
         }
 
+        private sealed record FileAction(string RelPath, bool IsNew, string? BackupHash);
+
         private sealed class Params
         {
             public int? RestartFromPid;
@@ -170,6 +266,7 @@ namespace TrustNTE.Update
             public string? GithubUrl;
             public string? TencentUrl;
             public string? Sha256;
+            public string? ManifestToken;
         }
 
         private static Params ParseArgs(string[] args)
@@ -188,35 +285,52 @@ namespace TrustNTE.Update
                     p.TencentUrl = a[(a.IndexOf('=') + 1)..];
                 else if (a.StartsWith("--sha256=", StringComparison.Ordinal))
                     p.Sha256 = a[(a.IndexOf('=') + 1)..];
+                else if (a.StartsWith("--manifest=", StringComparison.Ordinal))
+                    p.ManifestToken = a[(a.IndexOf('=') + 1)..];
             }
             return p;
         }
 
-        private static async Task WaitMainExitedAsync(int? pid)
+        private static async Task<bool> WaitMainExitedAsync(int? pid)
         {
-            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            if (pid.HasValue)
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+            try
             {
-                try
+                if (pid.HasValue)
                 {
                     using var proc = Process.GetProcessById(pid.Value);
+                    if (!string.Equals(proc.ProcessName, "TrustNTE", StringComparison.OrdinalIgnoreCase))
+                        return true; // PID 已被复用，视为主程序已退出
                     await proc.WaitForExitAsync(cts.Token);
                 }
-                catch { }
-                return;
+                else
+                {
+                    foreach (var p in Process.GetProcessesByName("TrustNTE"))
+                        using (p) await p.WaitForExitAsync(cts.Token);
+                }
+
+                foreach (var name in new[] { "Nte-Dps", "Nte-Dps-Sidecar" })
+                    foreach (var p in Process.GetProcessesByName(name))
+                        using (p) await p.WaitForExitAsync(cts.Token);
+
+                return true;
             }
-            foreach (var p in Process.GetProcessesByName("TrustNTE"))
+            catch (OperationCanceledException)
             {
-                try { using (p) await p.WaitForExitAsync(cts.Token); } catch { }
+                return false;
+            }
+            catch (Exception)
+            {
+                return true; // 进程已不存在
             }
         }
 
-        private static async Task DownloadAsync(string url, string dest, UpdateWindow win)
+        private static async Task DownloadAsync(string url, string dest, UpdateWindow win, CancellationToken ct)
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("TrustNTE-Updater/1.0");
 
-            using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+            using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             if (!resp.IsSuccessStatusCode)
             {
                 if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
@@ -225,14 +339,15 @@ namespace TrustNTE.Update
             }
 
             long? total = resp.Content.Headers.ContentLength;
-            await using var src = await resp.Content.ReadAsStreamAsync();
+            await using var src = await resp.Content.ReadAsStreamAsync(ct);
             await using var dst = File.Create(dest);
             var buffer = new byte[81920];
             long read = 0;
             int n;
-            while ((n = await src.ReadAsync(buffer)) > 0)
+            while ((n = await src.ReadAsync(buffer, ct)) > 0)
             {
-                await dst.WriteAsync(buffer, 0, n);
+                ct.ThrowIfCancellationRequested();
+                await dst.WriteAsync(buffer.AsMemory(0, n), ct);
                 read += n;
                 if (total is > 0)
                 {
@@ -244,7 +359,29 @@ namespace TrustNTE.Update
             Log($"下载完成: {dest}");
         }
 
-        private static string ComputeSha256(string path)
+        private static void ValidateZip(string zipPath)
+        {
+            using var archive = ZipFile.OpenRead(zipPath);
+            int count = 0;
+            long total = 0;
+            foreach (var entry in archive.Entries)
+            {
+                count++;
+                if (count > 2000) throw new Exception("更新包条目数过多，已拒绝解压。");
+
+                string full = entry.FullName.Replace('\\', '/');
+                if (full.StartsWith("/", StringComparison.Ordinal) || full.Contains(":"))
+                    throw new Exception("更新包包含非法路径，已拒绝解压。");
+                if (full.Split('/').Any(s => s == ".."))
+                    throw new Exception("更新包包含路径穿越，已拒绝解压。");
+
+                total += entry.Length;
+                if (total > 2L * 1024 * 1024 * 1024)
+                    throw new Exception("更新包解压后体积超过 2GB，已拒绝解压。");
+            }
+        }
+
+        private static string ComputeFileSha256(string path)
         {
             using var sha = SHA256.Create();
             using var fs = File.OpenRead(path);
@@ -253,13 +390,17 @@ namespace TrustNTE.Update
 
         private static string NormalizeExtractRoot(string root)
         {
-            var dirs = Directory.GetDirectories(root);
-            var files = Directory.GetFiles(root);
+            var dirs = Directory.GetDirectories(root)
+                .Where(d => !string.Equals(Path.GetFileName(d), "__MACOSX", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            var files = Directory.GetFiles(root)
+                .Where(f => !string.Equals(Path.GetFileName(f), ".DS_Store", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
             if (dirs.Length == 1 && files.Length == 0) return dirs[0];
             return root;
         }
 
-        private static bool ReplaceFiles(string srcDir, string dstDir, string backupDir)
+        private static bool ReplaceFiles(string srcDir, string dstDir, string backupDir, List<FileAction> journal)
         {
             Directory.CreateDirectory(backupDir);
             bool allOk = true;
@@ -268,9 +409,10 @@ namespace TrustNTE.Update
             {
                 string rel = Path.GetRelativePath(srcDir, srcFile);
                 string fileName = Path.GetFileName(rel);
+                string[] parts = rel.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
                 if (SkipFileNames.Any(s => string.Equals(s, fileName, StringComparison.OrdinalIgnoreCase)) ||
-                    SkipDirNames.Any(d => string.Equals(rel.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)[0], d, StringComparison.OrdinalIgnoreCase)))
+                    SkipDirNames.Any(d => string.Equals(parts[0], d, StringComparison.OrdinalIgnoreCase)))
                     continue;
 
                 string dstFile = Path.Combine(dstDir, rel);
@@ -281,31 +423,15 @@ namespace TrustNTE.Update
                     string? dir = Path.GetDirectoryName(dstFile);
                     if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
 
-                    //   修改④ 自我更新：运行中的更新器不能被覆盖，但可以先改名腾位子
-                    if (string.Equals(fileName, UpdaterExeName, StringComparison.OrdinalIgnoreCase) && File.Exists(dstFile))
-                    {
-                        string oldSelf = Path.Combine(dstDir, UpdaterOldName);
-                        try { File.Delete(oldSelf); } catch { }
-                        try
-                        {
-                            File.Move(dstFile, oldSelf); // Windows 允许对运行中的 exe 改名
-                            Log("旧更新器已改名为 " + UpdaterOldName + "，准备装入新版。");
-                        }
-                        catch (Exception ex)
-                        {
-                            // 极罕见：放弃更新器自身，主程序照常更新（不触发整包回滚）
-                            Log($"更新器自我替换失败（保留旧版）：{ex.Message}");
-                            try { File.Move(oldSelf, dstFile); } catch { } // 尽力改回去，保证目录里始终有更新器
-                            continue;
-                        }
-                    }
-
-                    if (File.Exists(dstFile))
+                    bool existed = File.Exists(dstFile);
+                    string? backupHash = null;
+                    if (existed)
                     {
                         string bakFile = Path.Combine(backupDir, rel);
                         string? bakDir = Path.GetDirectoryName(bakFile);
                         if (!string.IsNullOrEmpty(bakDir)) Directory.CreateDirectory(bakDir);
                         File.Copy(dstFile, bakFile, true);
+                        backupHash = ComputeFileSha256(bakFile);
                     }
 
                     File.Copy(srcFile, tmp, true);
@@ -313,12 +439,19 @@ namespace TrustNTE.Update
                     if (File.Exists(dstFile))
                     {
                         try { File.Replace(tmp, dstFile, null, true); }
-                        catch (IOException) { File.Copy(tmp, dstFile, true); File.Delete(tmp); }
+                        catch (IOException ex)
+                        {
+                            Log($"原子替换失败，回退复制：{rel} -> {ex.Message}");
+                            File.Copy(tmp, dstFile, true);
+                            File.Delete(tmp);
+                        }
                     }
                     else
                     {
                         File.Move(tmp, dstFile);
                     }
+
+                    journal.Add(new FileAction(rel, !existed, backupHash));
                 }
                 catch (Exception ex)
                 {
@@ -331,19 +464,44 @@ namespace TrustNTE.Update
             return allOk;
         }
 
-        private static void Rollback(string backupDir, string dstDir)
+        private static (bool Ok, List<string> Errors) Rollback(
+            List<FileAction> journal, string backupDir, string dstDir)
         {
-            if (!Directory.Exists(backupDir)) return;
-            foreach (var bakFile in Directory.EnumerateFiles(backupDir, "*", SearchOption.AllDirectories))
+            var errors = new List<string>();
+            for (int i = journal.Count - 1; i >= 0; i--)
             {
-                string rel = Path.GetRelativePath(backupDir, bakFile);
-                string dstFile = Path.Combine(dstDir, rel);
-                try { File.Copy(bakFile, dstFile, true); }
-                catch (Exception ex) { Log($"回滚失败: {rel} -> {ex.Message}"); }
+                var action = journal[i];
+                string dstFile = Path.Combine(dstDir, action.RelPath);
+                try
+                {
+                    if (action.IsNew)
+                    {
+                        if (File.Exists(dstFile)) File.Delete(dstFile);
+                        continue;
+                    }
+
+                    string bakFile = Path.Combine(backupDir, action.RelPath);
+                    if (!File.Exists(bakFile))
+                    {
+                        errors.Add($"{action.RelPath}: 备份缺失");
+                        continue;
+                    }
+
+                    File.Copy(bakFile, dstFile, true);
+                    if (!string.IsNullOrEmpty(action.BackupHash) &&
+                        !string.Equals(ComputeFileSha256(dstFile), action.BackupHash, StringComparison.OrdinalIgnoreCase))
+                        errors.Add($"{action.RelPath}: 回滚校验失败");
+                }
+                catch (Exception ex)
+                {
+                    Log($"回滚失败: {action.RelPath} -> {ex.Message}");
+                    errors.Add($"{action.RelPath}: {ex.Message}");
+                }
             }
+            return (errors.Count == 0, errors);
         }
 
-        //   修改⑤ 保留方法但不再被自动调用（完成页"启动 TrustNTE"按钮接管启动职责）
+        // 保留方法但不再自动拉起主程序 —— 由完成页按钮接管。
         public static void RestartMain()
         {
             var mainExe = Path.Combine(AppContext.BaseDirectory, "TrustNTE.exe");
@@ -363,9 +521,13 @@ namespace TrustNTE.Update
         {
             try
             {
-                string logDir = Path.Combine(AppContext.BaseDirectory, "log");
-                Directory.CreateDirectory(logDir);
-                File.AppendAllText(Path.Combine(logDir, $"update_{DateTime.Now:yyyyMMdd_HHmmss}.log"), $"[{DateTime.Now:HH:mm:ss}] {msg}\n");
+                if (string.IsNullOrEmpty(_logPath))
+                {
+                    string logDir = Path.Combine(WorkRoot, "Logs");
+                    Directory.CreateDirectory(logDir);
+                    _logPath = Path.Combine(logDir, $"update_{DateTime.Now:yyyyMMdd_HHmmss}.log");
+                }
+                File.AppendAllText(_logPath, $"[{DateTime.Now:HH:mm:ss}] {msg}\n");
             }
             catch { }
         }

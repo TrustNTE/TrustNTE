@@ -22,7 +22,7 @@ namespace TrustNTE.ViewModels.Pages
         private static readonly Rect UidOcrRoi = new Rect(3, 1051, 193, 27);
 
         /// <summary>
-        /// 驾驶提示 ROI（1139, 547, 133x80）。【临时测试用，测完删除】
+        /// 驾驶提示 ROI（1139, 547, 133x80）。
         /// </summary>
         private static readonly Rect DriveHintRoi = new Rect(1139, 547, 133, 80);
 
@@ -151,7 +151,7 @@ namespace TrustNTE.ViewModels.Pages
         }
 
         /// <summary>
-        /// 【临时】识别到"驾驶"提示后发送后台 F 键。测完整个方法删除。
+        /// 识别到"驾驶"提示后发送后台 F 键。测完整个方法删除。
         /// </summary>
         [RelayCommand]
         private async Task TestDriveFAsync()

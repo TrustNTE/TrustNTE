@@ -29,6 +29,13 @@ namespace TrustNTE.Services
         private static readonly Rect EnterGameRoi = new(898, 912, 124, 41);
         private static readonly Rect UidRoi = new(1, 1060, 34, 20);
 
+        // 日志驱动模式下使用的固定按钮中心（无截图模板）。
+        // 启动器按 1280 宽设计；游戏内按钮按 1920x1080 归一化。
+        private const float LauncherButtonDesignX = 1109f;
+        private const float LauncherButtonDesignY = 635f;
+        private const float EnterGameDesignX = 960f;
+        private const float EnterGameDesignY = 932f;
+
         private const string LauncherClass = "Qt51517QWindowOwnDC";
         private const string LauncherTitle = "NTEGame";
 
@@ -36,7 +43,7 @@ namespace TrustNTE.Services
         [DllImport("user32.dll")] private static extern bool SetCursorPos(int X, int Y);
         [DllImport("user32.dll")] private static extern void mouse_event(uint dwFlags, int dx, int dy, uint dwData, UIntPtr dwExtraInfo);
         [DllImport("user32.dll")] private static extern bool ClientToScreen(IntPtr hWnd, ref POINT lpPoint);
-        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hWnd); // [A7] 句柄有效性检查
+        [DllImport("user32.dll")] private static extern bool IsWindow(IntPtr hWnd); // 句柄有效性检查
 
         [StructLayout(LayoutKind.Sequential)]
         private struct POINT { public int X; public int Y; }
@@ -47,6 +54,7 @@ namespace TrustNTE.Services
         private readonly NteGameStateTemplateService _tpl;
         private readonly ScreenCapturer _screen = new();
         private readonly NteRenderContextManager _renderCtx;
+        private readonly NteLauncherLogReader _launcherLog;
 
         public SupervisorState State { get; private set; } = SupervisorState.Idle;
         public event Action<SupervisorState>? OnStateChanged;
@@ -55,6 +63,7 @@ namespace TrustNTE.Services
         private int _restartCount;
         private DateTime _lastRetryClick = DateTime.MinValue;
         private DateTime _lastEnterClick = DateTime.MinValue;
+        private bool _enterLogClicked;
         private int _inspecting;
 
         // 监管器记住的最新游戏句柄。崩溃重启后调用方手里的句柄是旧的，
@@ -69,10 +78,12 @@ namespace TrustNTE.Services
         public Func<bool>? ShouldAbortRestart { get; set; }
 
         public GameSupervisorService(ILogService log, IInputRouter router, IGameService gameService,
-            NteGameStateTemplateService tpl, NteRenderContextManager renderCtx)
+            NteGameStateTemplateService tpl, NteRenderContextManager renderCtx,
+            NteLauncherLogReader launcherLog)
         {
             _renderCtx = renderCtx;
             _log = log; _router = router; _gameService = gameService; _tpl = tpl;
+            _launcherLog = launcherLog;
         }
 
         private void SetState(SupervisorState s) { if (State != s) { State = s; OnStateChanged?.Invoke(s); } }
@@ -176,6 +187,12 @@ namespace TrustNTE.Services
             long startTs = DateTimeOffset.Now.ToUnixTimeSeconds();
             int cooldown = 0;
             bool sizeLogged = false;
+            bool launcherClickSent = false;
+            bool? lastNeedUpdate = null;
+            bool warnedNoAutoUpdate = false;
+
+            _launcherLog.Bind(config.GamePath);
+            _log.LogInfo($"[监管器][启动日志] {_launcherLog.StatusText}");
 
             while (!token.IsCancellationRequested)
             {
@@ -202,101 +219,160 @@ namespace TrustNTE.Services
                     await Task.Delay(500, token);
                 }
 
-                using Mat? frame = _screen.Capture(lh, "PrintWindow");
-                if (frame == null || frame.Empty() || frame.Width < 800) { await Task.Delay(500, token); continue; }
-
-                // 每 5 秒保存一次截图，debug排查时启用即可
-                //if (DateTime.Now.Second % 5 == 0)
-                //{
-                //  Cv2.ImWrite("debug_launcher.png", frame);
-                // }
-
-                double s = frame.Width / LauncherDesignWidth;
-                if (!sizeLogged)
-                {
-                    sizeLogged = true;
-                    _log.LogInfo($"[监管器] 启动器客户区 {frame.Width}x{frame.Height}，缩放系数 {s:F2}");
-                }
-
-                // 计算图标 ROI
-                var roi = new Rect((int)(LauncherBtnRoi.X * s), (int)(LauncherBtnRoi.Y * s),
-                                   (int)(LauncherBtnRoi.Width * s), (int)(LauncherBtnRoi.Height * s));
-
-                // 计算文字 ROI
-                var textRoi = new Rect((int)(LauncherTextRoi.X * s), (int)(LauncherTextRoi.Y * s),
-                                       (int)(LauncherTextRoi.Width * s), (int)(LauncherTextRoi.Height * s));
-
-                if (roi.Right > frame.Width || roi.Bottom > frame.Height || textRoi.Right > frame.Width || textRoi.Bottom > frame.Height)
+                if (!NativeMethods.GetClientRect(lh, out var client) || client.Right - client.Left < 800)
                 {
                     await Task.Delay(500, token);
                     continue;
                 }
 
-                if (cooldown <= 0)
+                int clientWidth = client.Right - client.Left;
+                int clientHeight = client.Bottom - client.Top;
+                double s = clientWidth / LauncherDesignWidth;
+                if (s <= 0) s = 1;
+                if (!sizeLogged)
                 {
-                    var r = _tpl.MatchAny(frame, roi, "Nte_ContinueDownload");
-                    if (r != null)
+                    sizeLogged = true;
+                    _log.LogInfo($"[监管器] 启动器客户区 {clientWidth}x{clientHeight}，缩放系数 {s:F2}");
+                }
+
+                var snap = _launcherLog.Refresh();
+
+                if (snap.LogAvailable)
+                {
+                    // ===== 主路径：读 NTEGame.log，不截图、不匹配模板 =====
+                    if (snap.GameStarted)
                     {
-                        ClickLauncher(lh, r.Value, s);
-                        _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}]继续下载游戏");
-                        cooldown = 5;
+                        _log.Log($"[异环启动器][日志] 游戏进程已启动 (PID {snap.GamePid})，等待游戏窗口…");
+                        var gh = await _gameService.WaitForGameWindowAsync(token);
+                        if (gh != IntPtr.Zero) { _latestGameHwnd = gh; SetState(SupervisorState.Running); }
+                        return gh;
                     }
-                    else if ((r = _tpl.MatchAny(frame, roi, "Nte_StartUpdate")) != null)
+
+                    if (lastNeedUpdate != snap.NeedUpdate)
                     {
-                        if (!config.AutoUpdateGame) { _log.LogWarning("[异环启动器] 检测到更新，自动更新未开启"); await Task.Delay(3000, token); }
-                        else
+                        launcherClickSent = false;
+                        warnedNoAutoUpdate = false;
+                        lastNeedUpdate = snap.NeedUpdate;
+                    }
+
+                    if (snap.Updating)
+                    {
+                        if (State != SupervisorState.Updating)
+                            _log.Log("[异环启动器][日志] 游戏资源更新进行中…");
+                        SetState(SupervisorState.Updating);
+                    }
+                    else if (cooldown <= 0 && !launcherClickSent)
+                    {
+                        if (snap.NeedUpdate)
+                        {
+                            if (!config.AutoUpdateGame)
+                            {
+                                if (!warnedNoAutoUpdate)
+                                {
+                                    _log.LogWarning("[异环启动器] 日志检测到游戏需要更新，自动更新未开启");
+                                    warnedNoAutoUpdate = true;
+                                }
+                            }
+                            else
+                            {
+                                ClickLauncherByLog(lh, s);
+                                _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}][日志] 点击更新游戏");
+                                SetState(SupervisorState.Updating);
+                                launcherClickSent = true;
+                                cooldown = 10;
+                            }
+                        }
+                        else if (snap.LauncherReady)
+                        {
+                            ClickLauncherByLog(lh, s);
+                            _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}][日志] 点击开始游戏");
+                            launcherClickSent = true;
+                            cooldown = 10;
+                        }
+                    }
+                }
+                else
+                {
+                    // ===== 兜底：老逻辑，截图 + 模板匹配 =====
+                    using Mat? frame = _screen.Capture(lh, "PrintWindow");
+                    if (frame == null || frame.Empty() || frame.Width < 800) { await Task.Delay(500, token); continue; }
+
+                    var roi = new Rect((int)(LauncherBtnRoi.X * s), (int)(LauncherBtnRoi.Y * s),
+                                       (int)(LauncherBtnRoi.Width * s), (int)(LauncherBtnRoi.Height * s));
+                    var textRoi = new Rect((int)(LauncherTextRoi.X * s), (int)(LauncherTextRoi.Y * s),
+                                           (int)(LauncherTextRoi.Width * s), (int)(LauncherTextRoi.Height * s));
+
+                    if (roi.Right > frame.Width || roi.Bottom > frame.Height || textRoi.Right > frame.Width || textRoi.Bottom > frame.Height)
+                    {
+                        await Task.Delay(500, token);
+                        continue;
+                    }
+
+                    if (cooldown <= 0)
+                    {
+                        var r = _tpl.MatchAny(frame, roi, "Nte_ContinueDownload");
+                        if (r != null)
                         {
                             ClickLauncher(lh, r.Value, s);
-                            _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}]点击更新游戏");
-                            SetState(SupervisorState.Updating);
+                            _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}]继续下载游戏");
+                            cooldown = 5;
+                        }
+                        else if ((r = _tpl.MatchAny(frame, roi, "Nte_StartUpdate")) != null)
+                        {
+                            if (!config.AutoUpdateGame) { _log.LogWarning("[异环启动器] 检测到更新，自动更新未开启"); await Task.Delay(3000, token); }
+                            else
+                            {
+                                ClickLauncher(lh, r.Value, s);
+                                _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}]点击更新游戏");
+                                SetState(SupervisorState.Updating);
+                                await Task.Delay(3000, token);
+                                cooldown = 5;
+                            }
+                        }
+                        else if ((r = _tpl.MatchAny(frame, roi, "Nte_StartGame")) != null)
+                        {
+                            ClickLauncher(lh, r.Value, s);
+                            _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}]点击开始游戏");
                             await Task.Delay(3000, token);
                             cooldown = 5;
                         }
-                    }
-                    else if ((r = _tpl.MatchAny(frame, roi, "Nte_StartGame")) != null)
-                    {
-                        ClickLauncher(lh, r.Value, s);
-                        _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}]点击开始游戏");
-                        await Task.Delay(3000, token);
-                        cooldown = 5;
-                    }
-                    else if (_tpl.MatchAny(frame, roi, "Nte_PauseDownload") != null)
-                    {
-                        _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}]启动器游戏更新中·····");
-                        SetState(SupervisorState.Updating);
-                        await Task.Delay(3000, token);
-                    }
-                    // 文字区域匹配“开始游戏”
-                    else if ((r = _tpl.MatchAny(frame, textRoi, "Nte_TextStartGame")) != null)
-                    {
-                        int cx = r.Value.X + r.Value.Width / 2;
-                        int cy = r.Value.Y + r.Value.Height / 2;
-                        NativeMethods.SetForegroundWindow(lh);
-                        _router.Click(lh, cx, cy, true);
-                        _log.Log($"【日志输出】[启动器][{_router.CurrentDrive.ToConfigString()}]点击开始游戏");
-                        await Task.Delay(3000, token);
-                        cooldown = 5;
-                    }
-                    // 文字区域匹配“开始更新”
-                    else if ((r = _tpl.MatchAny(frame, textRoi, "Nte_TextStartUpdate")) != null)
-                    {
-                        if (!config.AutoUpdateGame)
+                        else if (_tpl.MatchAny(frame, roi, "Nte_PauseDownload") != null)
                         {
-                            _log.LogWarning("[异环启动器] 检测到文字更新，自动更新未开启");
+                            _log.Log($"[异环启动器][{_router.CurrentDrive.ToConfigString()}]启动器游戏更新中·····");
+                            SetState(SupervisorState.Updating);
                             await Task.Delay(3000, token);
                         }
-                        else
+                        else if ((r = _tpl.MatchAny(frame, textRoi, "Nte_TextStartGame")) != null)
                         {
                             int cx = r.Value.X + r.Value.Width / 2;
                             int cy = r.Value.Y + r.Value.Height / 2;
                             NativeMethods.SetForegroundWindow(lh);
                             _router.Click(lh, cx, cy, true);
-                            _log.Log($"【日志输出】[启动器][{_router.CurrentDrive.ToConfigString()}]点击更新游戏");
-                            SetState(SupervisorState.Updating);
+                            _log.Log($"【日志输出】[启动器][{_router.CurrentDrive.ToConfigString()}]点击开始游戏");
                             await Task.Delay(3000, token);
+                            cooldown = 5;
+                        }
+                        else if ((r = _tpl.MatchAny(frame, textRoi, "Nte_TextStartUpdate")) != null)
+                        {
+                            if (!config.AutoUpdateGame)
+                            {
+                                _log.LogWarning("[异环启动器] 检测到文字更新，自动更新未开启");
+                                await Task.Delay(3000, token);
+                            }
+                            else
+                            {
+                                int cx = r.Value.X + r.Value.Width / 2;
+                                int cy = r.Value.Y + r.Value.Height / 2;
+                                NativeMethods.SetForegroundWindow(lh);
+                                _router.Click(lh, cx, cy, true);
+                                _log.Log($"【日志输出】[启动器][{_router.CurrentDrive.ToConfigString()}]点击更新游戏");
+                                SetState(SupervisorState.Updating);
+                                await Task.Delay(3000, token);
+                            }
                         }
                     }
                 }
+
                 if (cooldown > 0) cooldown--;
                 await Task.Delay(500, token);
             }
@@ -307,6 +383,17 @@ namespace TrustNTE.Services
         {
             int x = matchRectFull.X + matchRectFull.Width / 2 + (int)Math.Round(BtnOffsetX * s);
             int y = matchRectFull.Y + matchRectFull.Height / 2;
+            NativeMethods.SetForegroundWindow(lh);
+            _router.Click(lh, x, y, true);
+        }
+
+        /// <summary>
+        /// 日志驱动模式：不截图、不匹配模板，按设计坐标缩放后直接点启动器主按钮。
+        /// </summary>
+        private void ClickLauncherByLog(IntPtr lh, double s)
+        {
+            int x = (int)Math.Round(LauncherButtonDesignX * s);
+            int y = (int)Math.Round(LauncherButtonDesignY * s);
             NativeMethods.SetForegroundWindow(lh);
             _router.Click(lh, x, y, true);
         }
@@ -323,11 +410,16 @@ namespace TrustNTE.Services
             if (Interlocked.Exchange(ref _inspecting, 1) != 0) return;
             try
             {
-                if (!_inGameConfirmed && _tpl.MatchAny(frame, UidRoi, "uid", 0.75) != null)
+                var logSnap = _launcherLog.Refresh();
+                bool inGameByLog = logSnap.LogAvailable && logSnap.InGame;
+                bool inGameByTemplate = !logSnap.LogAvailable && _tpl.MatchAny(frame, UidRoi, "uid", 0.75) != null;
+
+                if (!_inGameConfirmed && (inGameByLog || inGameByTemplate))
                 {
-                    _inGameConfirmed = true; _restartCount = 0;
+                    _inGameConfirmed = true; _restartCount = 0; _enterLogClicked = false;
                     SetState(SupervisorState.Running);
-                    _log.Log($"[异环UE5][{_router.CurrentDrive.ToConfigString()}]识别到玩家uid成功进入游戏");
+                    _log.Log($"[异环UE5][{_router.CurrentDrive.ToConfigString()}]" +
+                             (inGameByLog ? "日志 setRoleInfo 确认进入游戏" : "识别到玩家uid成功进入游戏"));
                     await ResumePendingTasksAsync(config);
                 }
 
@@ -348,15 +440,30 @@ namespace TrustNTE.Services
 
                     ForcePhysicalClick(gameHwnd, retry.X + retry.Width / 2, retry.Y + retry.Height / 2);
                     _inGameConfirmed = false;
+                    _enterLogClicked = false;
                 }
 
-                if (!_inGameConfirmed && (DateTime.Now - _lastEnterClick).TotalSeconds > 3 &&
-                    _tpl.MatchAny(frame, EnterGameRoi, "Nte_EnterGame") is Rect enter)
+                if (!_inGameConfirmed && (DateTime.Now - _lastEnterClick).TotalSeconds > 3)
                 {
-                    _lastEnterClick = DateTime.Now;
-                    _log.Log($"[异环UE5][物理点击]点击进入游戏");
-                    ForcePhysicalClick(gameHwnd, enter.X + enter.Width / 2, enter.Y + enter.Height / 2);
-                    await Task.Delay(2500, token);
+                    if (logSnap.LogAvailable)
+                    {
+                        // 日志模式：游戏窗口就绪、尚未登录成功时，按固定坐标点一次“进入游戏”。
+                        if (!_enterLogClicked && logSnap.GameWindowReady && !logSnap.LoginSuccess && !logSnap.InGame)
+                        {
+                            _enterLogClicked = true;
+                            _lastEnterClick = DateTime.Now;
+                            _log.Log($"[异环UE5][日志][物理点击]点击进入游戏");
+                            ForcePhysicalClick(gameHwnd, (int)Math.Round(EnterGameDesignX), (int)Math.Round(EnterGameDesignY));
+                            await Task.Delay(2500, token);
+                        }
+                    }
+                    else if (_tpl.MatchAny(frame, EnterGameRoi, "Nte_EnterGame") is Rect enter)
+                    {
+                        _lastEnterClick = DateTime.Now;
+                        _log.Log($"[异环UE5][物理点击]点击进入游戏");
+                        ForcePhysicalClick(gameHwnd, enter.X + enter.Width / 2, enter.Y + enter.Height / 2);
+                        await Task.Delay(2500, token);
+                    }
                 }
             }
             finally { Interlocked.Exchange(ref _inspecting, 0); }
@@ -372,11 +479,16 @@ namespace TrustNTE.Services
             hwnd = ResolveLiveHwnd(hwnd);
             if (hwnd == IntPtr.Zero) return;
 
-            if (!_inGameConfirmed && _tpl.MatchAny(frame, UidRoi, "uid", 0.75) != null)
+            var logSnap = _launcherLog.Refresh();
+            bool inGameByLog = logSnap.LogAvailable && logSnap.InGame;
+            bool inGameByTemplate = !logSnap.LogAvailable && _tpl.MatchAny(frame, UidRoi, "uid", 0.75) != null;
+
+            if (!_inGameConfirmed && (inGameByLog || inGameByTemplate))
             {
-                _inGameConfirmed = true; _restartCount = 0;
+                _inGameConfirmed = true; _restartCount = 0; _enterLogClicked = false;
                 SetState(SupervisorState.Running);
-                _log.Log($"[守护][异环UE5][{_router.CurrentDrive.ToConfigString()}]识别到玩家uid成功进入游戏");
+                _log.Log($"[守护][异环UE5][{_router.CurrentDrive.ToConfigString()}]" +
+                         (inGameByLog ? "日志 setRoleInfo 确认进入游戏" : "识别到玩家uid成功进入游戏"));
                 await ResumePendingTasksAsync(config);
                 return;
             }
@@ -391,16 +503,30 @@ namespace TrustNTE.Services
                 SetState(SupervisorState.Reconnecting);
                 ForcePhysicalClick(hwnd, retry.X + retry.Width / 2, retry.Y + retry.Height / 2);
                 _inGameConfirmed = false;
+                _enterLogClicked = false;
                 return;
             }
 
-            if (!_inGameConfirmed && (DateTime.Now - _lastEnterClick).TotalSeconds > 3 &&
-                _tpl.MatchAny(frame, EnterGameRoi, "Nte_EnterGame") is Rect enter)
+            if (!_inGameConfirmed && (DateTime.Now - _lastEnterClick).TotalSeconds > 3)
             {
-                _lastEnterClick = DateTime.Now;
-                _log.Log($"[守护][异环UE5][物理点击]点击进入游戏");
-                ForcePhysicalClick(hwnd, enter.X + enter.Width / 2, enter.Y + enter.Height / 2);
-                await Task.Delay(2500, token);
+                if (logSnap.LogAvailable)
+                {
+                    if (!_enterLogClicked && logSnap.GameWindowReady && !logSnap.LoginSuccess && !logSnap.InGame)
+                    {
+                        _enterLogClicked = true;
+                        _lastEnterClick = DateTime.Now;
+                        _log.Log($"[守护][异环UE5][日志][物理点击]点击进入游戏");
+                        ForcePhysicalClick(hwnd, (int)Math.Round(EnterGameDesignX), (int)Math.Round(EnterGameDesignY));
+                        await Task.Delay(2500, token);
+                    }
+                }
+                else if (_tpl.MatchAny(frame, EnterGameRoi, "Nte_EnterGame") is Rect enter)
+                {
+                    _lastEnterClick = DateTime.Now;
+                    _log.Log($"[守护][异环UE5][物理点击]点击进入游戏");
+                    ForcePhysicalClick(hwnd, enter.X + enter.Width / 2, enter.Y + enter.Height / 2);
+                    await Task.Delay(2500, token);
+                }
             }
         }
 

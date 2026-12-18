@@ -5,42 +5,32 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:helpers="clr-namespace:TrustNTE.Helpers"
+             xmlns:controls="clr-namespace:TrustNTE.Views.Controls"
              mc:Ignorable="d"
              d:DesignHeight="600" d:DesignWidth="900"
              Foreground="{ui:ThemeResource TextFillColorPrimaryBrush}">
-    <Grid>
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                <ui:SymbolIcon Symbol="Star24" FontSize="22" Margin="0,0,10,0" />
-                <TextBlock Text="{helpers:Trans '鱼获大作战'}" FontSize="20" FontWeight="SemiBold" />
+
+    <!-- 鱼获大作战行内展开设置：捕鱼次数 + 鱼池清空后决策。
+         卡片外壳与展开动画由版本活动列表行的 CardExpander 提供，此处只放设置行。
+         启动/停止在列表行内，不在此重复。 -->
+    <StackPanel>
+        <!-- 捕鱼次数 -->
+        <controls:SettingItem Title="{helpers:Trans '捕鱼次数'}" Description="{helpers:Trans '识别到「点击空白继续」结束一轮时自动 +1'}"
+                              Margin="16,10,16,0">
+            <StackPanel Orientation="Horizontal">
+                <ui:TextBlock Text="{Binding Runner.FishCount}" VerticalAlignment="Center" FontSize="16" FontWeight="Bold" MinWidth="40" />
+                <ui:Button Content="{helpers:Trans '清空次数'}" Command="{Binding ClearFishCountCommand}" Appearance="Secondary" Margin="12,0,0,0" />
             </StackPanel>
+        </controls:SettingItem>
 
-            <!-- 启动/停止：文案和图标都随 Runner.IsRunning 切换 -->
-            <Button MinWidth="120" MinHeight="36" HorizontalAlignment="Center" Margin="0,24,0,0"
-                    Command="{Binding Runner.ToggleCommand}">
-                <StackPanel Orientation="Horizontal">
-                    <ui:SymbolIcon Margin="0,0,6,0">
-                        <ui:SymbolIcon.Style>
-                            <Style TargetType="ui:SymbolIcon">
-                                <Setter Property="Symbol" Value="Play24" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Runner.IsRunning}" Value="True">
-                                        <Setter Property="Symbol" Value="Stop24" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </ui:SymbolIcon.Style>
-                    </ui:SymbolIcon>
-                    <TextBlock Text="{Binding Runner.ToggleText}" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
-
-            <TextBlock Text="{helpers:Trans '启动后自动识别鱼群并选择武器：鱼叉 / 渔网 / 鱼雷'}"
-                       FontSize="12" Margin="0,16,0,0" HorizontalAlignment="Center"
-                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
-            <TextBlock Text="{helpers:Trans '运行日志见主界面日志面板'}"
-                       FontSize="12" Margin="0,4,0,0" HorizontalAlignment="Center"
-                       Foreground="{ui:ThemeResource TextFillColorSecondaryBrush}" />
-        </StackPanel>
-    </Grid>
+        <!-- 鱼池清空后决策 -->
+        <Separator Margin="0,10" BorderThickness="0,1,0,0" />
+        <controls:SettingItem Title="{helpers:Trans '鱼池清空后决策'}" Description="{helpers:Trans '识别到「鱼池已空」后执行的操作（可同时开启）'}"
+                              Margin="16,0,16,12">
+            <StackPanel Orientation="Horizontal">
+                <ui:ToggleSwitch IsChecked="{Binding Config.ShutdownOnPondEmpty}" Content="{helpers:Trans '关机'}" Margin="0,0,20,0" VerticalAlignment="Center" />
+                <ui:ToggleSwitch IsChecked="{Binding Config.StopOnPondEmpty}" Content="{helpers:Trans '停止捕鱼大作战'}" VerticalAlignment="Center" />
+            </StackPanel>
+        </controls:SettingItem>
+    </StackPanel>
 </UserControl>

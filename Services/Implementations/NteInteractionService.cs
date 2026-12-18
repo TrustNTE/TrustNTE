@@ -149,7 +149,7 @@ namespace TrustNTE.Services.Implementations
             }
         }
 
-        // [新增] 只发按下消息，不阻塞。供钓鱼控条等需要持续按住的场景使用。
+        // 只发按下消息，不阻塞。供钓鱼控条等需要持续按住的场景使用。
         public void NteKeyDown(IntPtr hwnd, int virtualKey)
         {
             if (hwnd == IntPtr.Zero) return;
@@ -162,7 +162,7 @@ namespace TrustNTE.Services.Implementations
             }
         }
 
-        // [新增] 只发抬起消息，不阻塞。与 NteKeyDown 配对使用。
+        // 只发抬起消息，不阻塞。与 NteKeyDown 配对使用。
         public void NteKeyUp(IntPtr hwnd, int virtualKey)
         {
             if (hwnd == IntPtr.Zero) return;
@@ -174,7 +174,7 @@ namespace TrustNTE.Services.Implementations
             }
         }
 
-        // [新增] 只发鼠标按下消息，不阻塞。配合 NteMouseUp 用于长按场景（如持续拖拽/蓄力）。
+        // 只发鼠标按下消息，不阻塞。配合 NteMouseUp 用于长按场景（如持续拖拽/蓄力）。
         //        首次按下时记录光标位置，抬起时还原（对齐 NteClick 的 shouldRestore 语义）。
         public void NteMouseDown(IntPtr hwnd, int clientX, int clientY, bool isLeft = true)
         {
@@ -204,7 +204,7 @@ namespace TrustNTE.Services.Implementations
             }
         }
 
-        // [新增] 只发鼠标抬起消息，不阻塞。与 NteMouseDown 配对使用；抬起后还原长按期间的光标。
+        // 只发鼠标抬起消息，不阻塞。与 NteMouseDown 配对使用；抬起后还原长按期间的光标。
         public void NteMouseUp(IntPtr hwnd, int clientX, int clientY, bool isLeft = true)
         {
             if (hwnd == IntPtr.Zero) return;

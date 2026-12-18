@@ -13,6 +13,7 @@
     "1036": { "attribute": "咒", "avatar": "res/images/characters/player_canhong.png", "codename": "zankou", "name_en": "zankou", "name_zh": "残虹", "verified": true },
     "1039": { "attribute": "魂", "avatar": "res/images/characters/player_027.png", "codename": "Fadia", "name_en": "Fadia", "name_zh": "法帝娅", "verified": true },
     "1042": { "attribute": "魂", "avatar": "res/images/characters/player_heiyu.png", "codename": "BlackBird", "name_en": "BlackBird", "name_zh": "黑羽", "verified": true },
+    "1044": { "attribute": "咒", "avatar": "res/images/characters/200_Fashion_1044_0.png", "codename": "Eri", "name_en": "Eri", "name_zh": "绘莉", "verified": true },
     "1046": { "attribute": "光", "avatar": "res/images/characters/player_046.png", "codename": "Male", "name_en": "Male", "name_zh": "「零」", "verified": true },
     "1051": { "attribute": "光", "avatar": "res/images/characters/player_009.png", "codename": "Female", "name_en": "Female", "name_zh": "「零」", "verified": true },
     "1052": { "attribute": "光", "avatar": "res/images/characters/player_013.png", "codename": "Jin", "name_en": "Jin", "name_zh": "浔", "verified": true },
@@ -27,6 +28,7 @@
     "1074": { "attribute": "暗", "avatar": "res/images/characters/200_Fashion_1074_0.png", "codename": "exe", "name_en": "exe", "name_zh": "Exe", "verified": true },
     "1075": { "attribute": "灵", "avatar": "res/images/characters/player_yiluoyi.png", "codename": "Oneiroi", "name_en": "Oneiroi", "name_zh": "伊洛伊", "verified": true },
     "1076": { "attribute": "光", "avatar": "res/images/characters/player_zhenhong.png", "codename": "shinku", "name_en": "shinku", "name_zh": "真红", "verified": true },
+    "1078": { "attribute": "魂", "avatar": "res/images/characters/Characterawaken_Nitsa_100.png", "codename": "Nitsa", "name_en": "Nitsa", "name_zh": "妮夏", "verified": true },
     "1090": { "attribute": "光", "avatar": "res/images/characters/200_Fashion_1090_0.png", "codename": "elyms", "name_en": "elyms", "name_zh": "曳尔沐", "verified": true },
     "1091": { "attribute": "灵", "avatar": "res/images/characters/player_lingke.png", "codename": "radio", "name_en": "radio", "name_zh": "安魂曲", "verified": true }
   }
