@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
 using System;
-using Microsoft.Win32;
 using TrustNTE.Helpers;
 
 namespace TrustNTE.ViewModels.Pages
@@ -10,8 +9,9 @@ namespace TrustNTE.ViewModels.Pages
         [RelayCommand]
         private void BrowseGamePath()
         {
-            var dialog = new OpenFileDialog { Title = "请选择异环启动器", Filter = "可执行文件 (*.exe)|*.exe" };
-            if (dialog.ShowDialog() == true) GamePath = dialog.FileName;
+            // 文件对话框经服务弹出：VM 不再引用 Microsoft.Win32 的对话框类型，单测可以替换
+            var path = _fileDialogService.PickOpenFile("可执行文件 (*.exe)|*.exe", title: "请选择异环启动器");
+            if (path != null) GamePath = path;
         }
 
         [RelayCommand]

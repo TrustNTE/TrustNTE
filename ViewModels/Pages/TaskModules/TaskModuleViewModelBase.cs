@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using Microsoft.Extensions.DependencyInjection;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -18,13 +17,17 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
         protected readonly IConfigService _configService; // 配置服务上移到基类
         protected readonly string _taskName;
 
+        // UI 线程切换统一走 IDispatcherService：基类不再直接触碰 Application.Current.Dispatcher，
+        // 这样任务模块 VM 在没有 WPF Application 的环境（单元测试）里也能完整跑一遍启停流程。
+        protected readonly IDispatcherService _dispatcherService;
+
         private CancellationTokenSource? _cts;
         private Task? _execTask;
 
-        // 互斥协调器（可选依赖：App 未注册时为 null，自动跳过清场）
-        // 服务定位器改构造注入，本阶段不动
-        private TaskLaneCoordinator? _coordinator;
-        private TaskLaneCoordinator? Coordinator => _coordinator ??= App.ServiceProvider?.GetService<TaskLaneCoordinator>();
+        // 互斥协调器：由派生类经构造函数显式传入，依赖关系在构造签名里可见，不再从全局容器隐式取用。
+        // 保留可空语义：个别宿主（如单测）不需要清场时可以传 null，启动时自动跳过清场。
+        private readonly TaskLaneCoordinator? _coordinator;
+        private TaskLaneCoordinator? Coordinator => _coordinator;
 
         // 配置绑定登记：绑定的配置实例 + 写回委托
         private readonly List<INotifyPropertyChanged> _boundConfigs = new();
@@ -35,11 +38,14 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
         [ObservableProperty]
         private bool _isRunning;
 
-        protected TaskModuleViewModelBase(ILogService logService, IConfigService configService, string taskName)
+        protected TaskModuleViewModelBase(ILogService logService, IConfigService configService, string taskName,
+            IDispatcherService dispatcherService, TaskLaneCoordinator? laneCoordinator = null)
         {
             _logService = logService;
             _configService = configService;
             _taskName = taskName;
+            _dispatcherService = dispatcherService;
+            _coordinator = laneCoordinator;
         }
 
         protected abstract Task ExecuteTaskAsync(CancellationToken token);
@@ -140,8 +146,8 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
                     finally
                     {
                         TaskRuntimeRegistry.Unregister(this);
-                        // 真正的退出才切 UI
-                        System.Windows.Application.Current?.Dispatcher.Invoke(() => { IsRunning = false; });
+                        // 真正的退出才切 UI；调度服务在应用关闭阶段会直接忽略调用，不会卡住后台线程
+                        _dispatcherService.Invoke(() => IsRunning = false);
                         cts.Dispose(); // 只释放自己的
                         if (ReferenceEquals(_cts, cts)) _cts = null; // 只清自己的
                     }
@@ -184,23 +190,27 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
         public bool TryStart()
         {
             if (IsRunning) return false;
-            var dispatcher = System.Windows.Application.Current?.Dispatcher;
-            if (dispatcher == null) return false;
 
-            return dispatcher.Invoke(() =>
+            // 经调度服务切到 UI 线程再启动，与用户点击「开始」走同一条路径；
+            // 调度服务在无 UI 线程时不会执行动作，此时返回 false，与旧行为（无 Application 直接返回 false）一致。
+            bool started = false;
+            _dispatcherService.Invoke(() => started = TryStartCore());
+            return started;
+        }
+
+        private bool TryStartCore()
+        {
+            if (IsRunning) return false;
+            try
             {
-                if (IsRunning) return false;
-                try
+                _ = StartCoreAsync(preemptOthers: false).ContinueWith(t =>
                 {
-                    _ = StartCoreAsync(preemptOthers: false).ContinueWith(t =>
-                    {
-                        if (t.IsFaulted)
-                            _logService.LogError($"[{_taskName}] 恢复任务失败: {t.Exception?.InnerException?.Message}");
-                    }, TaskContinuationOptions.OnlyOnFaulted);
-                    return true;
-                }
-                catch { return false; }
-            });
+                    if (t.IsFaulted)
+                        _logService.LogError($"[{_taskName}] 恢复任务失败: {t.Exception?.InnerException?.Message}");
+                }, TaskContinuationOptions.OnlyOnFaulted);
+                return true;
+            }
+            catch { return false; }
         }
 
         public virtual void Dispose()

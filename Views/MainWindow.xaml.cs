@@ -1,7 +1,6 @@
 ﻿using System;
 using System.ComponentModel;
 using System.Windows;
-using Microsoft.Extensions.DependencyInjection;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.ViewModels;
 using TrustNTE.ViewModels.Pages;
@@ -20,23 +19,27 @@ namespace TrustNTE.Views
     public partial class MainWindow : FluentWindow, INavigationWindow
     {
         private readonly INavigationService _navigationService;
+        private readonly StartPageViewModel _startPageVm;   // 托盘「打开日志」复用启动页的日志窗口命令
         private bool _isExitRequested = false;
 
         public MainWindow(INavigationService navigationService, INavigationViewPageProvider pageProvider,
-                  MainWindowViewModel viewModel, ToolkitSectionViewModel toolkitViewModel)
+                  MainWindowViewModel viewModel, ToolkitSectionViewModel toolkitViewModel,
+                  ISearchService searchService, StartPageViewModel startPageVm)
         {
             InitializeComponent();
             DataContext = viewModel;
 
             _navigationService = navigationService;
+            _startPageVm = startPageVm;
             RootNavigation.SetPageProviderService(pageProvider);
             _navigationService.SetNavigationControl(RootNavigation);
 
             ToolkitMenuBinder.Bind(RootNavigation, toolkitViewModel);
 
+            // 搜索跳转所需的导航服务与导航控件在这里登记：搜索页和文档链接跳转都不再访问全局容器
+            SearchNavigator.Configure(_navigationService, RootNavigation);
             // 全局搜索：把侧栏菜单树登记为搜索来源（侧栏新增页面后自动可搜索）
-            if (App.ServiceProvider?.GetService(typeof(ISearchService)) is ISearchService searchService)
-                SearchNavigator.RegisterNavigationSource(searchService, RootNavigation);
+            SearchNavigator.RegisterNavigationSource(searchService, RootNavigation);
 
             this.Loaded += MainWindow_Loaded;
             this.StateChanged += MainWindow_StateChanged;
@@ -132,7 +135,7 @@ namespace TrustNTE.Views
         {
             // 复用启动页的单例命令：与主界面「打开日志」按钮共用同一窗口与开关状态，
             // 避免托盘再开一个独立日志窗口。与热键 OpenLog 走同一入口。
-            App.ServiceProvider?.GetService<StartPageViewModel>()?.OpenLogWindowCommand.Execute(null);
+            _startPageVm.OpenLogWindowCommand.Execute(null);
         }
 
         private async void OnCheckUpdateClick(object sender, RoutedEventArgs e)

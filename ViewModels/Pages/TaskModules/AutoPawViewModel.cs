@@ -1,6 +1,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using TrustNTE.Models.TaskConfigs;
+using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
 
 namespace TrustNTE.ViewModels.Pages.TaskModules
@@ -9,8 +10,8 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
     {
         public AutoPawConfig Config { get; }
 
-        public AutoPawViewModel(IConfigService configService, ILogService logService)
-            : base(logService, configService, "自动粉爪")
+        public AutoPawViewModel(IConfigService configService, ILogService logService, IDispatcherService dispatcherService, TaskLaneCoordinator laneCoordinator)
+            : base(logService, configService, "自动粉爪", dispatcherService, laneCoordinator)
         {
             Config = BindConfig(c => c.Paw, (main, cfg) => main.Paw = cfg);
         }

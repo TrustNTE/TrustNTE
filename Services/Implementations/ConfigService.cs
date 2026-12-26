@@ -131,6 +131,22 @@ namespace TrustNTE.Services.Implementations
             }
         }
 
+        /// <inheritdoc />
+        public void Flush()
+        {
+            // 先掐断防抖：否则这里写完盘后，排队中的延迟任务可能再把更早的快照写回去。
+            // 两处写盘共用 _writeLock，即使延迟任务已进入 SaveToFile 也不会交错写坏文件。
+            lock (_debounceLock)
+            {
+                _saveDebounceCts?.Cancel();
+                _saveDebounceCts?.Dispose();
+                _saveDebounceCts = null;
+            }
+
+            var config = Volatile.Read(ref _cachedConfig);
+            if (config != null) SaveToFile(config);
+        }
+
         private static void NormalizeStoryConfig(AppConfig config)
         {
             if (config.AutoDialogueOptionStrategy != "第一个" && config.AutoDialogueOptionStrategy != "第二个")

@@ -136,11 +136,11 @@ namespace TrustNTE.ViewModels
         }
 
         [RelayCommand]
-        private void RenameCanvas(EditorCanvas? c)
+        private async Task RenameCanvasAsync(EditorCanvas? c)
         {
             c ??= ActiveCanvas;
             if (c == null) return;
-            var input = TrustNTE.Views.Windows.RenameDialog.Show($"重命名画布「{c.Name}」", c.Name);
+            var input = await _dialogService.ShowInputAsync($"重命名画布「{c.Name}」", c.Name);
             if (input == null) return;
             var err = ValidateCanvasName(input, c);
             if (err != null)
@@ -159,8 +159,8 @@ namespace TrustNTE.ViewModels
         {
             c ??= ActiveCanvas;
             if (c == null) return;
-            var ok = await UiMessageBox.ConfirmAsync("关闭画布",
-                $"关闭画布「{c.Name}」？\n该画布的 {c.Layers.Count} 个图层将被删除（建议先「导出图集」）。", "关闭");
+            var ok = await _dialogService.ShowConfirmAsync("关闭画布",
+                $"关闭画布「{c.Name}」？\n该画布的 {c.Layers.Count} 个图层将被删除（建议先「导出图集」）。", confirmText: "关闭");
             if (!ok) return;
             bool wasActive = ReferenceEquals(c, ActiveCanvas);
             string name = c.Name; int layerCount = c.Layers.Count;
@@ -236,12 +236,12 @@ namespace TrustNTE.ViewModels
         }
 
         [RelayCommand]
-        private void RenameLayer()
+        private async Task RenameLayerAsync()
         {
             var c = ActiveCanvas;
             var l = c?.ActiveLayer;
             if (c == null || l == null) { StatusText = "先在图层列表选中一个图层"; return; }
-            var input = TrustNTE.Views.Windows.RenameDialog.Show($"重命名图层「{l.Name}」", l.Name);
+            var input = await _dialogService.ShowInputAsync($"重命名图层「{l.Name}」", l.Name);
             if (input == null) return;
             if (c.Layers.Any(x => x != l && string.Equals(x.Name, input, StringComparison.Ordinal)))
             {
@@ -498,7 +498,7 @@ namespace TrustNTE.ViewModels
                 if (blank.Count > 0) msg += $"· 空白图层（{blank.Count}）：{string.Join("、", blank.Select(l => l.Name))}\n";
                 msg += "\n继续导出吗？";
                 _log.LogWarning($"[图像编辑] 导出跳过：隐藏[{string.Join(",", hidden.Select(l => l.Name))}] 空白[{string.Join(",", blank.Select(l => l.Name))}]");
-                if (!await UiMessageBox.ConfirmAsync("导出图集", msg, "继续导出"))
+                if (!await _dialogService.ShowConfirmAsync("导出图集", msg, confirmText: "继续导出"))
                 {
                     StatusText = "已取消导出";
                     return;
@@ -507,8 +507,8 @@ namespace TrustNTE.ViewModels
             if (exportList.All(l => Regex.IsMatch(l.Name, @"^TrustNTE\d+$")))
             {
                 // 消费方按「尾部数字归组」→ 默认名全导出会全部并进同一个模板组「TrustNTE」
-                if (!await UiMessageBox.ConfirmAsync("导出图集",
-                        "所有图层仍是默认名（TrustNTE0~N）。\n消费方按尾部数字归组，它们会全部并进同一个模板组。\n\n建议先重命名图层。仍要导出吗？", "仍要导出"))
+                if (!await _dialogService.ShowConfirmAsync("导出图集",
+                        "所有图层仍是默认名（TrustNTE0~N）。\n消费方按尾部数字归组，它们会全部并进同一个模板组。\n\n建议先重命名图层。仍要导出吗？", confirmText: "仍要导出"))
                 {
                     StatusText = "已取消导出（请先重命名图层）";
                     return;
@@ -517,8 +517,8 @@ namespace TrustNTE.ViewModels
 
             //   导出位置固定：UserData\DeveloperTools\DeveloperTools_Atlas\画布名\；导出前把完整路径亮给用户确认
             string dir = Path.Combine(AtlasRootDir, c.Name);
-            if (!await UiMessageBox.ConfirmAsync("导出图集",
-                    $"将导出 {exportList.Count} 个模板到：\n\n{dir}\n\n（同名文件会被覆盖）", "导出"))
+            if (!await _dialogService.ShowConfirmAsync("导出图集",
+                    $"将导出 {exportList.Count} 个模板到：\n\n{dir}\n\n（同名文件会被覆盖）", confirmText: "导出"))
             {
                 StatusText = "已取消导出";
                 return;

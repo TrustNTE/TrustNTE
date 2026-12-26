@@ -25,19 +25,19 @@ namespace TrustNTE.ViewModels.Pages.VersionActivity
             VersionActivityInfo info,
             bool isDetailEnabled,
             IVersionActivityStateService stateService,
-            ILogService logService)
+            ILogService logService,
+            SpearFishRunner? spearFishRunner)
         {
             Info = info;
             IsDetailEnabled = isDetailEnabled;
             _stateService = stateService;
             _logService = logService;
 
-            // —— 批 4 接线：仅鱼获大作战绑定 Runner（不改变构造签名，内部自取 Singleton）——
-            if (IsFishingActivity(info))
+            // 仅鱼获大作战绑定执行器（由页面 VM 经构造函数传入），其余活动为 null → 启动按钮禁用
+            if (IsFishingActivity(info) && spearFishRunner != null)
             {
-                _runner = App.ServiceProvider?.GetService(typeof(SpearFishRunner)) as SpearFishRunner;
-                if (_runner != null)
-                    _runner.PropertyChanged += OnRunnerPropertyChanged;
+                _runner = spearFishRunner;
+                _runner.PropertyChanged += OnRunnerPropertyChanged;
             }
 
             _stateService.StateChanged += OnStateChanged;

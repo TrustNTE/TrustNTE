@@ -9,27 +9,13 @@ using System.Threading.Tasks;
 using System.Windows;
 using TrustNTE.Helpers;
 using TrustNTE.Services;
-using TrustNTE.Services.Dps;
-using TrustNTE.Services.Dps.LocalV2;
-using TrustNTE.Services.Fishing;
-using TrustNTE.Services.Game;
 using TrustNTE.Services.Implementations;
 using TrustNTE.Services.Interfaces;
-using TrustNTE.Services.Interfaces.Implementations;
-using TrustNTE.Services.Macro;
-using TrustNTE.Services.Scripting;
-using TrustNTE.Services.SpearFish;
-using TrustNTE.Services.VersionActivity;
+using TrustNTE.Services.Interfaces.Implementations;   // LogService
 using TrustNTE.ViewModels;
-using TrustNTE.ViewModels.Pages;
-using TrustNTE.ViewModels.Pages.VersionActivity.FishingCatchBattle;
 using TrustNTE.Views;
-using TrustNTE.Views.Pages;
-using TrustNTE.Views.Pages.VersionActivity.FishingCatchBattle;
 using Wpf.Ui;
 using Wpf.Ui.Appearance;
-using Wpf.Ui.DependencyInjection;
-using TrustNTE.Services.Templates;
 
 
 
@@ -51,7 +37,9 @@ namespace TrustNTE
         {
             try { System.IO.Directory.CreateDirectory(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Logs")); } catch { }
 
-
+            // 更新器自更新落地：更新器运行时无法覆盖自身，发布包把新版更新器同时放成 TrustNTE.update.exe.new，
+            // 由主程序在更新器已退出后启动时换成正式文件，避免主程序内置的 UpdaterSha256 与磁盘上的旧更新器对不上
+            TryApplyPendingUpdater();
             _mutex = new Mutex(true, @"Local\TrustNTE_SingleInstance", out bool createdNew);
             if (!createdNew)
             {
@@ -114,215 +102,21 @@ namespace TrustNTE
             {
                 WaitForUpdaterExit(e.Args);
 
+                // 注册内容已拆到 Services/ServiceCollectionExtensions.cs（基础服务 → 任务模块 → VM → 视图）。
+                // 这四步只登记类型，实例要到第一次被解析时才创建，所以调用顺序不影响启动时构造哪些对象。
                 var services = new ServiceCollection();
-
-                // 基础服务
-                services.AddSingleton<IConfigService, ConfigService>();
-                services.AddSingleton<IGameService, GameService>();
-                services.AddSingleton<IInputService, InputService>();
-                services.AddSingleton<INteInteractionService, NteInteractionService>();
-                services.AddSingleton<ILogService, LogService>();
-                services.AddSingleton<IDpsCoreService, DpsLocalEngineV2>();
-                services.AddSingleton<IOcrService, OnnxOcrService>();
-
-                services.AddSingleton<LauncherService>();
-                services.AddSingleton<AutomationService>();
-                services.AddSingleton<IAutomationContext>(sp => sp.GetRequiredService<AutomationService>());
-                services.AddSingleton<UpdateService>();
-                services.AddSingleton<ScriptEngineService>();
-                services.AddSingleton<SchedulerService>();    
-                services.AddSingleton<TaskLaneCoordinator>();
-                services.AddTransient<MacroPlayer>();   // 调度器与录制页各持独立实例，避免回放状态互相覆盖
-                services.AddSingleton<IWindowService, WindowService>();
-                services.AddSingleton<IModelDownloadService, ModelDownloadService>();
-                services.AddSingleton<IDialogService, DialogService>();
-                services.AddSingleton<IFileDialogService, FileDialogService>();
-                services.AddSingleton<IShellService, ShellService>();
-                services.AddSingleton<IMapMatchService, MapMatchService>();
-                services.AddSingleton<IPositionService, TrustNTE.Services.Position.PositionService>();
-                services.AddSingleton<IHeadingService, TrustNTE.Services.Heading.MinimapHeadingService>();
-                services.AddSingleton<TrustNTE.Services.NteAutoDungeonTemplateService>(); // 自动副本图集
-                // 副本进本：共用引擎 + 每副本一个薄 Flow
-                services.AddSingleton<TrustNTE.Services.Dungeon.DungeonFlowEngine>();
-                services.AddSingleton<TrustNTE.Services.Dungeon.ExperienceDungeonFlow>();
-                services.AddSingleton<TrustNTE.Services.Dungeon.AbilityMaterialDungeonFlow>();
-                services.AddSingleton<TrustNTE.Services.Dungeon.ArcPlateDungeonFlow>();
-                services.AddSingleton<TrustNTE.Services.Dungeon.EmptyCurtainDungeonFlow>();
-                services.AddSingleton<TrustNTE.Services.Dungeon.PilgrimageDungeonFlow>();
-                services.AddSingleton<TrustNTE.Services.Dungeon.HuntDungeonFlow>();
-
-                services.AddSingleton<TrustNTE.ViewModels.RedeemCodeWindowViewModel>();
-                services.AddSingleton<IInputRouter, InputRouter>();
-                services.AddSingleton<NteRenderContextManager>();
-                services.AddSingleton<ICoordinateMapper, CoordinateMapper>();
-                services.AddSingleton<TrustNTE.Services.Interfaces.IFontService, TrustNTE.Services.Fonts.FontService>();
-                services.AddSingleton<TrustNTE.Services.Interfaces.IFontDownloadService, TrustNTE.Services.Fonts.FontDownloadService>();
-
-                // 服务区（版本活动）
-                services.AddSingleton<IVersionActivityCatalogService, VersionActivityCatalogService>();
-                services.AddSingleton<IVersionActivityStateService, VersionActivityStateService>();
-                services.AddSingleton<NteFishingCatchBattleTemplateService>();
-                // 鱼获大作战配置：与 AppConfig.FishingCatchBattle 同实例，Runner 与 VM 共享、随 AppConfig 持久化
-                services.AddSingleton(sp => sp.GetRequiredService<TrustNTE.Services.Interfaces.IConfigService>().Load().FishingCatchBattle);
-                services.AddSingleton<SpearFishRunner>();
-
-
-                // VM 区（Transient —— 页面关闭即释放，Dispose 已解绑事件，无泄漏）
-                services.AddTransient<VersionActivityPageViewModel>();
-                services.AddTransient<FishingCatchBattleViewModel>();
-
-                // UI 视图区（Transient，与 StartPage 惯例一致）
-                services.AddTransient<VersionActivityPage>();
-                services.AddTransient<FishingCatchBattleView>();
-
-
-                //每日活跃度
-                services.AddSingleton<TrustNTE.Services.Triggers.DailyActiveTrigger>();
-                //环合检测(JS vision.HuanHe 数据源;与 QEnergyDetector 同级同构)
-                services.AddSingleton<TrustNTE.Services.Triggers.HuanHeDetector>();
-
-
-
-
-                // ── 工具箱 ──
-                services.AddSingleton<TrustNTE.Services.Toolkit.DevToolsWindowService>();
-                services.AddSingleton<TrustNTE.Services.Interfaces.IToolkitService, TrustNTE.Services.Toolkit.ToolkitService>();
-                services.AddSingleton<TrustNTE.ViewModels.Toolkit.ToolkitSectionViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.DevToolsWindowViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.ScreenshotEditorViewModel>();
-                services.AddSingleton<TrustNTE.Services.Toolkit.MagnifierService>();
-                services.AddSingleton<TrustNTE.Services.Toolkit.ImageEditorWindowService>();
-
-
-
-                // 图集与守护
-                services.AddSingleton<FishingTemplateService>();
-                services.AddSingleton<AutoStoryTemplateService>();
-                services.AddSingleton<NteGameStateTemplateService>();
-                services.AddSingleton<NteMacroTemplateService>();
-                services.AddSingleton<NteLauncherLogReader>();
-                services.AddSingleton<GameSupervisorService>();
-                // 主界面自救（房子+气泡=主界面；ESC 自救循环，失败可按设置重启游戏）
-                services.AddSingleton<TrustNTE.Services.Detectors.NteSelfRescueTemplateService>();
-                services.AddSingleton<TrustNTE.Services.Detectors.NteSelfRescueDetector>();
-                services.AddSingleton<TrustNTE.Services.Detectors.NteSelfRescueRunner>();
-                // 鼠标被抢走守卫：任务运行时连续被抢 N 次 → 暂停任务 + 弹置顶提示
-                services.AddSingleton<TrustNTE.Services.Game.MouseStealGuardService>();
-                // 前台闸门：失焦时任务原地挂起（不停止），回到游戏自动继续
-                services.AddSingleton<TrustNTE.Services.Game.GameForegroundGate>();
-
-                // 钓鱼模块子服务
-                services.AddTransient<FishingBarController>();
-                services.AddTransient<AutoFishingPreviewRenderer>();
-
-                services.AddHttpClient<IRedeemCodeService, RedeemCodeService>();
-                services.AddSingleton<IRedeemWindowService, RedeemWindowService>();
-                services.AddSingleton<IDispatcherService, DispatcherService>();   // WPF UI 线程助手，保留
-                services.AddSingleton<IClipboardService, ClipboardService>();
-                services.AddSingleton<IStartupService, StartupService>();
-                services.AddSingleton<LocalApiService>();
-                // 抽卡分析抓包引擎
-                services.AddSingleton<TrustNTE.Services.Interfaces.IGachaCaptureService, TrustNTE.Services.Gacha.GachaCaptureService>();
-
-
-                // ViewModels
-                services.AddSingleton<MainWindowViewModel>();
-                services.AddSingleton<StartPageViewModel>();
-                services.AddSingleton<SettingsPageViewModel>();
-                services.AddSingleton<RealTimePageViewModel>();
-                services.AddSingleton<MapTrackingPageViewModel>();
-                services.AddSingleton<SchedulerViewModel>();        // 调度器页
-                services.AddSingleton<JsScriptViewModel>();         // JS 脚本页
-                services.AddSingleton<RecordPageViewModel>();
-                services.AddSingleton<PathPlayerPageViewModel>();   // 路线走位页（闭环 PathPlayer）
-                services.AddSingleton<GachaAnalysisPageViewModel>(); //抽卡分析页
-                 // ===== DPS 窗口（同进程独立窗口 + MVVM，VM 全部单例） =====
-                services.AddSingleton<TrustNTE.Services.Dps.DpsUiOptionsStore>();
-                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsSettingsViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsRiskViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsDashboardViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsCharacterDetailViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Dps.DpsWindowViewModel>();
-                services.AddSingleton<IDpsWindowService, TrustNTE.Services.Dps.DpsWindowService>();
-
-
-                services.AddSingleton<TaskSettingsPageViewModel>();
-                services.AddSingleton<AutoDungeonPageViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.DungeonSettingsViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.ExperienceDungeonViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.AbilityMaterialDungeonViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.ArcPlateDungeonViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.EmptyCurtainDungeonViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.PilgrimageDungeonViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.DungeonModules.HuntDungeonViewModel>();
-                services.AddSingleton<HotKeySettingsPageViewModel>();
-                services.AddTransient<AssistantPageViewModel>();
-
-                // 全局功能搜索（搜索服务 + 搜索页 VM）
-                services.AddSingleton<ISearchService, SearchService>();
-                services.AddSingleton<SearchPageViewModel>();
-
-                // Task Modules
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoCombatViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoFishingViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoHuntViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoRedeemViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoMusicViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoPawViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoApartmentViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoFountainViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoMarketViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoGiftViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoVolleyballHeartViewModel>();
-                services.AddSingleton<TrustNTE.ViewModels.Pages.TaskModules.AutoPilgrimageViewModel>();
-
-                // UI 视图
-                services.AddNavigationViewPageProvider();
-                services.AddSingleton<INavigationService, NavigationService>();
-                services.AddTransient<StartPage>();
-                services.AddTransient<SettingsPage>();
-                services.AddTransient<RealTimePage>();
-                services.AddTransient<TaskSettingsPage>();
-                services.AddTransient<AutoDungeonPage>();
-                services.AddTransient<SchedulerPage>();             // 调度器页
-                services.AddTransient<JsScriptPage>();              // JS 脚本页
-                services.AddTransient<RecordPage>();
-                services.AddTransient<MapTrackingPage>();           // 地图追踪页
-                services.AddTransient<PathPlayerPage>();            // 路线走位（嵌在地图追踪页标签内）
-                services.AddTransient<GachaAnalysisPage>(); // 抽卡分析页
-
-                services.AddTransient<AssistantPage>();
-                services.AddSingleton<MainWindow>();
-                services.AddSingleton<IHotKeyService, HotKeyService>();
-                services.AddTransient<HotKeySettingsPage>();
-                services.AddTransient<SearchPage>();
-
-                // 一键兑换
-                services.AddSingleton<TrustNTE.Services.AutoRedeemCode.RedemptionTemplateService>();
-                services.AddSingleton<TrustNTE.Services.AutoRedeemCode.IRedemptionService,
-                                      TrustNTE.Services.AutoRedeemCode.RedemptionService>();
-                // 注册快捷键统筹服务
-                services.AddSingleton<HotkeyCoordinatorService>();
+                services.AddTrustNteCore();
+                services.AddTaskModules();
+                services.AddViewModels();
+                services.AddViews();
                 ServiceProvider = services.BuildServiceProvider();
 
-                // 装配任务车道互斥
-                var laneCoordinator = ServiceProvider.GetRequiredService<TaskLaneCoordinator>();
-                var automationSvc = ServiceProvider.GetRequiredService<AutomationService>();
-                var scheduler = ServiceProvider.GetRequiredService<SchedulerService>();
-
-                laneCoordinator.Bind(scheduler);
-                automationSvc.Triggers.ExtraBusyCheck = () => scheduler.IsRunning;
-                //注入断线时的清场钩子
-                automationSvc.Supervisor.OnLanesStop = () => scheduler.Stop();
-
-                // 鼠标被抢走守卫：任务运行时监测前台，超过阈值暂停任务并弹窗
-                ServiceProvider.GetRequiredService<TrustNTE.Services.Game.MouseStealGuardService>().Start();
+                WireTaskLanes();
 
                 var configService = ServiceProvider.GetRequiredService<IConfigService>();
                 var config = configService.Load();
                 var logServiceForDev = ServiceProvider.GetRequiredService<ILogService>();
                 logServiceForDev.VerboseEnabled = config.IsDeveloperMode || Debugger.IsAttached;
-
 
                 if (config.EnableLocalApi)
                 {
@@ -330,31 +124,8 @@ namespace TrustNTE
                     apiService.Start();
                 }
 
-                // [界面字体] 应用保存的字体（必须在创建主窗口前；全局样式是 DynamicResource，窗口页面自动跟随）
-                try
-                {
-                    var fontService = ServiceProvider.GetRequiredService<TrustNTE.Services.Interfaces.IFontService>();
-                    string actualFontId = fontService.ApplyFont(config.UiFontId);
-                    if (actualFontId != config.UiFontId)
-                    {
-                        config.UiFontId = actualFontId; // 回退时把实际生效的 ID 写回配置
-                        configService.Save(config);
-                    }
-                }
-                catch (Exception fontEx)
-                {
-                    System.Diagnostics.Debug.WriteLine($"[字体] 启动应用字体失败: {fontEx.Message}");
-                }
-
-
-                TranslationService.Instance.LoadLanguage(config.UiLanguage);
-
-                if (config.AppTheme == "浅色")
-                    ApplicationThemeManager.Apply(ApplicationTheme.Light);
-                else if (config.AppTheme == "深色")
-                    ApplicationThemeManager.Apply(ApplicationTheme.Dark);
-                else
-                    ApplicationThemeManager.Apply(ApplicationTheme.Unknown);
+                // 字体 / 语言 / 主题必须在创建主窗口之前生效，否则主窗口会用默认值渲染一次再跳变
+                ApplyUiEnvironment(config, configService);
 
                 // 强行拉起快捷键统筹服务！启动即生效，无需点开快捷键设置页 启动软件即可使用快捷键
                 ServiceProvider.GetRequiredService<HotkeyCoordinatorService>();
@@ -380,7 +151,8 @@ namespace TrustNTE
                     var logService = ServiceProvider.GetRequiredService<ILogService>();
                     try
                     {
-                        automationSvc.Start();
+                        // 引擎实例由 WireTaskLanes 装配过，这里从容器取同一个单例后启动
+                        ServiceProvider.GetRequiredService<AutomationService>().Start();
                         logService.Log("[自启] 已自动开启截图引擎。");
                     }
                     catch (Exception ex)
@@ -394,6 +166,67 @@ namespace TrustNTE
                 System.Windows.MessageBox.Show($"启动失败，错误信息：\n{ex.Message}\n\n堆栈：\n{ex.StackTrace}", "启动失败", MessageBoxButton.OK, MessageBoxImage.Error);
                 System.Windows.Application.Current.Shutdown();
             }
+        }
+
+        /// <summary>
+        /// 启动装配：把运行期才能接好的几处关系集中连好。
+        /// 这些关系没法只靠构造函数表达（调度器与自动化引擎互相引用、守护服务要主动启动），
+        /// 原先它们和一百多行注册代码混在 OnStartup 里；现在单独成方法，阅读启动流程时一眼能看出
+        /// “容器建好之后到底接了哪几根线”，也不再有服务自己回到全局容器里找对象。
+        /// </summary>
+        private void WireTaskLanes()
+        {
+            // 装配任务车道互斥
+            var laneCoordinator = ServiceProvider.GetRequiredService<TaskLaneCoordinator>();
+            var automationSvc = ServiceProvider.GetRequiredService<AutomationService>();
+            var scheduler = ServiceProvider.GetRequiredService<SchedulerService>();
+
+            laneCoordinator.Bind(scheduler);
+            automationSvc.Triggers.ExtraBusyCheck = () => scheduler.IsRunning;
+            // 注入断线时的清场钩子
+            automationSvc.Supervisor.OnLanesStop = () => scheduler.Stop();
+
+            // 引擎守护在引擎启动失败时要弹引导窗，它依赖的三个对象在这里显式登记，
+            // 替代它原先从 App.ServiceProvider 自取的做法，依赖关系在调用处可见。
+            EngineGuard.Initialize(
+                automationSvc,
+                ServiceProvider.GetRequiredService<ILogService>(),
+                ServiceProvider.GetRequiredService<IStartPageNavigator>());
+
+            // 鼠标被抢走守卫：任务运行时监测前台，超过阈值暂停任务并弹窗
+            ServiceProvider.GetRequiredService<TrustNTE.Services.Game.MouseStealGuardService>().Start();
+        }
+
+        /// <summary>
+        /// 启动环境：界面字体、界面语言、主题。
+        /// 必须在创建主窗口之前完成：字体与主题走的是全局资源，先设置，随后创建的窗口才能直接拿到正确的值。
+        /// </summary>
+        private void ApplyUiEnvironment(TrustNTE.Models.AppConfig config, IConfigService configService)
+        {
+            // [界面字体] 应用保存的字体（必须在创建主窗口前；全局样式是 DynamicResource，窗口页面自动跟随）
+            try
+            {
+                var fontService = ServiceProvider.GetRequiredService<TrustNTE.Services.Interfaces.IFontService>();
+                string actualFontId = fontService.ApplyFont(config.UiFontId);
+                if (actualFontId != config.UiFontId)
+                {
+                    config.UiFontId = actualFontId; // 回退时把实际生效的 ID 写回配置
+                    configService.Save(config);
+                }
+            }
+            catch (Exception fontEx)
+            {
+                System.Diagnostics.Debug.WriteLine($"[字体] 启动应用字体失败: {fontEx.Message}");
+            }
+
+            TranslationService.Instance.LoadLanguage(config.UiLanguage);
+
+            if (config.AppTheme == "浅色")
+                ApplicationThemeManager.Apply(ApplicationTheme.Light);
+            else if (config.AppTheme == "深色")
+                ApplicationThemeManager.Apply(ApplicationTheme.Dark);
+            else
+                ApplicationThemeManager.Apply(ApplicationTheme.Unknown);
         }
 
         private void WaitForUpdaterExit(string[] args)
@@ -412,6 +245,31 @@ namespace TrustNTE
             catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
             {
             }
+        }
+
+        private static void TryApplyPendingUpdater()
+        {
+            try
+            {
+                string dir = AppDomain.CurrentDomain.BaseDirectory;
+                string pending = System.IO.Path.Combine(dir, "TrustNTE.update.exe.new");
+                string target = System.IO.Path.Combine(dir, "TrustNTE.update.exe");
+                if (!System.IO.File.Exists(pending)) return;
+
+                // 内容相同说明更新器没有变化：直接删掉占位文件，不在安装目录里多留一份更新器
+                if (System.IO.File.Exists(target))
+                {
+                    byte[] pendingHash = System.Security.Cryptography.SHA256.HashData(System.IO.File.ReadAllBytes(pending));
+                    byte[] targetHash = System.Security.Cryptography.SHA256.HashData(System.IO.File.ReadAllBytes(target));
+                    if (pendingHash.AsSpan().SequenceEqual(targetHash))
+                    {
+                        System.IO.File.Delete(pending);
+                        return;
+                    }
+                }
+                System.IO.File.Move(pending, target, overwrite: true);
+            }
+            catch { }
         }
 
         protected override void OnExit(ExitEventArgs e)
@@ -447,6 +305,11 @@ namespace TrustNTE
                 ServiceProvider?.GetService<IInputRouter>()?.ReleaseAllHeldKeys(IntPtr.Zero);
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[退出异常] {ex.Message}"); }
+
+            // 配置防抖兜底：Save 只登记 500ms 后写盘，延迟任务会随进程终止而不执行。
+            // 用户改完设置立刻关程序时，不补这一次落盘，最后一次改动就会丢。
+            try { ServiceProvider?.GetService<IConfigService>()?.Flush(); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[退出异常] 配置落盘失败: {ex.Message}"); }
 
             if (ServiceProvider?.GetService<ILogService>() is LogService logService) logService.Flush();
 

@@ -6,6 +6,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using TrustNTE.Helpers;
+using TrustNTE.Services.Interfaces;
 using Wpf.Ui.Controls;
 using Brush = System.Windows.Media.Brush;
 using Brushes = System.Windows.Media.Brushes;
@@ -31,10 +32,13 @@ namespace TrustNTE.Views.Windows
         /// <summary>保存结果：黑名单多行文本。</summary>
         public string FinalBlackText { get; private set; } = "";
 
-        public ListConfigWindow(string listMode, string whitelistText, string blacklistText)
+        private readonly IStartPageNavigator? _startPageNavigator;
+
+        public ListConfigWindow(string listMode, string whitelistText, string blacklistText, IStartPageNavigator? startPageNavigator = null)
         {
             InitializeComponent();
             _defaultSearchBorder = SearchBox.BorderBrush;
+            _startPageNavigator = startPageNavigator;
 
             WhiteBox.Text = whitelistText ?? "";
             BlackBox.Text = blacklistText ?? "";
@@ -50,7 +54,7 @@ namespace TrustNTE.Views.Windows
 
         private void OpenDoc_Click(object sender, RoutedEventArgs e)
         {
-            DocViewerWindow.ShowDoc("黑白名单使用说明", "auto_loot_lists.md");
+            DocViewerWindow.ShowDoc("黑白名单使用说明", "auto_loot_lists.md", startPageNavigator: _startPageNavigator);
         }
 
         // ---------- 页签（tab 即模式） ----------

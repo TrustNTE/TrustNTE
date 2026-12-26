@@ -64,6 +64,7 @@ namespace TrustNTE.ViewModels.Pages
         private readonly IDialogService _dialogService;
         private readonly IFileDialogService _fileDialogService;
         private readonly IShellService _shellService;
+        private readonly IWindowService _windowService;             // 打开说明文档等非模态窗口（VM 不直接创建 View）
         private readonly MacroPlayer _macroPlayer;
         private readonly ILogService _log;
         private readonly TaskLaneCoordinator _laneCoordinator;
@@ -187,6 +188,7 @@ namespace TrustNTE.ViewModels.Pages
             IDialogService dialogService,
             IFileDialogService fileDialogService,
             IShellService shellService,
+            IWindowService windowService,
             MacroPlayer macroPlayer,
             ILogService log,
             TaskLaneCoordinator laneCoordinator,
@@ -207,6 +209,7 @@ namespace TrustNTE.ViewModels.Pages
             _dialogService = dialogService;
             _fileDialogService = fileDialogService;
             _shellService = shellService;
+            _windowService = windowService;
             _macroPlayer = macroPlayer;
             _log = log;
             _laneCoordinator = laneCoordinator;
@@ -260,7 +263,7 @@ namespace TrustNTE.ViewModels.Pages
         {
             var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Docs", "RecordUsageGuide.md");
             var md = File.Exists(path) ? File.ReadAllText(path) : "# 文档缺失\r\n" + path;
-            new DocViewerWindow("宏录制使用指南", md).Show();
+            _windowService.ShowDocViewer("宏录制使用指南", md);
         }
 
         [RelayCommand]
@@ -711,13 +714,14 @@ namespace TrustNTE.ViewModels.Pages
         }
 
         [RelayCommand]
-        private void RenameMacro(MacroFileRow? row)
+        private async Task RenameMacroAsync(MacroFileRow? row)
         {
             if (row == null || IsPlaying) return;
             var oldPath = Path.Combine(MacroDir, row.FileName);
             if (!File.Exists(oldPath)) { RefreshMacros(); return; }
 
-            var newName = RenameDialog.Show("重命名宏", row.DisplayName);
+            // 输入框经对话框服务弹出：VM 不再依赖 RenameDialog 这个具体窗口，单测可以替换
+            var newName = await _dialogService.ShowInputAsync("重命名宏", row.DisplayName);
             if (string.IsNullOrWhiteSpace(newName)) return;
             newName = SanitizeFileName(newName.Trim());
 
@@ -746,8 +750,8 @@ namespace TrustNTE.ViewModels.Pages
             if (row == null || IsPlaying) return;
             var path = Path.Combine(MacroDir, row.FileName);
 
-            if (!await UiMessageBox.ConfirmAsync("删除宏",
-                    $"确定删除宏「{row.DisplayName}」吗？此操作不可恢复。"))
+            if (!await _dialogService.ShowConfirmAsync("删除宏",
+                    $"确定删除宏「{row.DisplayName}」吗？此操作不可恢复。", confirmText: "删除"))
                 return;
 
             try

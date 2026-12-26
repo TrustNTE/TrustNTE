@@ -19,6 +19,9 @@ namespace TrustNTE.Services.Implementations
         private readonly IDispatcherService _dispatcherService;
         private readonly AutomationService _automationService;
         private readonly ILogService _logService;
+        // 热键会引用十几个页面 VM，全部在构造函数里注入会形成庞大的依赖图并可能与页面 VM 形成循环依赖；
+        // 因此这里显式注入容器，按键触发时再按需解析（见 Definitions.cs 的 LazyGet）。
+        private readonly IServiceProvider _services;
 
         public AppConfig Config { get; set; }
 
@@ -60,7 +63,8 @@ namespace TrustNTE.Services.Implementations
             IDialogService dialogService,
             IDispatcherService dispatcherService,
             AutomationService automationService,
-            ILogService logService)
+            ILogService logService,
+            IServiceProvider services)
         {
             _hotKeyService = hotKeyService;
             _configService = configService;
@@ -68,6 +72,7 @@ namespace TrustNTE.Services.Implementations
             _dispatcherService = dispatcherService;
             _automationService = automationService;
             _logService = logService;
+            _services = services;
 
             Config = _configService.Load();
             if (Config.HotKeyConfig == null) Config.HotKeyConfig = new HotKeyConfig();

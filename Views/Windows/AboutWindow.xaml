@@ -4,7 +4,7 @@
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  Title="关于 TrustNTE"
                  Width="560"
-                 Height="380"
+                 Height="420"
                  ResizeMode="NoResize"
                  WindowStartupLocation="CenterOwner"
                  WindowBackdropType="Mica"
@@ -30,6 +30,14 @@
 
             <ui:TextBlock Text="版本：V0.0.11"
                           Margin="0,0,0,12"/>
+
+            <TextBlock TextWrapping="Wrap" Margin="0,0,0,12">
+                <Run Text="官网地址："/>
+                <Hyperlink NavigateUri="https://www.trustgo.top"
+                           RequestNavigate="Hyperlink_OnRequestNavigate">
+                    https://www.trustgo.top
+                </Hyperlink>
+            </TextBlock>
 
             <TextBlock TextWrapping="Wrap" Margin="0,0,0,12">
                 <Run Text="项目地址："/>

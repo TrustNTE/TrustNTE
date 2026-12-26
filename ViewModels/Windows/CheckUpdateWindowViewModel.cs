@@ -17,9 +17,12 @@ namespace TrustNTE.ViewModels
         private readonly UpdateService _updateService;
         private readonly IConfigService _configService;
         private readonly IDialogService _dialogService;
+        private readonly IWindowService _windowService;
         private readonly string _remoteVersion;
         private readonly string? _downloadUrl;
         private readonly string? _sha256;
+        private readonly string? _manifestUrl;
+        private readonly string? _manifestSha256;
 
         [ObservableProperty]
         private string _windowTitle = string.Empty;
@@ -36,14 +39,18 @@ namespace TrustNTE.ViewModels
             UpdateCheckResult result,
             UpdateService updateService,
             IConfigService configService,
-            IDialogService dialogService)
+            IDialogService dialogService,
+            IWindowService windowService)
         {
             _remoteVersion = result.RemoteVersion;
             _downloadUrl = result.DownloadUrl;
             _sha256 = result.Sha256;
+            _manifestUrl = result.ManifestUrl;
+            _manifestSha256 = result.ManifestSha256;
             _updateService = updateService;
             _configService = configService;
             _dialogService = dialogService;
+            _windowService = windowService;
 
             WindowTitle = $"TrustNTE ! 发现新版本 {result.RemoteVersion}";
             string finalReleaseNote = result.ReleaseNote;
@@ -81,14 +88,11 @@ namespace TrustNTE.ViewModels
         [RelayCommand]
         private async Task UpdateFromMirrorAsync()
         {
-            // 1. 声明弹窗
-            var disclaimer = new MirrorDisclaimerWindow();
-            if (disclaimer.ShowDialog() != true) return;
+            // 1. 声明弹窗（经窗口服务弹出，VM 不直接创建窗口，单测可替换该服务）
+            if (!_windowService.ShowMirrorDisclaimer()) return;
 
             // 2. CDK 输入弹窗
-            var input = new MirrorCdkInputDialog();
-            if (input.ShowDialog() != true) return;
-            string cdk = input.Cdk ?? string.Empty;
+            string cdk = _windowService.ShowMirrorCdkInput() ?? string.Empty;
             if (string.IsNullOrWhiteSpace(cdk)) return;
 
             // 3. 调 Mirror酱 接口
@@ -204,6 +208,14 @@ namespace TrustNTE.ViewModels
 
         private string BuildUpdaterArgs(string source)
         {
+            // 优先走文件级增量：把清单地址和清单哈希放进签名令牌，更新器按清单只下载变化的文件；
+            // notice.json 没配清单的旧版本或无清单时，自动退回原整包 zip 下载
+            if (!string.IsNullOrWhiteSpace(_manifestUrl) && UpdateToken.IsValidSha256(_manifestSha256))
+            {
+                string manifestToken = UpdateToken.Create(_remoteVersion, _manifestUrl!, _manifestSha256!, TimeSpan.FromMinutes(30));
+                return $"-I --source {source} --manifest=\"{manifestToken}\"";
+            }
+
             if (string.IsNullOrWhiteSpace(_downloadUrl) || !UpdateToken.IsValidSha256(_sha256))
                 throw new InvalidOperationException("更新地址或 SHA256 校验值缺失，已取消更新。");
 

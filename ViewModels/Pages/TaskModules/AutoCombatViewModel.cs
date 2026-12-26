@@ -24,11 +24,13 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
         public AutoCombatViewModel(
             IConfigService configService,
             ILogService logService,
+            IDispatcherService dispatcherService,
+            TaskLaneCoordinator laneCoordinator,
             IGameService gameService,
             IInputRouter router,                        //    新增
             AutomationService automationService,
             IDialogService dialogService)
-            : base(logService, configService, "自动战斗")
+            : base(logService, configService, "自动战斗", dispatcherService, laneCoordinator)
         {
             _gameService = gameService;
             _router = router;

@@ -1,10 +1,11 @@
-﻿using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Input;
 using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Threading;
 using System.Threading.Tasks;
 using TrustNTE.Models.TaskConfigs;
+using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
 
 namespace TrustNTE.ViewModels.Pages.TaskModules
@@ -13,7 +14,7 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
     {
         private const double StaminaWarningCooldownSeconds = 1.5;
 
-        private readonly IDispatcherService _dispatcherService;
+        // 调度服务由基类以受保护字段 _dispatcherService 统一持有，这里不再重复声明同名字段
         private readonly IDialogService _dialogService;
         private DateTime _lastStaminaWarningTime = DateTime.MinValue;
 
@@ -30,11 +31,11 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
         public AutoApartmentViewModel(
             IConfigService configService,
             ILogService logService,
+            TaskLaneCoordinator laneCoordinator,
             IDispatcherService dispatcherService,
             IDialogService dialogService)
-            : base(logService, configService, "自动公寓")
+            : base(logService, configService, "自动公寓", dispatcherService, laneCoordinator)
         {
-            _dispatcherService = dispatcherService;
             _dialogService = dialogService;
             Config = BindConfig(c => c.Apartment, (main, cfg) => main.Apartment = cfg);
         }

@@ -2,6 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TrustNTE.Models.TaskConfigs;
 using TrustNTE.Services.Dungeon;
+using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.ViewModels.Pages.TaskModules;
 
@@ -15,8 +16,8 @@ namespace TrustNTE.ViewModels.Pages.DungeonModules
 
         private readonly ArcPlateDungeonFlow _flow;
 
-        public ArcPlateDungeonViewModel(IConfigService configService, ILogService logService, ArcPlateDungeonFlow flow)
-            : base(logService, configService, "弧盘突破材料")
+        public ArcPlateDungeonViewModel(IConfigService configService, ILogService logService, IDispatcherService dispatcherService, TaskLaneCoordinator laneCoordinator, ArcPlateDungeonFlow flow)
+            : base(logService, configService, "弧盘突破材料", dispatcherService, laneCoordinator)
         {
             Config = BindConfig(c => c.Dungeon, (main, cfg) => main.Dungeon = cfg);
             _flow = flow;

@@ -2,7 +2,6 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using Microsoft.Extensions.DependencyInjection;
 using TrustNTE.Models;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.ViewModels;
@@ -17,13 +16,17 @@ namespace TrustNTE.Views
     public partial class LogWindow : FluentWindow
     {
         private readonly LogWindowViewModel _viewModel;
-        private readonly IConfigService _configService = App.ServiceProvider.GetRequiredService<IConfigService>();
-        private readonly ILogService _logService = App.ServiceProvider.GetRequiredService<ILogService>();
+        // 配置与日志服务由 WindowService 经构造函数传入：窗口不再从全局容器自行取依赖，
+        // 避免字段初始化阶段就绑定到具体容器，单测或设计期直接 new 本窗口也不会抛异常。
+        private readonly IConfigService _configService;
+        private readonly ILogService _logService;
 
-        public LogWindow(LogWindowViewModel viewModel)
+        public LogWindow(LogWindowViewModel viewModel, IConfigService configService, ILogService logService)
         {
             InitializeComponent();
             _viewModel = viewModel;
+            _configService = configService;
+            _logService = logService;
             DataContext = viewModel;
 
             // 开发者模式初始化：读配置 + 兜底推送（不依赖事件是否触发）
@@ -48,7 +51,7 @@ namespace TrustNTE.Views
 
         // 复制 = 窗口缓冲全量（共享集合只有 200 条，窗口缓冲 2000 条）
         private void CopyButton_Click(object sender, RoutedEventArgs e)
-            => _viewModel.ShowCopyFeedback(MainConsole.CopyAllBuffered());
+            => _ = _viewModel.ShowCopyFeedback(MainConsole.CopyAllBuffered());
 
         private void Chip_Checked(object sender, RoutedEventArgs e)
         {

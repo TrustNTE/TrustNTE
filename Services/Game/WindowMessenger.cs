@@ -16,7 +16,7 @@ namespace TrustNTE.Services.Game
             _keepAliveCts = new CancellationTokenSource();
             var token = _keepAliveCts.Token;
 
-            Task.Run(() =>
+            Task.Run(async () =>
             {
                 while (!token.IsCancellationRequested)
                 {
@@ -25,8 +25,14 @@ namespace TrustNTE.Services.Game
                         if (NativeMethods.IsIconic(hWnd))
                             NativeMethods.ShowWindow(hWnd, 9);
                     }
-                    catch { }
-                    Thread.Sleep(1000);
+                    catch (Exception ex)
+                    {
+                        // 原先整段吞掉。窗口句柄失效时 IsIconic 会抛出，记一条调试日志便于排查保活为何失效。
+                        System.Diagnostics.Debug.WriteLine($"[窗口保活] 检查窗口状态失败: {ex.Message}");
+                    }
+                    // 用可取消的 Task.Delay 代替 Thread.Sleep：StopKeepAlive 之后线程立即结束，不再空等满 1 秒
+                    try { await Task.Delay(1000, token); }
+                    catch (OperationCanceledException) { break; }
                 }
             }, token);
         }

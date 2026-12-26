@@ -34,6 +34,18 @@ namespace TrustNTE.Helpers.Presentation
         private static readonly TimeSpan HighlightDuration = TimeSpan.FromMilliseconds(1500);
         private static readonly Dictionary<Type, PropertyInfo?> IsExpandedProperties = new();
 
+        // 导航服务与导航控件由主窗口构造时登记（SearchNavigator.Configure）。
+        // 跳转与查找内容框都从这里取，不再访问全局容器；控件所在窗口就是内容框的查找起点。
+        private static INavigationService? _navigation;
+        private static NavigationView? _navigationView;
+
+        /// <summary>由主窗口调用一次：登记导航服务与导航控件。两者缺一不可，缺任一项则跳转为空操作。</summary>
+        public static void Configure(INavigationService navigation, NavigationView navigationView)
+        {
+            _navigation = navigation;
+            _navigationView = navigationView;
+        }
+
         // ─────────── 侧栏菜单 → 搜索条目 ───────────
 
         public static void RegisterNavigationSource(ISearchService search, NavigationView navigation)
@@ -90,9 +102,8 @@ namespace TrustNTE.Helpers.Presentation
             }
             if (entry.PageType == null) return;
 
-            var provider = App.ServiceProvider;
-            if (provider == null) return;
-            if (provider.GetService(typeof(INavigationService)) is not INavigationService navigation) return;
+            var navigation = _navigation;
+            if (navigation == null) return;
 
             navigation.Navigate(entry.PageType);
             var page = await WaitForPageAsync(entry.PageType);
@@ -133,11 +144,12 @@ namespace TrustNTE.Helpers.Presentation
             return null;
         }
 
-        /// <summary>主窗口导航控件里的内容框；它的 Content 就是当前显示的页面。</summary>
+        /// <summary>导航控件所在主窗口里的内容框；它的 Content 就是当前显示的页面。</summary>
         private static Frame? FindContentFrame()
         {
             if (_contentFrame != null) return _contentFrame;
-            if (App.ServiceProvider?.GetService(typeof(MainWindow)) is not DependencyObject root) return null;
+            // 从导航控件反查它所在的主窗口，再从主窗口向下找第一个内容框（与旧行为相同的查找起点）
+            if (_navigationView is null || Window.GetWindow(_navigationView) is not DependencyObject root) return null;
             _contentFrame = Descendants(root).OfType<Frame>().FirstOrDefault();
             return _contentFrame;
         }

@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TrustNTE.Helpers;
 using TrustNTE.Models.TaskConfigs;
+using TrustNTE.Services.Flow;
 using TrustNTE.Services.Interfaces;
 
 namespace TrustNTE.Services.Fishing
@@ -15,6 +16,20 @@ namespace TrustNTE.Services.Fishing
         BuySelectBait, BuySelectMax, BuyExecute, BuyPromptWait, BuyItemWait, BuyExitShop, EquipPanel
     }
 
+    /// <summary>每帧交给当前步骤的输入：截图、两个控条检测结果、取消令牌和动作间隔。</summary>
+    public sealed record FishingFrame(
+        Mat Frame,
+        FishingRoiAnalyzer.ColorRectResult BarA,
+        FishingRoiAnalyzer.ColorRectResult BarB,
+        CancellationToken Token,
+        int ActionDelay);
+
+    /// <summary>
+    /// 钓鱼状态机。
+    /// 流程骨架（状态切换、进入时间、切换日志、离开收尾、分发）统一由 FlowRunner 负责，
+    /// 本类只保留“每帧先感知再决定状态”的前置逻辑和各步骤的实现；每个状态是一个独立的步骤类，
+    /// 新增/修改某个状态时只改对应的类，不必再在多个 switch 之间来回对照。
+    /// </summary>
     public class FishingStateMachine
     {
         private readonly AutoFishingConfig _config;
@@ -24,14 +39,12 @@ namespace TrustNTE.Services.Fishing
         private readonly FishingBarController _barController;
         private readonly AutomationService _automationService;
         private readonly FishingSceneRecognizer _recognizer;
+        private readonly FlowRunner<FishingState, FishingFrame> _flow;
 
         private Action? _requestStop;
         public void BindStop(Action stop) => _requestStop = stop;
 
-        private FishingState _currentState = FishingState.Interact;
-        private DateTime _stateEnterTime = DateTime.Now;
         private DateTime _lastBarSeenTime = DateTime.Now;
-        private DateTime _recoverLastEsc = DateTime.MinValue;
 
         private const int BarMissTolerance = 5;
         private int _barMissCount = 0;
@@ -44,10 +57,12 @@ namespace TrustNTE.Services.Fishing
         private bool _sellSuccessEscPressed = false;
         private bool _recoverFlowLogged = false;
         private int _recoverEscCount = 0;
+        private DateTime _recoverLastEsc = DateTime.MinValue;
         private bool _hasCountedCurrentResult = false;
         private DateTime _lastFishCaughtTime = DateTime.MinValue;
 
         private string Tag => FishingLogTag.Of(_router);
+        private IntPtr Hwnd => _automationService.CurrentHwnd;
 
         public FishingStateMachine(
             AutoFishingConfig config,
@@ -65,11 +80,39 @@ namespace TrustNTE.Services.Fishing
             _barController = barController;
             _automationService = automationService;
             _recognizer = recognizer;
+
+            // 每个枚举值必须且只能登记一个步骤；漏登记会在构造时直接抛错，而不是在游戏中表现为该状态无动作。
+            // 离开任意状态时清零控条漏检计数，离开控条状态时还要松开仍按住的键——
+            // 这两条原先写在 SwitchState 里，现在只在 runner 的离开回调里出现一次。
+            _flow = new FlowRunner<FishingState, FishingFrame>(new IFlowStep<FishingState, FishingFrame>[]
+            {
+                new InteractStep(this),
+                new StartStep(this),
+                new CastStep(this),
+                new ControlStep(this),
+                new ResultStep(this),
+                new ObservingStep(this),
+                new SellFishStep(this),
+                new SellCabinStep(this),
+                new SellConfirmStep(this),
+                new SellSuccessWaitStep(this),
+                new RecoverFishingStep(this),
+                new BuySelectBaitStep(this),
+                new BuySelectMaxStep(this),
+                new BuyExecuteStep(this),
+                new BuyPromptWaitStep(this),
+                new BuyItemWaitStep(this),
+                new BuyExitShopStep(this),
+                new EquipPanelStep(this),
+            }, logService, () => Tag, onLeave: from =>
+            {
+                _barMissCount = 0;
+                if (from == FishingState.Control) _barController.Release();
+            });
         }
 
         public void HardReset()
         {
-            _currentState = FishingState.Interact;
             _soldFishOk = true;
             _baitOk = true;
             _needEquip = false;
@@ -81,20 +124,21 @@ namespace TrustNTE.Services.Fishing
             _recoverLastEsc = DateTime.MinValue;
             _hasCountedCurrentResult = false;
             _lastFishCaughtTime = DateTime.MinValue;
-            _stateEnterTime = DateTime.Now;
             _lastBarSeenTime = DateTime.Now;
             _barMissCount = 0;
-            SwitchState(FishingState.RecoverFishing);
+            // 先回到初始状态再切入恢复状态：保证日志里能看到一次 "Interact -> RecoverFishing" 的切换记录
+            _flow.Reset(FishingState.Interact);
+            _flow.GoTo(FishingState.RecoverFishing);
         }
 
         public void Teardown() => _barController.Release();
 
         public async Task<int> ProcessFrameAsync(Mat frame, FishingRoiAnalyzer.ColorRectResult barA, FishingRoiAnalyzer.ColorRectResult barB, CancellationToken token)
         {
-            FishingState realTimeState = _currentState;
+            FishingState realTimeState = _flow.Current;
             FishingSceneSnapshot snap = default;
 
-            if (IsChainState(_currentState))
+            if (IsChainState(_flow.Current))
             {
             }
             else if (barA.Rect.HasValue && barB.Rect.HasValue)
@@ -106,10 +150,10 @@ namespace TrustNTE.Services.Fishing
             else
             {
                 _barMissCount++;
-                bool isControlGracePeriod = _currentState == FishingState.Control
-                    && (DateTime.Now - _stateEnterTime).TotalMilliseconds < 2500;
+                bool isControlGracePeriod = _flow.Current == FishingState.Control
+                    && _flow.Elapsed.TotalMilliseconds < 2500;
 
-                if ((_barMissCount > BarMissTolerance || _currentState != FishingState.Control) && !isControlGracePeriod)
+                if ((_barMissCount > BarMissTolerance || _flow.Current != FishingState.Control) && !isControlGracePeriod)
                 {
                     snap = _recognizer.AnalyzeScene(frame, barA, barB);
 
@@ -133,7 +177,7 @@ namespace TrustNTE.Services.Fishing
                         else if (snap.HitStart) realTimeState = FishingState.Start;
                         else if (snap.HitInteract) realTimeState = FishingState.Interact;
 
-                        if (realTimeState == _currentState && _currentState == FishingState.Control &&
+                        if (realTimeState == _flow.Current && _flow.Current == FishingState.Control &&
                             (DateTime.Now - _lastBarSeenTime).TotalSeconds > 5)
                         {
                             _logService.LogWarning($"{Tag} 控条超过 5 秒未恢复，回退到 Interact");
@@ -143,233 +187,387 @@ namespace TrustNTE.Services.Fishing
                 }
             }
 
-            if (realTimeState != _currentState) SwitchState(realTimeState);
-            await ExecuteStateAsync(frame, barA, barB, token);
-            return _currentState == FishingState.Control ? FishingSceneMap.ControlFrameDelayMs : FishingSceneMap.IdleFrameDelayMs;
-        }
-
-        private async Task ExecuteStateAsync(Mat frame, FishingRoiAnalyzer.ColorRectResult barA, FishingRoiAnalyzer.ColorRectResult barB, CancellationToken token)
-        {
+            if (realTimeState != _flow.Current) _flow.GoTo(realTimeState);
             int delay = Math.Max(_config.ActionDelayMs, 100);
-            switch (_currentState)
-            {
-                case FishingState.Interact: await DoInteract(token, delay); break;
-                case FishingState.Start: await DoStart(token, delay); break;
-                case FishingState.Cast: await DoCast(token, delay); break;
-                case FishingState.Control: _barController.Tick(barA, barB, _config, _barMissCount); break;
-                case FishingState.Result: await DoResult(frame, token, delay); break;
-                case FishingState.Observing: await Task.Delay(30, token); break;
-                case FishingState.SellFish: await DoSellFish(token); break;
-                case FishingState.SellCabin: await DoSellCabin(frame, token); break;
-                case FishingState.SellConfirm: await DoSellConfirm(token); break;
-                case FishingState.SellSuccessWait: await DoSellSuccessWait(frame, token); break;
-                case FishingState.RecoverFishing: await DoRecoverFishing(frame, token); break;
-                case FishingState.BuySelectBait: await DoBuySelectBait(frame, token); break;
-                case FishingState.BuySelectMax: await DoBuySelectMax(frame, token); break;
-                case FishingState.BuyExecute: await DoBuyExecute(frame, token); break;
-                case FishingState.BuyPromptWait: await DoBuyPromptWait(frame, token); break;
-                case FishingState.BuyItemWait: await DoBuyItemWait(frame, token); break;
-                case FishingState.BuyExitShop: await DoBuyExitShop(frame, token); break;
-                case FishingState.EquipPanel: await DoEquipPanel(frame, token); break;
-            }
+            await _flow.ExecuteAsync(new FishingFrame(frame, barA, barB, token, delay));
+            return _flow.Current == FishingState.Control ? FishingSceneMap.ControlFrameDelayMs : FishingSceneMap.IdleFrameDelayMs;
         }
 
-        private void SwitchState(FishingState newState)
-        {
-            if (_currentState == newState) return;
-            _logService.LogInfo($"{Tag} 状态切换: {_currentState} -> {newState}");
-            if (_currentState == FishingState.Control) _barController.Release();
-
-            _currentState = newState;
-            _stateEnterTime = DateTime.Now;
-            _barMissCount = 0;
-
-            switch (newState)
-            {
-                case FishingState.Control: _lastBarSeenTime = DateTime.Now; _hasCountedCurrentResult = false; break;
-                case FishingState.SellCabin: _cabinTabLogged = false; break;
-                case FishingState.SellSuccessWait: _sellSuccessEscPressed = false; break;
-                case FishingState.RecoverFishing: _recoverEscCount = 0; _recoverFlowLogged = false; _recoverLastEsc = DateTime.Now; break;
-            }
-        }
-
+        /// <summary>卖鱼 / 买饵 / 换饵 / 返回钓鱼这一串连锁步骤不受控条检测打断，按界面识别顺序推进。</summary>
         private static bool IsChainState(FishingState s) =>
             s is FishingState.SellFish or FishingState.SellCabin or FishingState.SellConfirm or FishingState.SellSuccessWait or FishingState.RecoverFishing
             or FishingState.BuySelectBait or FishingState.BuySelectMax or FishingState.BuyExecute or FishingState.BuyPromptWait or FishingState.BuyItemWait or FishingState.BuyExitShop or FishingState.EquipPanel;
 
-        private async Task DoInteract(CancellationToken token, int delay)
+        /// <summary>钓鱼步骤的公共基类：只负责持有所属状态机，各步骤通过 Host 访问共享的配置、输入与识别对象。</summary>
+        private abstract class FishingStep : IFlowStep<FishingState, FishingFrame>
         {
-            _logService.LogInfo($"{Tag} 发现钓鱼交互，按 F 键");
-            _router.KeyPress(_automationService.CurrentHwnd, _config.CastKey, 50);
-            _recognizer.MarkInteractPressed();
-            SwitchState(FishingState.Start);
-            await Task.Delay(delay, token);
+            protected FishingStep(FishingStateMachine host) => Host = host;
+            protected FishingStateMachine Host { get; }
+            public abstract FishingState State { get; }
+            public virtual void OnEnter(IFlowContext<FishingState> context) { }
+            public abstract Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> context);
         }
 
-        private async Task DoStart(CancellationToken token, int delay)
+        private sealed class InteractStep : FishingStep
         {
-            _logService.LogInfo($"{Tag} 识别到开始钓鱼，点击左键");
-            _router.ClickLogical(_automationService.CurrentHwnd, FishingSceneMap.StartRect.X + FishingSceneMap.StartRect.Width / 2, FishingSceneMap.StartRect.Y + FishingSceneMap.StartRect.Height / 2);
-            SwitchState(FishingState.Cast);
-            await Task.Delay(1200, token);
-        }
+            public InteractStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.Interact;
 
-        private async Task DoCast(CancellationToken token, int delay)
-        {
-            var hwnd = _automationService.CurrentHwnd;
-            if (!_soldFishOk)
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
             {
-                if (++_sellAttempts > 5) { _logService.LogError($"{Tag} 卖鱼流程连续多次未完成，请手动检查游戏界面后重启任务"); _requestStop?.Invoke(); return; }
-                SwitchState(FishingState.SellFish);
-                return;
-            }
-
-            if (!_baitOk)
-            {
-                if (++_buyAttempts > 5) { _logService.LogError($"{Tag} 购买鱼饵流程连续多次未完成，请手动检查游戏界面后重启任务"); _requestStop?.Invoke(); return; }
-                _logService.LogInfo($"{Tag} 打开鱼饵面板购买");
-                _router.KeyPress(hwnd, KeyCode.R, 50);
-                SwitchState(FishingState.BuySelectBait);
-                await Task.Delay(800, token);
-                return;
-            }
-
-            if (_needEquip)
-            {
-                if (++_equipAttempts > 5) { _logService.LogError($"{Tag} 更换鱼饵流程连续多次未完成，请手动检查游戏界面后重启任务"); _requestStop?.Invoke(); return; }
-                _logService.LogInfo($"{Tag} 打开鱼饵面板更换");
-                _router.KeyPress(hwnd, KeyCode.E, 50);
-                SwitchState(FishingState.EquipPanel);
-                await Task.Delay(800, token);
-                return;
-            }
-
-            _logService.LogInfo($"{Tag} 抛竿");
-            _router.KeyPress(hwnd, _config.CastKey, 50);
-            _recognizer.MarkCastPressed();
-            SwitchState(FishingState.Control);
-            await Task.Delay(delay, token);
-        }
-
-        private async Task DoResult(Mat frame, CancellationToken token, int delay)
-        {
-            bool foundFish = false;
-            bool isTooSoon = (DateTime.Now - _lastFishCaughtTime).TotalSeconds < 3.0;
-
-            if (_templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishS) != null)
-            {
-                if (!_hasCountedCurrentResult && !isTooSoon) { _logService.LogInfo($"{Tag} 成功钓到 S级 鱼！"); _config.SCount++; _hasCountedCurrentResult = true; _lastFishCaughtTime = DateTime.Now; }
-                foundFish = true;
-            }
-            else if (_templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishA) != null)
-            {
-                if (!_hasCountedCurrentResult && !isTooSoon) { _logService.LogInfo($"{Tag} 成功钓到 A级 鱼！"); _config.ACount++; _hasCountedCurrentResult = true; _lastFishCaughtTime = DateTime.Now; }
-                foundFish = true;
-            }
-            else if (_templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishB) != null)
-            {
-                if (!_hasCountedCurrentResult && !isTooSoon) { _logService.LogInfo($"{Tag} 成功钓到 B级 鱼！"); _config.BCount++; _hasCountedCurrentResult = true; _lastFishCaughtTime = DateTime.Now; }
-                foundFish = true;
-            }
-
-            if (foundFish || (DateTime.Now - _stateEnterTime).TotalSeconds > 4)
-            {
-                if (!foundFish) _logService.LogWarning($"{Tag} 结算界面未识别到鱼类，强制按 F 退出");
-                _router.KeyPress(_automationService.CurrentHwnd, _config.CastKey, 50);
-                _recognizer.MarkCastPressed();
-                SwitchState(FishingState.Cast);
-                await Task.Delay(delay, token);
+                var h = Host;
+                h._logService.LogInfo($"{h.Tag} 发现钓鱼交互，按 F 键");
+                h._router.KeyPress(h.Hwnd, h._config.CastKey, 50);
+                h._recognizer.MarkInteractPressed();
+                ctx.GoTo(FishingState.Start);
+                await Task.Delay(ctx.Frame.ActionDelay, ctx.Frame.Token);
             }
         }
 
-        private async Task DoSellFish(CancellationToken token)
+        private sealed class StartStep : FishingStep
         {
-            _logService.LogInfo($"{Tag} 按Q→前往卖鱼");
-            _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Q, 50);
-            SwitchState(FishingState.SellCabin);
-            await Task.Delay(1000, token);
+            public StartStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.Start;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                h._logService.LogInfo($"{h.Tag} 识别到开始钓鱼，点击左键");
+                h._router.ClickLogical(h.Hwnd, FishingSceneMap.StartRect.X + FishingSceneMap.StartRect.Width / 2, FishingSceneMap.StartRect.Y + FishingSceneMap.StartRect.Height / 2);
+                ctx.GoTo(FishingState.Cast);
+                await Task.Delay(1200, ctx.Frame.Token);
+            }
         }
 
-        private async Task DoSellCabin(Mat frame, CancellationToken token)
+        private sealed class CastStep : FishingStep
         {
-            if (_templateService.MatchAny(frame, FishingSceneMap.NoFishRect, FishingSceneMap.TplNoFish) != null) { _logService.LogInfo($"{Tag} 没有鱼类回到钓鱼界面"); _soldFishOk = true; _sellAttempts = 0; _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); await Task.Delay(1000, token); return; }
-            if (_templateService.MatchAny(frame, FishingSceneMap.OneClickSellRect, FishingSceneMap.TplOneClickSell) != null) { _logService.LogInfo($"{Tag} 一键卖鱼"); _router.ClickLogical(_automationService.CurrentHwnd, FishingSceneMap.OneClickSellRect.X + FishingSceneMap.OneClickSellRect.Width / 2, FishingSceneMap.OneClickSellRect.Y + FishingSceneMap.OneClickSellRect.Height / 2); _soldFishOk = true; _sellAttempts = 0; SwitchState(FishingState.SellConfirm); await Task.Delay(400, token); return; }
-            if (_templateService.MatchAny(frame, FishingSceneMap.FishCabinRect, FishingSceneMap.TplFishCabin) != null) { if (!_cabinTabLogged) { _cabinTabLogged = true; _logService.LogInfo($"{Tag} 钓鱼仓库"); } _router.ClickLogical(_automationService.CurrentHwnd, FishingSceneMap.FishCabinRect.X + FishingSceneMap.FishCabinRect.Width / 2, FishingSceneMap.FishCabinRect.Y + FishingSceneMap.FishCabinRect.Height / 2); await Task.Delay(800, token); return; }
-            if ((DateTime.Now - _stateEnterTime).TotalSeconds > 12) { _logService.LogWarning($"{Tag} 鱼舱界面未就绪，ESC自救"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); await Task.Delay(1000, token); }
+            public CastStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.Cast;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var token = ctx.Frame.Token;
+
+                if (!h._soldFishOk)
+                {
+                    if (++h._sellAttempts > 5) { h._logService.LogError($"{h.Tag} 卖鱼流程连续多次未完成，请手动检查游戏界面后重启任务"); h._requestStop?.Invoke(); return; }
+                    ctx.GoTo(FishingState.SellFish);
+                    return;
+                }
+
+                if (!h._baitOk)
+                {
+                    if (++h._buyAttempts > 5) { h._logService.LogError($"{h.Tag} 购买鱼饵流程连续多次未完成，请手动检查游戏界面后重启任务"); h._requestStop?.Invoke(); return; }
+                    h._logService.LogInfo($"{h.Tag} 打开鱼饵面板购买");
+                    h._router.KeyPress(h.Hwnd, KeyCode.R, 50);
+                    ctx.GoTo(FishingState.BuySelectBait);
+                    await Task.Delay(800, token);
+                    return;
+                }
+
+                if (h._needEquip)
+                {
+                    if (++h._equipAttempts > 5) { h._logService.LogError($"{h.Tag} 更换鱼饵流程连续多次未完成，请手动检查游戏界面后重启任务"); h._requestStop?.Invoke(); return; }
+                    h._logService.LogInfo($"{h.Tag} 打开鱼饵面板更换");
+                    h._router.KeyPress(h.Hwnd, KeyCode.E, 50);
+                    ctx.GoTo(FishingState.EquipPanel);
+                    await Task.Delay(800, token);
+                    return;
+                }
+
+                h._logService.LogInfo($"{h.Tag} 抛竿");
+                h._router.KeyPress(h.Hwnd, h._config.CastKey, 50);
+                h._recognizer.MarkCastPressed();
+                ctx.GoTo(FishingState.Control);
+                await Task.Delay(ctx.Frame.ActionDelay, token);
+            }
         }
 
-        private async Task DoSellConfirm(CancellationToken token)
+        private sealed class ControlStep : FishingStep
         {
-            if ((DateTime.Now - _stateEnterTime).TotalMilliseconds > FishingSceneMap.SellConfirmDelayMs) { _logService.LogInfo($"{Tag} 一键出售"); _router.ClickLogical(_automationService.CurrentHwnd, FishingSceneMap.SellConfirmX, FishingSceneMap.SellConfirmY); SwitchState(FishingState.SellSuccessWait); await Task.Delay(600, token); }
+            public ControlStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.Control;
+
+            // 进入控条：记下首次看到控条的时间，并允许本条鱼的结果被计数一次
+            public override void OnEnter(IFlowContext<FishingState> context)
+            {
+                Host._lastBarSeenTime = DateTime.Now;
+                Host._hasCountedCurrentResult = false;
+            }
+
+            public override Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                Host._barController.Tick(ctx.Frame.BarA, ctx.Frame.BarB, Host._config, Host._barMissCount);
+                return Task.CompletedTask;
+            }
         }
 
-        private async Task DoSellSuccessWait(Mat frame, CancellationToken token)
+        private sealed class ResultStep : FishingStep
         {
-            if (_templateService.MatchAny(frame, FishingSceneMap.SellSuccessRect, FishingSceneMap.TplSellSuccess) != null) { if (!_sellSuccessEscPressed) { _sellSuccessEscPressed = true; _logService.LogInfo($"{Tag} 出售成功"); _soldFishOk = true; _sellAttempts = 0; _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); await Task.Delay(3000, token); SwitchState(FishingState.RecoverFishing); } return; }
-            if (!_sellSuccessEscPressed && (DateTime.Now - _stateEnterTime).TotalSeconds > 8) { _logService.LogWarning($"{Tag} 未检测到出售成功弹窗，ESC自救"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); }
+            public ResultStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.Result;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                bool foundFish = false;
+                bool isTooSoon = (DateTime.Now - h._lastFishCaughtTime).TotalSeconds < 3.0;
+
+                if (h._templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishS) != null)
+                {
+                    if (!h._hasCountedCurrentResult && !isTooSoon) { h._logService.LogInfo($"{h.Tag} 成功钓到 S级 鱼！"); h._config.SCount++; h._hasCountedCurrentResult = true; h._lastFishCaughtTime = DateTime.Now; }
+                    foundFish = true;
+                }
+                else if (h._templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishA) != null)
+                {
+                    if (!h._hasCountedCurrentResult && !isTooSoon) { h._logService.LogInfo($"{h.Tag} 成功钓到 A级 鱼！"); h._config.ACount++; h._hasCountedCurrentResult = true; h._lastFishCaughtTime = DateTime.Now; }
+                    foundFish = true;
+                }
+                else if (h._templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishB) != null)
+                {
+                    if (!h._hasCountedCurrentResult && !isTooSoon) { h._logService.LogInfo($"{h.Tag} 成功钓到 B级 鱼！"); h._config.BCount++; h._hasCountedCurrentResult = true; h._lastFishCaughtTime = DateTime.Now; }
+                    foundFish = true;
+                }
+
+                if (foundFish || ctx.Elapsed.TotalSeconds > 4)
+                {
+                    if (!foundFish) h._logService.LogWarning($"{h.Tag} 结算界面未识别到鱼类，强制按 F 退出");
+                    h._router.KeyPress(h.Hwnd, h._config.CastKey, 50);
+                    h._recognizer.MarkCastPressed();
+                    ctx.GoTo(FishingState.Cast);
+                    await Task.Delay(ctx.Frame.ActionDelay, ctx.Frame.Token);
+                }
+            }
         }
 
-        private async Task DoRecoverFishing(Mat frame, CancellationToken token)
+        private sealed class ObservingStep : FishingStep
         {
-            //    多尺度匹配气泡 + 粉色检测兜底
-            bool hudVisible = _templateService.MatchAny(frame, FishingSceneMap.CastRodRect1, FishingSceneMap.TplCastRod) != null ||
-                              _templateService.MatchAny(frame, FishingSceneMap.CastRodRect2, FishingSceneMap.TplCastRod) != null ||
-                              _templateService.MatchAny(frame, FishingSceneMap.StartRect, FishingSceneMap.TplStartFishing) != null ||
-                              _templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishS) != null ||
-                              _templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishA) != null ||
-                              _templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishB) != null ||
-                              _templateService.MatchAnyMultiScale(frame, FishingSceneMap.InteractRect, FishingSceneMap.TplFishingInteract) != null ||
-                              _recognizer.CheckPinkBubble(frame, FishingSceneMap.InteractRect);
+            public ObservingStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.Observing;
 
-            if (hudVisible) { _logService.LogInfo($"{Tag} 已回到钓鱼界面"); SwitchState(FishingState.Observing); return; }
-            if (!_recoverFlowLogged && _templateService.MatchAny(frame, FishingSceneMap.ReturnFlowRect, FishingSceneMap.TplReturnFlow) != null) { _recoverFlowLogged = true; _logService.LogInfo($"{Tag} 还在仓库前往钓鱼"); }
-            if (_recoverEscCount < 6 && (DateTime.Now - _recoverLastEsc).TotalMilliseconds > 1500) { _recoverEscCount++; _recoverLastEsc = DateTime.Now; _logService.LogInfo($"{Tag} 第{_recoverEscCount}/6次ESC尝试返回钓鱼界面"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); await Task.Delay(500, token); return; }
-            if (_recoverEscCount >= 6) { _logService.LogError($"{Tag} 多次ESC仍未能回到钓鱼界面，请手动返回钓鱼界面后重新启动任务"); _requestStop?.Invoke(); }
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                await Task.Delay(30, ctx.Frame.Token);
+            }
         }
 
-        private async Task DoBuySelectBait(Mat frame, CancellationToken token)
+        private sealed class SellFishStep : FishingStep
         {
-            var hit = _templateService.MatchAny(frame, FishingSceneMap.UniversalBaitRectA, FishingSceneMap.TplUniversalBait);
-            if (hit == null) hit = _templateService.MatchAny(frame, FishingSceneMap.UniversalBaitRectB, FishingSceneMap.TplUniversalBait);
-            if (hit != null) { _logService.LogInfo($"{Tag} 选择万能鱼饵"); _router.ClickLogical(_automationService.CurrentHwnd, hit.Value.X + hit.Value.Width / 2, hit.Value.Y + hit.Value.Height / 2); SwitchState(FishingState.BuySelectMax); await Task.Delay(600, token); return; }
-            if ((DateTime.Now - _stateEnterTime).TotalSeconds > 8) { _logService.LogWarning($"{Tag} 未找到万能鱼饵，ESC自救重试"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            public SellFishStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.SellFish;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                h._logService.LogInfo($"{h.Tag} 按Q→前往卖鱼");
+                h._router.KeyPress(h.Hwnd, KeyCode.Q, 50);
+                ctx.GoTo(FishingState.SellCabin);
+                await Task.Delay(1000, ctx.Frame.Token);
+            }
         }
 
-        private async Task DoBuySelectMax(Mat frame, CancellationToken token)
+        private sealed class SellCabinStep : FishingStep
         {
-            if (_templateService.MatchAny(frame, FishingSceneMap.MaxBaitRect, FishingSceneMap.TplMaxBait) != null) { _logService.LogInfo($"{Tag} 选择最大值鱼饵"); _router.ClickLogical(_automationService.CurrentHwnd, FishingSceneMap.MaxBaitRect.X + FishingSceneMap.MaxBaitRect.Width / 2, FishingSceneMap.MaxBaitRect.Y + FishingSceneMap.MaxBaitRect.Height / 2); SwitchState(FishingState.BuyExecute); await Task.Delay(600, token); return; }
-            if ((DateTime.Now - _stateEnterTime).TotalSeconds > 8) { _logService.LogWarning($"{Tag} 未找到最大值按钮，ESC自救重试"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            public SellCabinStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.SellCabin;
+
+            // “钓鱼仓库”这一句日志每次进入本步骤只打印一次
+            public override void OnEnter(IFlowContext<FishingState> context) => Host._cabinTabLogged = false;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                if (h._templateService.MatchAny(frame, FishingSceneMap.NoFishRect, FishingSceneMap.TplNoFish) != null) { h._logService.LogInfo($"{h.Tag} 没有鱼类回到钓鱼界面"); h._soldFishOk = true; h._sellAttempts = 0; h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(1000, token); return; }
+                if (h._templateService.MatchAny(frame, FishingSceneMap.OneClickSellRect, FishingSceneMap.TplOneClickSell) != null) { h._logService.LogInfo($"{h.Tag} 一键卖鱼"); h._router.ClickLogical(h.Hwnd, FishingSceneMap.OneClickSellRect.X + FishingSceneMap.OneClickSellRect.Width / 2, FishingSceneMap.OneClickSellRect.Y + FishingSceneMap.OneClickSellRect.Height / 2); h._soldFishOk = true; h._sellAttempts = 0; ctx.GoTo(FishingState.SellConfirm); await Task.Delay(400, token); return; }
+                if (h._templateService.MatchAny(frame, FishingSceneMap.FishCabinRect, FishingSceneMap.TplFishCabin) != null) { if (!h._cabinTabLogged) { h._cabinTabLogged = true; h._logService.LogInfo($"{h.Tag} 钓鱼仓库"); } h._router.ClickLogical(h.Hwnd, FishingSceneMap.FishCabinRect.X + FishingSceneMap.FishCabinRect.Width / 2, FishingSceneMap.FishCabinRect.Y + FishingSceneMap.FishCabinRect.Height / 2); await Task.Delay(800, token); return; }
+                if (ctx.Elapsed.TotalSeconds > 12) { h._logService.LogWarning($"{h.Tag} 鱼舱界面未就绪，ESC自救"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(1000, token); }
+            }
         }
 
-        private async Task DoBuyExecute(Mat frame, CancellationToken token)
+        private sealed class SellConfirmStep : FishingStep
         {
-            if (_templateService.MatchAny(frame, FishingSceneMap.PurchaseRect, FishingSceneMap.TplPurchase) != null) { _logService.LogInfo($"{Tag} 执行购买"); _router.ClickLogical(_automationService.CurrentHwnd, FishingSceneMap.PurchaseRect.X + FishingSceneMap.PurchaseRect.Width / 2, FishingSceneMap.PurchaseRect.Y + FishingSceneMap.PurchaseRect.Height / 2); SwitchState(FishingState.BuyPromptWait); await Task.Delay(800, token); return; }
-            if ((DateTime.Now - _stateEnterTime).TotalSeconds > 8) { _logService.LogWarning($"{Tag} 未找到购买按钮，ESC自救重试"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            public SellConfirmStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.SellConfirm;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                if (ctx.Elapsed.TotalMilliseconds > FishingSceneMap.SellConfirmDelayMs) { h._logService.LogInfo($"{h.Tag} 一键出售"); h._router.ClickLogical(h.Hwnd, FishingSceneMap.SellConfirmX, FishingSceneMap.SellConfirmY); ctx.GoTo(FishingState.SellSuccessWait); await Task.Delay(600, ctx.Frame.Token); }
+            }
         }
 
-        private async Task DoBuyPromptWait(Mat frame, CancellationToken token)
+        private sealed class SellSuccessWaitStep : FishingStep
         {
-            if (_templateService.MatchAny(frame, FishingSceneMap.PromptRect, FishingSceneMap.TplPurchasePrompt) != null) { _logService.LogInfo($"{Tag} 确认花费大价购买最大值鱼饵"); _router.ClickLogical(_automationService.CurrentHwnd, FishingSceneMap.PromptRect.X + FishingSceneMap.PromptRect.Width / 2, FishingSceneMap.PromptRect.Y + FishingSceneMap.PromptRect.Height / 2); SwitchState(FishingState.BuyItemWait); await Task.Delay(600, token); return; }
-            if ((DateTime.Now - _stateEnterTime).TotalSeconds > 8) { _logService.LogWarning($"{Tag} 未出现购买提示，ESC自救重试"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            public SellSuccessWaitStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.SellSuccessWait;
+
+            public override void OnEnter(IFlowContext<FishingState> context) => Host._sellSuccessEscPressed = false;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                if (h._templateService.MatchAny(frame, FishingSceneMap.SellSuccessRect, FishingSceneMap.TplSellSuccess) != null) { if (!h._sellSuccessEscPressed) { h._sellSuccessEscPressed = true; h._logService.LogInfo($"{h.Tag} 出售成功"); h._soldFishOk = true; h._sellAttempts = 0; h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); await Task.Delay(3000, token); ctx.GoTo(FishingState.RecoverFishing); } return; }
+                if (!h._sellSuccessEscPressed && ctx.Elapsed.TotalSeconds > 8) { h._logService.LogWarning($"{h.Tag} 未检测到出售成功弹窗，ESC自救"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); }
+            }
         }
 
-        private async Task DoBuyItemWait(Mat frame, CancellationToken token)
+        private sealed class RecoverFishingStep : FishingStep
         {
-            if (_templateService.MatchAny(frame, FishingSceneMap.ItemObtainedRect, FishingSceneMap.TplItemObtained) != null) { _logService.LogInfo($"{Tag} 购买成功"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); _baitOk = true; _needEquip = true; _logService.LogInfo($"{Tag} 购买大量鱼饵"); SwitchState(FishingState.BuyExitShop); await Task.Delay(2000, token); return; }
-            if ((DateTime.Now - _stateEnterTime).TotalSeconds > 6) { _logService.LogInfo($"{Tag} 购买数量不足50"); _baitOk = true; _needEquip = true; SwitchState(FishingState.BuyExitShop); await Task.Delay(500, token); }
+            public RecoverFishingStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.RecoverFishing;
+
+            // 每次进入都重新给 6 次 ESC 的机会，并以进入时刻作为第一次 ESC 的计时起点
+            public override void OnEnter(IFlowContext<FishingState> context)
+            {
+                Host._recoverEscCount = 0;
+                Host._recoverFlowLogged = false;
+                Host._recoverLastEsc = DateTime.Now;
+            }
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                //    多尺度匹配气泡 + 粉色检测兜底
+                bool hudVisible = h._templateService.MatchAny(frame, FishingSceneMap.CastRodRect1, FishingSceneMap.TplCastRod) != null ||
+                                  h._templateService.MatchAny(frame, FishingSceneMap.CastRodRect2, FishingSceneMap.TplCastRod) != null ||
+                                  h._templateService.MatchAny(frame, FishingSceneMap.StartRect, FishingSceneMap.TplStartFishing) != null ||
+                                  h._templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishS) != null ||
+                                  h._templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishA) != null ||
+                                  h._templateService.MatchAny(frame, FishingSceneMap.FishResultRect, FishingSceneMap.TplFishB) != null ||
+                                  h._templateService.MatchAnyMultiScale(frame, FishingSceneMap.InteractRect, FishingSceneMap.TplFishingInteract) != null ||
+                                  h._recognizer.CheckPinkBubble(frame, FishingSceneMap.InteractRect);
+
+                if (hudVisible) { h._logService.LogInfo($"{h.Tag} 已回到钓鱼界面"); ctx.GoTo(FishingState.Observing); return; }
+                if (!h._recoverFlowLogged && h._templateService.MatchAny(frame, FishingSceneMap.ReturnFlowRect, FishingSceneMap.TplReturnFlow) != null) { h._recoverFlowLogged = true; h._logService.LogInfo($"{h.Tag} 还在仓库前往钓鱼"); }
+                if (h._recoverEscCount < 6 && (DateTime.Now - h._recoverLastEsc).TotalMilliseconds > 1500) { h._recoverEscCount++; h._recoverLastEsc = DateTime.Now; h._logService.LogInfo($"{h.Tag} 第{h._recoverEscCount}/6次ESC尝试返回钓鱼界面"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); await Task.Delay(500, token); return; }
+                if (h._recoverEscCount >= 6) { h._logService.LogError($"{h.Tag} 多次ESC仍未能回到钓鱼界面，请手动返回钓鱼界面后重新启动任务"); h._requestStop?.Invoke(); }
+            }
         }
 
-        private async Task DoBuyExitShop(Mat frame, CancellationToken token)
+        private sealed class BuySelectBaitStep : FishingStep
         {
-            if (_templateService.MatchAny(frame, FishingSceneMap.TackleShopRect, FishingSceneMap.TplTackleShop) != null) { _logService.LogInfo($"{Tag} 退出渔具商店"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); await Task.Delay(2000, token); return; }
-            if ((DateTime.Now - _stateEnterTime).TotalSeconds > 6) { _logService.LogInfo($"{Tag} 未检测到渔具商店标题，直接返回"); SwitchState(FishingState.RecoverFishing); await Task.Delay(500, token); }
+            public BuySelectBaitStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.BuySelectBait;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                var hit = h._templateService.MatchAny(frame, FishingSceneMap.UniversalBaitRectA, FishingSceneMap.TplUniversalBait);
+                if (hit == null) hit = h._templateService.MatchAny(frame, FishingSceneMap.UniversalBaitRectB, FishingSceneMap.TplUniversalBait);
+                if (hit != null) { h._logService.LogInfo($"{h.Tag} 选择万能鱼饵"); h._router.ClickLogical(h.Hwnd, hit.Value.X + hit.Value.Width / 2, hit.Value.Y + hit.Value.Height / 2); ctx.GoTo(FishingState.BuySelectMax); await Task.Delay(600, token); return; }
+                if (ctx.Elapsed.TotalSeconds > 8) { h._logService.LogWarning($"{h.Tag} 未找到万能鱼饵，ESC自救重试"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            }
         }
 
-        private async Task DoEquipPanel(Mat frame, CancellationToken token)
+        private sealed class BuySelectMaxStep : FishingStep
         {
-            if (_templateService.MatchAny(frame, FishingSceneMap.ConfirmChangeRect, FishingSceneMap.TplConfirmChange) != null) { _logService.LogInfo($"{Tag} 更换鱼饵"); _router.ClickLogical(_automationService.CurrentHwnd, FishingSceneMap.ConfirmChangeRect.X + FishingSceneMap.ConfirmChangeRect.Width / 2, FishingSceneMap.ConfirmChangeRect.Y + FishingSceneMap.ConfirmChangeRect.Height / 2); _needEquip = false; _equipAttempts = 0; _buyAttempts = 0; SwitchState(FishingState.RecoverFishing); await Task.Delay(1000, token); return; }
-            if (_templateService.MatchAny(frame, FishingSceneMap.ChangeBaitBuyRect, FishingSceneMap.TplChangeBaitBuy) != null) { _logService.LogInfo($"{Tag} 没有鱼饵"); if (_buyAttempts >= 2) _logService.LogWarning($"{Tag} 疑似余额不足，无法购买鱼饵（继续重试中）"); _router.ClickLogical(_automationService.CurrentHwnd, FishingSceneMap.ChangeBaitBuyClickX, FishingSceneMap.ChangeBaitBuyClickY); _baitOk = false; _needEquip = false; _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); await Task.Delay(1000, token); return; }
-            if ((DateTime.Now - _stateEnterTime).TotalSeconds > 8) { _logService.LogWarning($"{Tag} 鱼饵面板未出现，ESC自救重试"); _router.KeyPress(_automationService.CurrentHwnd, KeyCode.Esc, 50); SwitchState(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            public BuySelectMaxStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.BuySelectMax;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                if (h._templateService.MatchAny(frame, FishingSceneMap.MaxBaitRect, FishingSceneMap.TplMaxBait) != null) { h._logService.LogInfo($"{h.Tag} 选择最大值鱼饵"); h._router.ClickLogical(h.Hwnd, FishingSceneMap.MaxBaitRect.X + FishingSceneMap.MaxBaitRect.Width / 2, FishingSceneMap.MaxBaitRect.Y + FishingSceneMap.MaxBaitRect.Height / 2); ctx.GoTo(FishingState.BuyExecute); await Task.Delay(600, token); return; }
+                if (ctx.Elapsed.TotalSeconds > 8) { h._logService.LogWarning($"{h.Tag} 未找到最大值按钮，ESC自救重试"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            }
+        }
+
+        private sealed class BuyExecuteStep : FishingStep
+        {
+            public BuyExecuteStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.BuyExecute;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                if (h._templateService.MatchAny(frame, FishingSceneMap.PurchaseRect, FishingSceneMap.TplPurchase) != null) { h._logService.LogInfo($"{h.Tag} 执行购买"); h._router.ClickLogical(h.Hwnd, FishingSceneMap.PurchaseRect.X + FishingSceneMap.PurchaseRect.Width / 2, FishingSceneMap.PurchaseRect.Y + FishingSceneMap.PurchaseRect.Height / 2); ctx.GoTo(FishingState.BuyPromptWait); await Task.Delay(800, token); return; }
+                if (ctx.Elapsed.TotalSeconds > 8) { h._logService.LogWarning($"{h.Tag} 未找到购买按钮，ESC自救重试"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            }
+        }
+
+        private sealed class BuyPromptWaitStep : FishingStep
+        {
+            public BuyPromptWaitStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.BuyPromptWait;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                if (h._templateService.MatchAny(frame, FishingSceneMap.PromptRect, FishingSceneMap.TplPurchasePrompt) != null) { h._logService.LogInfo($"{h.Tag} 确认花费大价购买最大值鱼饵"); h._router.ClickLogical(h.Hwnd, FishingSceneMap.PromptRect.X + FishingSceneMap.PromptRect.Width / 2, FishingSceneMap.PromptRect.Y + FishingSceneMap.PromptRect.Height / 2); ctx.GoTo(FishingState.BuyItemWait); await Task.Delay(600, token); return; }
+                if (ctx.Elapsed.TotalSeconds > 8) { h._logService.LogWarning($"{h.Tag} 未出现购买提示，ESC自救重试"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            }
+        }
+
+        private sealed class BuyItemWaitStep : FishingStep
+        {
+            public BuyItemWaitStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.BuyItemWait;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                if (h._templateService.MatchAny(frame, FishingSceneMap.ItemObtainedRect, FishingSceneMap.TplItemObtained) != null) { h._logService.LogInfo($"{h.Tag} 购买成功"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); h._baitOk = true; h._needEquip = true; h._logService.LogInfo($"{h.Tag} 购买大量鱼饵"); ctx.GoTo(FishingState.BuyExitShop); await Task.Delay(2000, token); return; }
+                if (ctx.Elapsed.TotalSeconds > 6) { h._logService.LogInfo($"{h.Tag} 购买数量不足50"); h._baitOk = true; h._needEquip = true; ctx.GoTo(FishingState.BuyExitShop); await Task.Delay(500, token); }
+            }
+        }
+
+        private sealed class BuyExitShopStep : FishingStep
+        {
+            public BuyExitShopStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.BuyExitShop;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                if (h._templateService.MatchAny(frame, FishingSceneMap.TackleShopRect, FishingSceneMap.TplTackleShop) != null) { h._logService.LogInfo($"{h.Tag} 退出渔具商店"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(2000, token); return; }
+                if (ctx.Elapsed.TotalSeconds > 6) { h._logService.LogInfo($"{h.Tag} 未检测到渔具商店标题，直接返回"); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(500, token); }
+            }
+        }
+
+        private sealed class EquipPanelStep : FishingStep
+        {
+            public EquipPanelStep(FishingStateMachine host) : base(host) { }
+            public override FishingState State => FishingState.EquipPanel;
+
+            public override async Task ExecuteAsync(IFlowStepContext<FishingState, FishingFrame> ctx)
+            {
+                var h = Host;
+                var frame = ctx.Frame.Frame;
+                var token = ctx.Frame.Token;
+
+                if (h._templateService.MatchAny(frame, FishingSceneMap.ConfirmChangeRect, FishingSceneMap.TplConfirmChange) != null) { h._logService.LogInfo($"{h.Tag} 更换鱼饵"); h._router.ClickLogical(h.Hwnd, FishingSceneMap.ConfirmChangeRect.X + FishingSceneMap.ConfirmChangeRect.Width / 2, FishingSceneMap.ConfirmChangeRect.Y + FishingSceneMap.ConfirmChangeRect.Height / 2); h._needEquip = false; h._equipAttempts = 0; h._buyAttempts = 0; ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(1000, token); return; }
+                if (h._templateService.MatchAny(frame, FishingSceneMap.ChangeBaitBuyRect, FishingSceneMap.TplChangeBaitBuy) != null) { h._logService.LogInfo($"{h.Tag} 没有鱼饵"); if (h._buyAttempts >= 2) h._logService.LogWarning($"{h.Tag} 疑似余额不足，无法购买鱼饵（继续重试中）"); h._router.ClickLogical(h.Hwnd, FishingSceneMap.ChangeBaitBuyClickX, FishingSceneMap.ChangeBaitBuyClickY); h._baitOk = false; h._needEquip = false; h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(1000, token); return; }
+                if (ctx.Elapsed.TotalSeconds > 8) { h._logService.LogWarning($"{h.Tag} 鱼饵面板未出现，ESC自救重试"); h._router.KeyPress(h.Hwnd, KeyCode.Esc, 50); ctx.GoTo(FishingState.RecoverFishing); await Task.Delay(800, token); }
+            }
         }
     }
 }

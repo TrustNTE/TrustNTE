@@ -129,7 +129,7 @@ namespace TrustNTE.ViewModels.Pages
 
                     if (_combatDebugVm == null)
                     {
-                        _combatDebugVm = new CombatDebugWindowViewModel();
+                        _combatDebugVm = new CombatDebugWindowViewModel(_automationService);
                         _combatDebugVm.WindowClosed += () =>
                         {
                             Config.IsCombatDebugWindowOpen = false;
@@ -160,17 +160,16 @@ namespace TrustNTE.ViewModels.Pages
         [RelayCommand]
         private void OpenListConfig()
         {
-            var dlg = new TrustNTE.Views.Windows.ListConfigWindow(
+            // 黑白名单窗口经窗口服务弹出并回传结果，VM 不再直接创建 ListConfigWindow
+            var result = _windowService.ShowListConfig(
                 Config.AutoLootListMode,
                 Config.AutoLootWhitelistText,
-                Config.AutoLootBlacklistText)
-            { Owner = System.Windows.Application.Current.MainWindow };
-
-            if (dlg.ShowDialog() == true)
+                Config.AutoLootBlacklistText);
+            if (result != null)
             {
-                Config.AutoLootListMode = dlg.FinalListMode;
-                Config.AutoLootWhitelistText = dlg.FinalWhiteText;
-                Config.AutoLootBlacklistText = dlg.FinalBlackText;
+                Config.AutoLootListMode = result.Value.ListMode;
+                Config.AutoLootWhitelistText = result.Value.WhiteText;
+                Config.AutoLootBlacklistText = result.Value.BlackText;
                 _configService.Save(Config);
             }
         }

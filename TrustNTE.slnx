@@ -8,6 +8,9 @@
   <Project Path="TrustNTE.Tests/TrustNTE.Tests.csproj" Id="1d4e069d-6c8d-4764-af51-c2b2c2ce7d11">
     <Platform Project="x64" />
   </Project>
+  <Project Path="TrustNTE.FunctionalTests/TrustNTE.FunctionalTests.csproj" Id="b7e3f0a1-6c1e-4d2f-9a55-2d8f1c7e4b90">
+    <Platform Project="x64" />
+  </Project>
   <Project Path="TrustNTE.update/TrustNTE.update.csproj" Id="87fcf5ff-95ef-4530-b8f7-5d6ab475175c">
     <Platform Project="x64" />
   </Project>

@@ -35,6 +35,8 @@ namespace TrustNTE.ViewModels.Pages
         private readonly ILogService _log;
         private readonly IFileDialogService _fileDialogService;
         private readonly TaskLaneCoordinator _lane;
+        private readonly IDialogService _dialogService;   // 文本输入 / 确认框
+        private readonly IWindowService _windowService;  // 任务编辑框、说明文档窗口
 
         public ObservableCollection<SchedulerGroupDoc> Groups { get; } = new();
         public ObservableCollection<TaskRow> TaskRows { get; } = new();
@@ -53,12 +55,14 @@ namespace TrustNTE.ViewModels.Pages
         private string _runStatusText = "空闲";
 
         public SchedulerViewModel(SchedulerService runner, ILogService log, IFileDialogService fileDialogService,
-            TaskLaneCoordinator lane)
+            TaskLaneCoordinator lane, IDialogService dialogService, IWindowService windowService)
         {
             _runner = runner;
             _log = log;
             _fileDialogService = fileDialogService;
             _lane = lane;
+            _dialogService = dialogService;
+            _windowService = windowService;
 
             _runner.OnRunningChanged += running =>
             {
@@ -135,10 +139,10 @@ namespace TrustNTE.ViewModels.Pages
 
         /// <summary>重命名分组（双击触发，代码后置会传 SelectedGroup）。</summary>
         [RelayCommand]
-        private void RenameGroup(SchedulerGroupDoc? g)
+        private async Task RenameGroupAsync(SchedulerGroupDoc? g)
         {
             if (g == null || IsRunning) return;
-            var newName = RenameDialog.Show("重命名分组", g.Name);
+            var newName = await _dialogService.ShowInputAsync("重命名分组", g.Name);
             if (string.IsNullOrWhiteSpace(newName) || newName == g.Name) return;
             if (Groups.Any(x => x.Name == newName))
             {
@@ -235,7 +239,7 @@ namespace TrustNTE.ViewModels.Pages
         private void EditTask(TaskRow? row)
         {
             if (SelectedGroup == null || row == null || IsRunning) return;
-            var edited = TaskEditDialog.Show(row.Item);
+            var edited = _windowService.ShowTaskEdit(row.Item);
             if (edited == null) return; // 取消
             var idx = SelectedGroup.Tasks.IndexOf(row.Item);
             if (idx < 0) { RebuildRows(); return; }
@@ -292,7 +296,7 @@ namespace TrustNTE.ViewModels.Pages
 
         /// <summary>导入配置组 JSON：校验 schema → 重名处理 → 落盘并选中。</summary>
         [RelayCommand]
-        private void ImportGroup()
+        private async Task ImportGroupAsync()
         {
             var path = _fileDialogService.PickOpenFile("调度配置组 (*.json)|*.json", SchedulerGroupService.Dir);
             if (path == null) return;
@@ -317,7 +321,7 @@ namespace TrustNTE.ViewModels.Pages
 
             if (Groups.Any(g => g.Name == doc.Name))
             {
-                var newName = RenameDialog.Show("导入的组名已存在，请输入新组名", doc.Name);
+                var newName = await _dialogService.ShowInputAsync("导入的组名已存在，请输入新组名", doc.Name);
                 if (string.IsNullOrWhiteSpace(newName)) return;
                 doc.Name = newName.Trim();
                 if (Groups.Any(g => g.Name == doc.Name))
@@ -404,7 +408,7 @@ namespace TrustNTE.ViewModels.Pages
         {
             var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Docs", "SchedulerUsageGuide.md");
             var md = File.Exists(path) ? File.ReadAllText(path) : "# 文档缺失\r\n" + path;
-            new DocViewerWindow("调度器使用指南", md).Show();
+            _windowService.ShowDocViewer("调度器使用指南", md);
         }
     }
 }

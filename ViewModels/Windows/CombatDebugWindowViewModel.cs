@@ -12,15 +12,14 @@ namespace TrustNTE.ViewModels
         [ObservableProperty] private BitmapSource? _previewImage;
         public event Action? WindowClosed;
 
+        private readonly AutomationService _automation;   // 调试帧来源，构造时注入
         private int _isRendering = 0;
 
-        public CombatDebugWindowViewModel()
+        public CombatDebugWindowViewModel(AutomationService automationService)
         {
-            var service = App.ServiceProvider.GetService(typeof(AutomationService)) as AutomationService;
-            if (service != null)
-            {
-                service.OnCombatDebugFrameCaptured += OnFrameCaptured;
-            }
+            // 自动化服务由构造函数注入（原先从全局容器自取），窗口 VM 的依赖在签名里可见、可替换
+            _automation = automationService;
+            _automation.OnCombatDebugFrameCaptured += OnFrameCaptured;
         }
 
         private void OnFrameCaptured(BitmapSource bmp)
@@ -42,11 +41,7 @@ namespace TrustNTE.ViewModels
 
         public void NotifyClosed()
         {
-            var service = App.ServiceProvider.GetService(typeof(AutomationService)) as AutomationService;
-            if (service != null)
-            {
-                service.OnCombatDebugFrameCaptured -= OnFrameCaptured;
-            }
+            _automation.OnCombatDebugFrameCaptured -= OnFrameCaptured;
             WindowClosed?.Invoke();
         }
     }

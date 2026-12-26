@@ -463,16 +463,8 @@ namespace TrustNTE.ViewModels.Pages
                     content = await System.IO.File.ReadAllTextAsync(path);
                 }
 
-                // 切换到 UI 线程弹出独立的高颜值窗口
-                System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-                {
-                    var win = new TrustNTE.Views.Windows.DocViewerWindow(title, content);
-                    if (System.Windows.Application.Current?.MainWindow is { IsLoaded: true } owner)
-                    {
-                        win.Owner = owner;
-                    }
-                    win.ShowDialog();
-                });
+                // 文档窗口的创建与 UI 线程切换都由窗口服务负责；VM 只负责读文件
+                _windowService.ShowDocViewerDialog(title, content);
             }
             catch (Exception ex)
             {

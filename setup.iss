@@ -1,7 +1,9 @@
 #define MyAppName "TrustNTE"
+; 版本号可由命令行 /DAppVersion=x.y.z 覆盖（CI 发布时传入 tag 版本），默认与 csproj 保持一致
 #ifndef AppVersion
-#define MyAppVersion "0.0.11"
+#define AppVersion "0.0.12"
 #endif
+#define MyAppVersion AppVersion
 #define MyAppExeName "TrustNTE.exe"
 #define MyAppIcon "Assets\titlelogo.ico"
 
@@ -29,7 +31,8 @@ PrivilegesRequired=admin
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "附加图标:"
 
 [Files]
-Source: "publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; 安装包已经直接带上最新更新器，不需要自更新占位文件 TrustNTE.update.exe.new，排除掉避免安装包白胖几十 MB
+Source: "publish\*"; DestDir: "{app}"; Excludes: "TrustNTE.update.exe.new"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"

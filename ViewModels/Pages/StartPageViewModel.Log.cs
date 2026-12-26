@@ -167,24 +167,14 @@ namespace TrustNTE.ViewModels.Pages
         }
 
         [RelayCommand]
-        private void PickColor(string colorPropertyName)
+        private async Task PickColorAsync(string colorPropertyName)
         {
-            using var dialog = new ColorDialog();
-            dialog.FullOpen = true;
+            // 取色对话框经对话框服务弹出；取消返回 null，此时保留原颜色不动
+            var hex = await _dialogService.ShowColorPickerAsync(GetColorPropertyValue(colorPropertyName));
+            if (hex == null) return;
 
-            try
-            {
-                var currentHex = GetColorPropertyValue(colorPropertyName);
-                dialog.Color = System.Drawing.ColorTranslator.FromHtml(currentHex);
-            }
-            catch { }
-
-            if (dialog.ShowDialog() == DialogResult.OK)
-            {
-                string hex = $"#{dialog.Color.R:X2}{dialog.Color.G:X2}{dialog.Color.B:X2}";
-                SetColorPropertyValue(colorPropertyName, hex);
-                OnLogColorChanged();
-            }
+            SetColorPropertyValue(colorPropertyName, hex);
+            OnLogColorChanged();
         }
 
         private string GetColorPropertyValue(string propName)

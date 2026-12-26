@@ -200,7 +200,12 @@ namespace TrustNTE.Services
                 var cfg = _configService.Load();
                 if (cfg.AutoCombatEnabled) _yoloProvider.EnsureStartLoading(cfg.YoloUseGpu);
             }
-            catch { }
+            catch (Exception ex)
+            {
+                // 这里原先整段吞掉：模型预加载失败时战斗触发器会照常启用，用户只会在对局里发现识别不工作，
+                // 却看不到任何原因。预加载失败不影响触发器启用，所以只记警告、不中断。
+                _logService.LogWarning($"[引擎] 战斗模型预加载失败: {ex.Message}");
+            }
             _triggerManager.EnableCombatTriggers(_logService);
         }
 

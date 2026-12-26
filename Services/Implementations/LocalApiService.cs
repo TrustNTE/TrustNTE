@@ -92,7 +92,12 @@ namespace TrustNTE.Services
                     _ = Task.Run(() => HandleRequestAsync(context));
                 }
                 catch (HttpListenerException) { break; }
-                catch { }
+                catch (Exception ex)
+                {
+                    // 原先整段吞掉。监听器停掉时由上面的循环条件退出，走到这里说明是未预期的异常，
+                    // 记一条日志便于排查“本地接口突然不响应”的问题；仍继续监听，不中断后续请求。
+                    _logService.LogWarning($"[本地接口] 监听循环异常，继续监听: {ex.Message}");
+                }
             }
         }
 

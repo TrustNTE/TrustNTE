@@ -28,6 +28,7 @@ namespace TrustNTE.ViewModels.Pages
         private readonly IOcrService _ocrService;
         private readonly IClipboardService _clipboardService;
         private readonly IModelDownloadService _modelDownloadService;
+        private readonly IFileDialogService _fileDialogService;   // 选择启动器等文件对话框（VM 不直接引用 Win32 对话框）
 
         private readonly IShellService _shellService;
         private readonly IPositionService _positionService;
@@ -60,6 +61,7 @@ namespace TrustNTE.ViewModels.Pages
             IOcrService ocrService,
             IClipboardService clipboardService,
             IModelDownloadService modelDownloadService,
+            IFileDialogService fileDialogService,
         IShellService shellService,
         IPositionService positionService,
         HotkeyCoordinatorService hotkeyCoordinator)
@@ -76,6 +78,7 @@ namespace TrustNTE.ViewModels.Pages
             _ocrService = ocrService;
             _clipboardService = clipboardService;
             _modelDownloadService = modelDownloadService;
+            _fileDialogService = fileDialogService;
             _shellService = shellService;
             _positionService = positionService;
 

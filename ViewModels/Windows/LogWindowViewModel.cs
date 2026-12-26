@@ -33,8 +33,9 @@ namespace TrustNTE.ViewModels
 
         /// <summary>
         /// 复制反馈：由窗口在复制完成后调用。copiedLines ≤ 0 显示"没有日志可复制"。
+        /// 返回 Task 而不是 async void：调用方可以观察异常，单测也能等待它完成。
         /// </summary>
-        public async void ShowCopyFeedback(int copiedLines)
+        public async Task ShowCopyFeedback(int copiedLines)
         {
             if (_isDisposed) return;
 

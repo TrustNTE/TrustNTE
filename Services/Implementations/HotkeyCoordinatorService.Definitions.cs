@@ -215,7 +215,8 @@ namespace TrustNTE.Services.Implementations
             return (cfg, v) => pi.SetValue(cfg, v);
         }
 
-        private static T LazyGet<T>() where T : class => App.ServiceProvider.GetRequiredService<T>();
+        // 按键触发时才解析 VM（容器由构造函数注入），避免启动时就把所有页面 VM 全部构造出来
+        private T LazyGet<T>() where T : class => _services.GetRequiredService<T>();
 
         // ────────────── 热键动作 ──────────────
 

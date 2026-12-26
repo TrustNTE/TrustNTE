@@ -41,6 +41,7 @@ namespace TrustNTE.ViewModels
     {
         private const int MaxImageSide = 4000;
         private readonly IFileDialogService _fileDialogs;
+        private readonly IDialogService _dialogService;
         private readonly IClipboardService _clipboard;
         private readonly ILogService _log;
         private readonly IConfigService _configService;
@@ -123,13 +124,15 @@ namespace TrustNTE.ViewModels
         public bool ShowMagicWandOptions => CurrentTool == EditorTool.MagicWand;
         public bool ShowBrushOptions => CurrentTool == EditorTool.Brush;
 
-        public ScreenshotEditorViewModel(IFileDialogService fileDialogs, IClipboardService clipboard, ILogService log, IConfigService configService, MagnifierService magnifier)
+        public ScreenshotEditorViewModel(IFileDialogService fileDialogs, IClipboardService clipboard, ILogService log, IConfigService configService, MagnifierService magnifier, IDialogService dialogService)
         {
             _fileDialogs = fileDialogs;
             _clipboard = clipboard;
             _log = log;
             _configService = configService;
             _magnifier = magnifier;
+            // 重命名输入框 / 确认框统一经对话框服务弹出，图像编辑器 VM 不再直接创建窗口
+            _dialogService = dialogService;
             _cfg = _configService.Load().DevTools;
             DevToolsLegacyMigrator.TryMigrate(_cfg);
             FillTolerance = Math.Clamp(_cfg.FillTolerance, 0, 100);

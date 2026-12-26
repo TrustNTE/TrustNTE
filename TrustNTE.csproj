@@ -40,6 +40,9 @@
 		<AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
 			<_Parameter1>TrustNTE.Tests</_Parameter1>
 		</AssemblyAttribute>
+		<AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+			<_Parameter1>TrustNTE.FunctionalTests</_Parameter1>
+		</AssemblyAttribute>
 	</ItemGroup>
 
 	<!-- 排除不需要编译的子项目 -->
@@ -50,6 +53,9 @@
 		<Compile Remove="TrustNTE.Tests\**\*.cs" />
 		<EmbeddedResource Remove="TrustNTE.Tests\**\*" />
 		<None Remove="TrustNTE.Tests\**\*" />
+		<Compile Remove="TrustNTE.FunctionalTests\**\*.cs" />
+		<EmbeddedResource Remove="TrustNTE.FunctionalTests\**\*" />
+		<None Remove="TrustNTE.FunctionalTests\**\*" />
 	</ItemGroup>
 
 	<!-- JS脚本资源文件 -->

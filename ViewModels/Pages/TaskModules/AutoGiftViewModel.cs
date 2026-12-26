@@ -6,6 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using TrustNTE.Models.TaskConfigs;
+using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
 
 namespace TrustNTE.ViewModels.Pages.TaskModules
@@ -24,8 +25,8 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
         public int[] AvailableGifts { get; } = { 1, 2, 3, 4, 5, 6 };
         public int[] AvailableGiftCounts { get; } = { 1, 2, 3 };
 
-        public AutoGiftViewModel(IConfigService configService, ILogService logService)
-            : base(logService, configService, "羁绊礼物")
+        public AutoGiftViewModel(IConfigService configService, ILogService logService, IDispatcherService dispatcherService, TaskLaneCoordinator laneCoordinator)
+            : base(logService, configService, "羁绊礼物", dispatcherService, laneCoordinator)
         {
             Config = BindConfig(c => c.Gift, (main, cfg) => main.Gift = cfg);
         }

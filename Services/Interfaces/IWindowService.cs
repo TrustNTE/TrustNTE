@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
+using TrustNTE.Models;
 using TrustNTE.ViewModels;
 using TrustNTE.ViewModels.Windows;
 
@@ -54,5 +55,23 @@ namespace TrustNTE.Services.Interfaces
 
         Window? ShowAutoFishingPreviewWindow(AutoFishingPreviewViewModel viewModel);
         void CloseAutoFishingPreviewWindow();
+
+        /// <summary>非模态打开说明文档窗口（Markdown 内容已读入内存），用户可以边看文档边操作主界面。</summary>
+        void ShowDocViewer(string title, string markdown);
+        /// <summary>模态打开说明文档窗口，阻塞到用户关闭为止；主窗口已加载时作为其所有者。</summary>
+        void ShowDocViewerDialog(string title, string markdown);
+        /// <summary>Mirror酱 更新声明窗口。返回 true 表示用户同意并继续。</summary>
+        bool ShowMirrorDisclaimer();
+        /// <summary>Mirror酱 CDK 输入窗口。取消或关闭返回 null。</summary>
+        string? ShowMirrorCdkInput();
+        /// <summary>
+        /// 黑白名单配置窗口。取消或关闭返回 null；
+        /// 确认时返回三元组（列表模式, 白名单文本, 黑名单文本）。
+        /// </summary>
+        (string ListMode, string WhiteText, string BlackText)? ShowListConfig(string listMode, string whiteText, string blackText);
+        /// <summary>模态打开字体包下载窗口，关闭后返回；调用方据此刷新字体列表。</summary>
+        void ShowFontDownloadWindow();
+        /// <summary>调度任务编辑对话框。取消或关闭返回 null，确认时返回编辑后的新对象。</summary>
+        SchedulerTaskItem? ShowTaskEdit(SchedulerTaskItem task);
     }
 }

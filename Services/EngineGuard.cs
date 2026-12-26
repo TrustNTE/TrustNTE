@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
+using TrustNTE.Services.Interfaces;
 
 namespace TrustNTE.Services
 {
@@ -19,9 +20,23 @@ namespace TrustNTE.Services
         private static Func<bool>? _probe;
         private static bool _probeResolved;
         private static AutomationService? _automation;
+        private static ILogService? _log;
+        private static IStartPageNavigator? _startPageNavigator;
 
         /// <summary>当前显示中的引导窗（全局唯一）。</summary>
         private static Window? _guideWindow;
+
+        /// <summary>
+        /// 由 App 启动时在容器建好后调用一次，把守卫需要的三个单例显式交进来。
+        /// 守卫是静态类（各处一行调用），依赖通过这里登记而不是去全局容器里取，
+        /// 这样 Services 层不再引用 App 类，单测也能直接传入替身。
+        /// </summary>
+        public static void Initialize(AutomationService automation, ILogService log, IStartPageNavigator startPageNavigator)
+        {
+            _automation = automation;
+            _log = log;
+            _startPageNavigator = startPageNavigator;
+        }
 
         /// <summary>就绪返回 true；未就绪弹窗引导并返回 false。</summary>
         public static bool EnsureReady()
@@ -44,8 +59,7 @@ namespace TrustNTE.Services
             }
         }
 
-        private static AutomationService? ResolveAutomation() =>
-            _automation ??= (AutomationService?)App.ServiceProvider.GetService(typeof(AutomationService));
+        private static AutomationService? ResolveAutomation() => _automation;
 
         private static bool ProbeEngine(AutomationService automation)
         {
@@ -54,8 +68,7 @@ namespace TrustNTE.Services
                 _probe = FindBoolProbe(automation, automation.GetType());
                 if (_probe == null)
                 {
-                    var log = App.ServiceProvider.GetService(typeof(TrustNTE.Services.Interfaces.ILogService)) as TrustNTE.Services.Interfaces.ILogService;
-                    log?.LogWarning("[EngineGuard] 未在 AutomationService 上识别到引擎运行状态属性（含 run/captur/start 的 bool），守卫放行。");
+                    _log?.LogWarning("[EngineGuard] 未在 AutomationService 上识别到引擎运行状态属性（含 run/captur/start 的 bool），守卫放行。");
                 }
                 _probeResolved = true;
             }
@@ -123,8 +136,15 @@ namespace TrustNTE.Services
                     return;
                 }
 
+                // 跳转服务未登记（未经过 App 启动流程）时直接退回消息框兜底，不让引导流程在这里抛异常
+                if (_startPageNavigator == null)
+                {
+                    ShowFallbackMessageBox();
+                    return;
+                }
+
                 // 无实例：新建
-                var win = new TrustNTE.Views.Windows.StartErrorWindow();
+                var win = new TrustNTE.Views.Windows.StartErrorWindow(_startPageNavigator);
                 if (app.MainWindow != null && !ReferenceEquals(app.MainWindow, win))
                 {
                     win.Owner = app.MainWindow;
@@ -147,15 +167,20 @@ namespace TrustNTE.Services
             catch
             {
                 // 兜底：单例同样约束，避免 MessageBox 重复轰炸
-                if (_guideWindow == null || !_guideWindow.IsVisible)
-                {
-                    System.Windows.MessageBox.Show(
-                        "截图引擎未启动，请先到「启动」页开启截图引擎。",
-                        "启动错误",
-                        System.Windows.MessageBoxButton.OK,
-                        System.Windows.MessageBoxImage.Warning);
-                }
+                ShowFallbackMessageBox();
             }
+        }
+
+        /// <summary>引导窗口建不出来时的最低保障：只保留一个系统消息框，文案与引导窗一致。</summary>
+        private static void ShowFallbackMessageBox()
+        {
+            if (_guideWindow != null && _guideWindow.IsVisible) return;
+
+            System.Windows.MessageBox.Show(
+                "截图引擎未启动，请先到「启动」页开启截图引擎。",
+                "启动错误",
+                System.Windows.MessageBoxButton.OK,
+                System.Windows.MessageBoxImage.Warning);
         }
 
         /// <summary>程序退出或显式关闭时清理单例引用。</summary>

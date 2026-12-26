@@ -30,7 +30,7 @@ namespace TrustNTE.Services.Triggers
 
         public AutoCombatTrigger(IConfigService configService, ILogService logService,
                          IInputRouter router, IntPtr hwnd, YoloModelProvider yoloProvider,
-                         IAutomationContext? autoCtx = null)   //      可选
+                         IAutomationContext autoCtx)
         {
             _configService = configService;
             _logService = logService;
@@ -40,10 +40,9 @@ namespace TrustNTE.Services.Triggers
             _bossLv = new BossLvDetector(logService);
             _engine = new CombatStrategyEngine(router, hwnd, _qEnergy, logService);
 
-            //    TriggerManager 的 ctx 没有自动化上下文可传 → 从 App 静态容器取同一个单例
-            //   （AutomationService 在 DI 同时注册为 IAutomationContext，且触发器创建晚于装配，必非空）
-            _autoCtx = autoCtx
-                ?? (IAutomationContext)App.ServiceProvider.GetService(typeof(IAutomationContext))!;
+            // 自动化上下文由 TriggerManager 从 TriggerContext 显式传入（与 DI 里的 AutomationService 是同一个单例），
+            // 不再回到全局容器里取，依赖关系在构造签名里可见。
+            _autoCtx = autoCtx;
 
             var cfg0 = configService.Load();
             _engine.TryLoadScriptedStrategy(cfg0, StrategyService.Load, _autoCtx); 

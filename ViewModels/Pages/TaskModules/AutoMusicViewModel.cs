@@ -86,9 +86,9 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
         public AutoMusicRoiViewModel RoiVm { get; }
 
         public AutoMusicViewModel(
-            IConfigService configService, ILogService logService, IGameService gameService,
+            IConfigService configService, ILogService logService, IDispatcherService dispatcherService, TaskLaneCoordinator laneCoordinator, IGameService gameService,
             IWindowService windowService, IInputRouter router, AutomationService automationService, IDialogService dialogService)
-             : base(logService, configService, "自动音游")
+             : base(logService, configService, "自动音游", dispatcherService, laneCoordinator)
         {
             _gameService = gameService; _windowService = windowService;
             _router = router; _automationService = automationService; _dialogService = dialogService;

@@ -5,17 +5,23 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
-using Wpf.Ui;
-using TrustNTE.Views.Pages;
+using TrustNTE.Services.Interfaces;
 
 namespace TrustNTE.Views.Windows
 {
     public partial class DocViewerWindow : Wpf.Ui.Controls.FluentWindow
     {
-        public DocViewerWindow(string title, string content)
+        /// <summary>
+        /// 文档里 app:// 链接的跳转服务；为 null（例如脱离容器单独打开）时链接点击只关闭窗口、不跳转。
+        /// 由 WindowService 注入，窗口本身不再访问全局容器。
+        /// </summary>
+        private readonly IStartPageNavigator? _startPageNavigator;
+
+        public DocViewerWindow(string title, string content, IStartPageNavigator? startPageNavigator = null)
         {
             InitializeComponent();
             this.Title = $"说明文档 - {title}";
+            _startPageNavigator = startPageNavigator;
 
             Loaded += async (_, _) => await LoadMarkdownAsync(content);
         }
@@ -162,16 +168,9 @@ namespace TrustNTE.Views.Windows
                     // 1. 提取跳转标识（比如 "goto-interval"）
                     string target = message.Replace("app://", "");
 
-                    // 2. 关闭当前文档窗口
+                    // 3. 关闭当前文档窗口，再委托跳转服务回到启动页并展开对应面板
                     this.Close();
-
-                    // 3. 派发跳转任务给主页 VM（主 VM 会自己决定展开哪个面板）
-                    var startPageVm = App.ServiceProvider?.GetService(typeof(TrustNTE.ViewModels.Pages.StartPageViewModel)) as TrustNTE.ViewModels.Pages.StartPageViewModel;
-                    startPageVm?.HandleAppNavigation(target);
-
-                    // 4. 导航到启动页
-                    var navService = App.ServiceProvider?.GetService(typeof(INavigationService)) as INavigationService;
-                    navService?.Navigate(typeof(StartPage));
+                    _startPageNavigator?.NavigateTo(target);
                 }
             }
             catch (Exception ex)
@@ -181,7 +180,8 @@ namespace TrustNTE.Views.Windows
             }
         }
 
-        public static void ShowDoc(string title, string fileName, string fallbackContent = "")
+        /// <summary>供界面层直接打开 Assets\Docs 下的文档（模态）。传入跳转服务后，文档里的 app:// 链接才能回到启动页。</summary>
+        public static void ShowDoc(string title, string fileName, string fallbackContent = "", IStartPageNavigator? startPageNavigator = null)
         {
             try
             {
@@ -202,7 +202,7 @@ namespace TrustNTE.Views.Windows
 
                 System.Windows.Application.Current?.Dispatcher.Invoke(() =>
                 {
-                    var win = new DocViewerWindow(title, content);
+                    var win = new DocViewerWindow(title, content, startPageNavigator);
                     if (System.Windows.Application.Current?.MainWindow is { IsLoaded: true } owner)
                     {
                         win.Owner = owner;

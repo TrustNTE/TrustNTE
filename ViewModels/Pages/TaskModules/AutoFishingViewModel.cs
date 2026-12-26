@@ -30,6 +30,8 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
         public AutoFishingViewModel(
             IConfigService configService,
             ILogService logService,
+            IDispatcherService dispatcherService,
+            TaskLaneCoordinator laneCoordinator,
             AutomationService automationService,
             IInputRouter router,
             FishingTemplateService templateService,
@@ -37,7 +39,7 @@ namespace TrustNTE.ViewModels.Pages.TaskModules
             IDialogService dialogService,
             FishingBarController barController,
             AutoFishingPreviewRenderer previewRenderer)
-            : base(logService, configService, "自动钓鱼")
+            : base(logService, configService, "自动钓鱼", dispatcherService, laneCoordinator)
         {
             _automationService = automationService;
             _windowService = windowService;

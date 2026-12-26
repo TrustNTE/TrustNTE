@@ -79,7 +79,7 @@ namespace TrustNTE.ViewModels.Dps
         {
             _settingsReturn = null;
             CurrentView = _core.IsCaptureRunning ? Dashboard : Risk;
-            if (!_core.IsCaptureRunning) Risk.EnsureDetectedAsync();
+            if (!_core.IsCaptureRunning) _ = Risk.EnsureDetectedAsync();
         }
 
         /// <summary>窗口关闭 = 停止抓包（当前决策；若想后台保留抓包，删掉 StopCoreAsync 调用即可）。</summary>

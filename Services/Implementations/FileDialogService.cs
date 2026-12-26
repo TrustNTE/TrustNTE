@@ -47,7 +47,7 @@ namespace TrustNTE.Services.Implementations
             return dialog.FileName;
         }
 
-        public string? PickOpenFile(string filter, string? initialDir = null)
+        public string? PickOpenFile(string filter, string? initialDir = null, string? title = null)
         {
             var dialog = new OpenFileDialog
             {
@@ -57,7 +57,28 @@ namespace TrustNTE.Services.Implementations
             {
                 dialog.InitialDirectory = initialDir;
             }
+            if (!string.IsNullOrEmpty(title))
+            {
+                dialog.Title = title;
+            }
             return dialog.ShowDialog() == true ? dialog.FileName : null;
+        }
+
+        /// <inheritdoc/>
+        public string? PickFolder(string description, string? initialDirectory = null)
+        {
+            // 仍需 WinForms 的 FolderBrowserDialog：WPF 自身没有文件夹选择器，
+            // 把互操作细节关在服务实现里，调用它的 ViewModel 不需要引用 System.Windows.Forms。
+            using var dialog = new System.Windows.Forms.FolderBrowserDialog
+            {
+                Description = description,
+                ShowNewFolderButton = true
+            };
+            if (!string.IsNullOrEmpty(initialDirectory))
+            {
+                dialog.SelectedPath = initialDirectory;
+            }
+            return dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK ? dialog.SelectedPath : null;
         }
     }
 }

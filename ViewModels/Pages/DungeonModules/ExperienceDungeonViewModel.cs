@@ -2,6 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using TrustNTE.Models.TaskConfigs;
 using TrustNTE.Services.Dungeon;
+using TrustNTE.Services;
 using TrustNTE.Services.Interfaces;
 using TrustNTE.ViewModels.Pages.TaskModules;
 
@@ -15,8 +16,8 @@ namespace TrustNTE.ViewModels.Pages.DungeonModules
 
         private readonly ExperienceDungeonFlow _flow;
 
-        public ExperienceDungeonViewModel(IConfigService configService, ILogService logService, ExperienceDungeonFlow flow)
-            : base(logService, configService, "经验及甲硬币")
+        public ExperienceDungeonViewModel(IConfigService configService, ILogService logService, IDispatcherService dispatcherService, TaskLaneCoordinator laneCoordinator, ExperienceDungeonFlow flow)
+            : base(logService, configService, "经验及甲硬币", dispatcherService, laneCoordinator)
         {
             Config = BindConfig(c => c.Dungeon, (main, cfg) => main.Dungeon = cfg);
             _flow = flow;

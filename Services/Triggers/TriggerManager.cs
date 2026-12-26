@@ -48,7 +48,7 @@ namespace TrustNTE.Services.Triggers
                 ctx.Config, ctx.Router, ctx.Log, ctx.StoryTemplates, ctx.Hwnd);
 
             AutoCombatTrigger = new AutoCombatTrigger(
-                ctx.Config, ctx.Log, ctx.Router, ctx.Hwnd, ctx.YoloProvider!);
+                ctx.Config, ctx.Log, ctx.Router, ctx.Hwnd, ctx.YoloProvider!, ctx.Automation);
 
             MonthlyCardTrigger = new MonthlyCardTrigger(
                 ctx.Config, ctx.Router, ctx.Log, ctx.Hwnd);

@@ -55,8 +55,8 @@ namespace TrustNTE.Services
         {
             try
             {
-                var (remoteVersion, releaseNote, downloadUrl, sha256) = await GetLatestVersionInfoAsync(option);
                 string currentVersion = GetCurrentVersion();
+                var (remoteVersion, releaseNote, downloadUrl, sha256, manifestUrl, manifestSha256) = await GetLatestVersionInfoAsync(option, currentVersion);
 
                 if (string.IsNullOrEmpty(remoteVersion))
                 {
@@ -78,6 +78,8 @@ namespace TrustNTE.Services
                         ReleaseNote = releaseNote ?? string.Empty,
                         DownloadUrl = downloadUrl,
                         Sha256 = sha256,
+                        ManifestUrl = manifestUrl,
+                        ManifestSha256 = manifestSha256,
                         Option = option,
                         NeedPrompt = false,
                         ShowUpToDateMessage = option.Trigger == UpdateTrigger.Manual
@@ -102,6 +104,8 @@ namespace TrustNTE.Services
                     ReleaseNote = releaseNote ?? string.Empty,
                     DownloadUrl = downloadUrl,
                     Sha256 = sha256,
+                    ManifestUrl = manifestUrl,
+                    ManifestSha256 = manifestSha256,
                     Option = option,
                     NeedPrompt = needPrompt,
                     ShowUpToDateMessage = false
@@ -113,7 +117,7 @@ namespace TrustNTE.Services
             }
         }
 
-        private async Task<(string? version, string? releaseNote, string? downloadUrl, string? sha256)> GetLatestVersionInfoAsync(UpdateOption option)
+        private async Task<(string? version, string? releaseNote, string? downloadUrl, string? sha256, string? manifestUrl, string? manifestSha256)> GetLatestVersionInfoAsync(UpdateOption option, string currentVersion)
         {
             try
             {
@@ -129,7 +133,7 @@ namespace TrustNTE.Services
                     string deviceId = DeviceIdHelper.GetDeviceId();
                     var hash = MD5.HashData(Encoding.UTF8.GetBytes(deviceId));
                     var bucket = BitConverter.ToUInt32(hash, 0) % 100;
-                    if (bucket >= gray) return (null, null, null, null);
+                    if (bucket >= gray) return (null, null, null, null, null, null);
                 }
 
                 string version = root.GetProperty("version").GetString() ?? "";
@@ -153,7 +157,30 @@ namespace TrustNTE.Services
                     sha256 = versionSha.GetString();
                 }
 
-                return (version, releaseNote, downloadUrl, sha256);
+                // 文件级增量清单：模板 + 该版本清单哈希；老版本客户端不识别这两个字段，会继续走整包下载
+                string? manifestUrl = null;
+                if (root.TryGetProperty("manifest_url_template", out var manifestUrlProp))
+                {
+                    manifestUrl = manifestUrlProp.GetString()?.Replace("{version}", version);
+                }
+                string? manifestSha256 = null;
+                if (root.TryGetProperty("manifest_sha256", out var manifestShaProp)
+                    && manifestShaProp.ValueKind == JsonValueKind.Object
+                    && manifestShaProp.TryGetProperty(version, out var manifestVersionSha))
+                {
+                    manifestSha256 = manifestVersionSha.GetString();
+                }
+
+                // 瓦片地图不进增量清单：它有变化的版本会在 notice.json 里记下 full_package_min_version，
+                // 低于该版本的客户端本地还是旧瓦片，必须下载完整包，不能走增量
+                if (root.TryGetProperty("full_package_min_version", out var fullMinProp)
+                    && Global.IsNewVersion(fullMinProp.GetString() ?? "", currentVersion))
+                {
+                    manifestUrl = null;
+                    manifestSha256 = null;
+                }
+
+                return (version, releaseNote, downloadUrl, sha256, manifestUrl, manifestSha256);
             }
             catch (TaskCanceledException)
             {

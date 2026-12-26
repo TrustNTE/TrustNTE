@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows;
+using TrustNTE.Models;
 using TrustNTE.ViewModels;
 using TrustNTE.ViewModels.Windows;
 using TrustNTE.Views;
@@ -13,6 +14,10 @@ namespace TrustNTE.Services.Implementations
     public class WindowService : IWindowService
     {
         private readonly IClipboardService _clipboardService;
+        private readonly IConfigService _configService;
+        private readonly ILogService _logService;
+        private readonly IFontDownloadService _fontDownloadService;
+        private readonly IStartPageNavigator _startPageNavigator; // 文档窗口 / 引导窗里的应用内跳转
 
         private Window? _logWindow;
         private PreviewWindow? _previewWindow;
@@ -25,9 +30,20 @@ namespace TrustNTE.Services.Implementations
         private MinimapPreviewWindow? _minimapPreviewWindow;
         private AutoFishingPreviewWindow? _autoFishingPreviewWindow;
 
-        public WindowService(IClipboardService clipboardService)
+        // 日志窗口与字体下载窗口所需的配置/日志/下载服务由容器注入，再转交给窗口构造函数。
+        // 这样窗口本身不再需要去全局容器里自行取服务，构造函数依赖一目了然，单测也可以直接 new 出来。
+        public WindowService(
+            IClipboardService clipboardService,
+            IConfigService configService,
+            ILogService logService,
+            IFontDownloadService fontDownloadService,
+            IStartPageNavigator startPageNavigator)
         {
             _clipboardService = clipboardService;
+            _configService = configService;
+            _logService = logService;
+            _fontDownloadService = fontDownloadService;
+            _startPageNavigator = startPageNavigator;
         }
 
         /// <summary>
@@ -72,7 +88,7 @@ namespace TrustNTE.Services.Implementations
             {
                 var viewModel = new LogWindowViewModel(_clipboardService, logs);
 
-                _logWindow = new LogWindow(viewModel) { Owner = Application.Current.MainWindow };
+                _logWindow = new LogWindow(viewModel, _configService, _logService) { Owner = Application.Current.MainWindow };
                 _logWindow.Closed += (s, e) => { _logWindow = null; onClosed?.Invoke(); };
                 _logWindow.Show();
             }
@@ -424,5 +440,58 @@ namespace TrustNTE.Services.Implementations
             _autoFishingPreviewWindow = null;
             RestoreMainWindowFocus();
         }
+
+        public void ShowDocViewer(string title, string markdown)
+        {
+            // 与原来 ViewModel 里 new DocViewerWindow(...).Show() 的行为一致：非模态、不设 Owner，
+            // 用户可以一边看文档一边操作主界面。
+            new DocViewerWindow(title, markdown, _startPageNavigator).Show();
+        }
+
+        public void ShowDocViewerDialog(string title, string markdown)
+        {
+            // 调用方可能刚从后台线程 await 回来；窗口必须在 UI 线程上创建，所以这里统一切一次线程。
+            Application.Current?.Dispatcher.Invoke(() =>
+            {
+                var win = new DocViewerWindow(title, markdown, _startPageNavigator);
+                if (Application.Current?.MainWindow is { IsLoaded: true } owner)
+                {
+                    win.Owner = owner;
+                }
+                win.ShowDialog();
+            });
+        }
+
+        public bool ShowMirrorDisclaimer()
+        {
+            var win = new MirrorDisclaimerWindow { Owner = Application.Current?.MainWindow };
+            return win.ShowDialog() == true;
+        }
+
+        public string? ShowMirrorCdkInput()
+        {
+            var win = new MirrorCdkInputDialog { Owner = Application.Current?.MainWindow };
+            return win.ShowDialog() == true ? win.Cdk : null;
+        }
+
+        public (string ListMode, string WhiteText, string BlackText)? ShowListConfig(string listMode, string whiteText, string blackText)
+        {
+            var dlg = new ListConfigWindow(listMode, whiteText, blackText, _startPageNavigator)
+            {
+                Owner = Application.Current?.MainWindow
+            };
+            return dlg.ShowDialog() == true
+                ? (dlg.FinalListMode, dlg.FinalWhiteText, dlg.FinalBlackText)
+                : null;
+        }
+
+        public void ShowFontDownloadWindow()
+        {
+            // 窗口关闭时由窗口自己取消后台下载（FontDownloadWindow.OnClosed → vm.Cancel）。
+            var vm = new FontDownloadWindowViewModel(_fontDownloadService);
+            new FontDownloadWindow(vm, _logService).ShowDialog();
+        }
+
+        public SchedulerTaskItem? ShowTaskEdit(SchedulerTaskItem task) => TaskEditDialog.Show(task);
     }
 }

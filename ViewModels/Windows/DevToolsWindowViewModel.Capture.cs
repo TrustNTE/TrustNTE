@@ -165,9 +165,9 @@ namespace TrustNTE.ViewModels
             string initial;
             try { initial = CurrentImageDir; }
             catch { initial = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures); }
-            using var dlg = new System.Windows.Forms.FolderBrowserDialog { Description = "选择截图自动保存目录", ShowNewFolderButton = true, SelectedPath = initial };
-            if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-                AutoSavePath = dlg.SelectedPath;
+            // 文件夹选择框经文件对话框服务弹出，VM 不再直接使用 WinForms 的 FolderBrowserDialog
+            var picked = _fileDialogs.PickFolder("选择截图自动保存目录", initial);
+            if (picked != null) AutoSavePath = picked;
         }
 
         // ============ 手动保存 ============

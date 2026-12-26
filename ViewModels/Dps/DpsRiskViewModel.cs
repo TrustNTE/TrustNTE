@@ -102,12 +102,9 @@ namespace TrustNTE.ViewModels.Dps
             RiskAgreed = _optionsStore.Options.RiskAgreed;
         }
 
-        /// <summary>窗口打开时调用：尚未探测过则自动探测一次。</summary>
-        public async void EnsureDetectedAsync()
-        {
-            if (Devices.Count > 0 || IsProbing) return;
-            await DetectDevicesAsync();
-        }
+        /// <summary>窗口打开时调用：尚未探测过则自动探测一次。返回 Task 供调用方观察异常，不再使用 async void。</summary>
+        public Task EnsureDetectedAsync()
+            => Devices.Count > 0 || IsProbing ? Task.CompletedTask : DetectDevicesAsync();
 
         private async Task DetectDevicesAsync()
         {
