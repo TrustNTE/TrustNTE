@@ -1,5 +1,5 @@
 {
-  "version": "0.0.11",
+  "version": "0.0.12",
   "gray": 100,
   "release_note": "目前只支持 GitHub 下载。常驻活动仅开放超强音和自动钓鱼，其他功能尚未完成。",
   "download_url_template": "https://github.com/TrustNTE/TrustNTE/releases/download/v{version}/TrustNTE_v{version}.zip",
@@ -7,6 +7,7 @@
     "github": "https://github.com/TrustNTE/TrustNTE/releases/download/v{version}/TrustNTE_v{version}.zip"
   },
   "sha256": {
-    "0.0.11": "4d5173d83886fb6ff90e69ccfd339631f852c615ba98831b3048831c49eac6c1"
+    "0.0.11": "4d5173d83886fb6ff90e69ccfd339631f852c615ba98831b3048831c49eac6c1",
+    "0.0.12": "cf2446e05828dd4a0c8dc7bf9dc7e0b770c2d7da678d15d7749a43c0584cc442"
   }
 }
