@@ -56,7 +56,11 @@ namespace TrustNTE.Services
             try
             {
                 string currentVersion = GetCurrentVersion();
-                var (remoteVersion, releaseNote, downloadUrl, sha256, manifestUrl, manifestSha256) = await GetLatestVersionInfoAsync(option, currentVersion);
+                var info = await GetLatestVersionInfoAsync(option, currentVersion);
+                string? remoteVersion = info.Version;
+                string? releaseNote = info.ReleaseNote;
+                string? downloadUrl = info.DownloadUrl;
+                string? sha256 = info.Sha256;
 
                 if (string.IsNullOrEmpty(remoteVersion))
                 {
@@ -78,8 +82,11 @@ namespace TrustNTE.Services
                         ReleaseNote = releaseNote ?? string.Empty,
                         DownloadUrl = downloadUrl,
                         Sha256 = sha256,
-                        ManifestUrl = manifestUrl,
-                        ManifestSha256 = manifestSha256,
+                        CodeDiffUrl = info.CodeDiffUrl,
+                        CodeDiffSha256 = info.CodeDiffSha256,
+                        ResourceUrl = info.ResourceUrl,
+                        ResourceSha256 = info.ResourceSha256,
+                        ResourceVersion = info.ResourceVersion,
                         Option = option,
                         NeedPrompt = false,
                         ShowUpToDateMessage = option.Trigger == UpdateTrigger.Manual
@@ -104,8 +111,11 @@ namespace TrustNTE.Services
                     ReleaseNote = releaseNote ?? string.Empty,
                     DownloadUrl = downloadUrl,
                     Sha256 = sha256,
-                    ManifestUrl = manifestUrl,
-                    ManifestSha256 = manifestSha256,
+                    CodeDiffUrl = info.CodeDiffUrl,
+                    CodeDiffSha256 = info.CodeDiffSha256,
+                    ResourceUrl = info.ResourceUrl,
+                    ResourceSha256 = info.ResourceSha256,
+                    ResourceVersion = info.ResourceVersion,
                     Option = option,
                     NeedPrompt = needPrompt,
                     ShowUpToDateMessage = false
@@ -117,7 +127,44 @@ namespace TrustNTE.Services
             }
         }
 
-        private async Task<(string? version, string? releaseNote, string? downloadUrl, string? sha256, string? manifestUrl, string? manifestSha256)> GetLatestVersionInfoAsync(UpdateOption option, string currentVersion)
+        private sealed record LatestVersionInfo
+        {
+            public string? Version { get; init; }
+            public string? ReleaseNote { get; init; }
+            public string? DownloadUrl { get; init; }
+            public string? Sha256 { get; init; }
+            public string? CodeDiffUrl { get; init; }
+            public string? CodeDiffSha256 { get; init; }
+            public string? ResourceUrl { get; init; }
+            public string? ResourceSha256 { get; init; }
+            public string? ResourceVersion { get; init; }
+        }
+
+        private static string NormalizeVersion(string? v) => (v ?? string.Empty).Trim().TrimStart('v', 'V');
+
+        /// <summary>读取安装目录下的资源版本标记（由完整包/资源包根目录的 resource.version 写入）。</summary>
+        private static string? GetLocalResourceVersion()
+        {
+            try
+            {
+                string path = Path.Combine(AppContext.BaseDirectory, "resource.version");
+                if (!File.Exists(path)) return null;
+                // File.ReadAllText 读完即关闭句柄，不会占用安装目录文件
+                string text = File.ReadAllText(path).Trim().TrimStart('\uFEFF').Trim();
+                return string.IsNullOrWhiteSpace(text) ? null : NormalizeVersion(text);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        private static string? GetJsonString(JsonElement obj, string name)
+            => obj.TryGetProperty(name, out var prop) && prop.ValueKind == JsonValueKind.String
+                ? prop.GetString()
+                : null;
+
+        private async Task<LatestVersionInfo> GetLatestVersionInfoAsync(UpdateOption option, string currentVersion)
         {
             try
             {
@@ -133,7 +180,7 @@ namespace TrustNTE.Services
                     string deviceId = DeviceIdHelper.GetDeviceId();
                     var hash = MD5.HashData(Encoding.UTF8.GetBytes(deviceId));
                     var bucket = BitConverter.ToUInt32(hash, 0) % 100;
-                    if (bucket >= gray) return (null, null, null, null, null, null);
+                    if (bucket >= gray) return new LatestVersionInfo();
                 }
 
                 string version = root.GetProperty("version").GetString() ?? "";
@@ -157,30 +204,57 @@ namespace TrustNTE.Services
                     sha256 = versionSha.GetString();
                 }
 
-                // 文件级增量清单：模板 + 该版本清单哈希；老版本客户端不识别这两个字段，会继续走整包下载
-                string? manifestUrl = null;
-                if (root.TryGetProperty("manifest_url_template", out var manifestUrlProp))
+                // 代码差分包：只对相邻版本有效（from == 当前版本），跨版本仍走完整包。
+                // 老客户端不认识 code_diff / resource 字段，会忽略它们继续走完整包。
+                string? codeDiffUrl = null;
+                string? codeDiffSha256 = null;
+                if (root.TryGetProperty("code_diff", out var codeDiffProp) && codeDiffProp.ValueKind == JsonValueKind.Object)
                 {
-                    manifestUrl = manifestUrlProp.GetString()?.Replace("{version}", version);
-                }
-                string? manifestSha256 = null;
-                if (root.TryGetProperty("manifest_sha256", out var manifestShaProp)
-                    && manifestShaProp.ValueKind == JsonValueKind.Object
-                    && manifestShaProp.TryGetProperty(version, out var manifestVersionSha))
-                {
-                    manifestSha256 = manifestVersionSha.GetString();
-                }
-
-                // 瓦片地图不进增量清单：它有变化的版本会在 notice.json 里记下 full_package_min_version，
-                // 低于该版本的客户端本地还是旧瓦片，必须下载完整包，不能走增量
-                if (root.TryGetProperty("full_package_min_version", out var fullMinProp)
-                    && Global.IsNewVersion(fullMinProp.GetString() ?? "", currentVersion))
-                {
-                    manifestUrl = null;
-                    manifestSha256 = null;
+                    string? from = GetJsonString(codeDiffProp, "from");
+                    string? template = GetJsonString(codeDiffProp, "url_template");
+                    string? diffSha = GetJsonString(codeDiffProp, "sha256");
+                    if (!string.IsNullOrWhiteSpace(template) && UpdateToken.IsValidSha256(diffSha)
+                        && string.Equals(NormalizeVersion(from), currentVersion, StringComparison.OrdinalIgnoreCase))
+                    {
+                        codeDiffUrl = template!.Replace("{version}", version);
+                        codeDiffSha256 = diffSha;
+                    }
                 }
 
-                return (version, releaseNote, downloadUrl, sha256, manifestUrl, manifestSha256);
+                // 资源包：notice 只保留最近一次资源变化时的整包信息；本地 resource.version 与之一致就无需下载。
+                // 只有代码差分包可用（相邻版本升级）时才单独下发资源包；跨版本直接走完整包，避免代码与资源版本错配。
+                string? resourceUrl = null;
+                string? resourceSha256 = null;
+                string? resourceVersion = null;
+                if (codeDiffUrl != null && root.TryGetProperty("resource", out var resourceProp) && resourceProp.ValueKind == JsonValueKind.Object)
+                {
+                    string? resTpl = GetJsonString(resourceProp, "url_template");
+                    string? resSha = GetJsonString(resourceProp, "sha256");
+                    string? resVer = NormalizeVersion(GetJsonString(resourceProp, "version"));
+                    if (!string.IsNullOrWhiteSpace(resTpl) && UpdateToken.IsValidSha256(resSha) && !string.IsNullOrWhiteSpace(resVer))
+                    {
+                        string? localResVer = GetLocalResourceVersion();
+                        if (!string.Equals(localResVer, resVer, StringComparison.OrdinalIgnoreCase))
+                        {
+                            resourceVersion = resVer;
+                            resourceUrl = resTpl!.Replace("{version}", resVer);
+                            resourceSha256 = resSha;
+                        }
+                    }
+                }
+
+                return new LatestVersionInfo
+                {
+                    Version = version,
+                    ReleaseNote = releaseNote,
+                    DownloadUrl = downloadUrl,
+                    Sha256 = sha256,
+                    CodeDiffUrl = codeDiffUrl,
+                    CodeDiffSha256 = codeDiffSha256,
+                    ResourceUrl = resourceUrl,
+                    ResourceSha256 = resourceSha256,
+                    ResourceVersion = resourceVersion
+                };
             }
             catch (TaskCanceledException)
             {

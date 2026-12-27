@@ -24,11 +24,12 @@ jobs:
           - name: Installer (win-x64)
             os: win
             arch: x64
-            filename: '*.exe'
+            filename: 'Installer.*.exe'
+          # 只传完整包：Release 里还有代码差分包与资源包，不能用 *.zip 把非完整包传上去
           - name: ZIP (win)
             os: win
             arch: ''
-            filename: '*.zip'
+            filename: 'TrustNTE_v*.zip'
     steps:
       - uses: MirrorChyan/uploading-action@v1
         with:

@@ -21,8 +21,11 @@ namespace TrustNTE.ViewModels
         private readonly string _remoteVersion;
         private readonly string? _downloadUrl;
         private readonly string? _sha256;
-        private readonly string? _manifestUrl;
-        private readonly string? _manifestSha256;
+        private readonly string? _codeDiffUrl;
+        private readonly string? _codeDiffSha256;
+        private readonly string? _resourceUrl;
+        private readonly string? _resourceSha256;
+        private readonly string? _resourceVersion;
 
         [ObservableProperty]
         private string _windowTitle = string.Empty;
@@ -45,8 +48,11 @@ namespace TrustNTE.ViewModels
             _remoteVersion = result.RemoteVersion;
             _downloadUrl = result.DownloadUrl;
             _sha256 = result.Sha256;
-            _manifestUrl = result.ManifestUrl;
-            _manifestSha256 = result.ManifestSha256;
+            _codeDiffUrl = result.CodeDiffUrl;
+            _codeDiffSha256 = result.CodeDiffSha256;
+            _resourceUrl = result.ResourceUrl;
+            _resourceSha256 = result.ResourceSha256;
+            _resourceVersion = result.ResourceVersion;
             _updateService = updateService;
             _configService = configService;
             _dialogService = dialogService;
@@ -208,19 +214,28 @@ namespace TrustNTE.ViewModels
 
         private string BuildUpdaterArgs(string source)
         {
-            // 优先走文件级增量：把清单地址和清单哈希放进签名令牌，更新器按清单只下载变化的文件；
-            // notice.json 没配清单的旧版本或无清单时，自动退回原整包 zip 下载
-            if (!string.IsNullOrWhiteSpace(_manifestUrl) && UpdateToken.IsValidSha256(_manifestSha256))
-            {
-                string manifestToken = UpdateToken.Create(_remoteVersion, _manifestUrl!, _manifestSha256!, TimeSpan.FromMinutes(30));
-                return $"-I --source {source} --manifest=\"{manifestToken}\"";
-            }
-
             if (string.IsNullOrWhiteSpace(_downloadUrl) || !UpdateToken.IsValidSha256(_sha256))
                 throw new InvalidOperationException("更新地址或 SHA256 校验值缺失，已取消更新。");
 
-            string manifest = UpdateToken.Create(_remoteVersion, _downloadUrl, _sha256!, TimeSpan.FromMinutes(30));
-            return $"-I --source {source} --manifest=\"{manifest}\"";
+            // 完整包令牌始终传给更新器：差分包 / 资源包任何一步失败时，更新器会自动回退用它下载整包
+            string fullToken = UpdateToken.Create(_remoteVersion, _downloadUrl, _sha256!, TimeSpan.FromMinutes(30));
+            string args = $"-I --source {source} --manifest=\"{fullToken}\"";
+
+            // 代码差分包（几 MB）：只在相邻版本可用，只含代码侧（非 Assets）文件
+            if (!string.IsNullOrWhiteSpace(_codeDiffUrl) && UpdateToken.IsValidSha256(_codeDiffSha256))
+            {
+                string codeToken = UpdateToken.Create(_remoteVersion, _codeDiffUrl!, _codeDiffSha256!, TimeSpan.FromMinutes(30));
+                args += $" --code=\"{codeToken}\"";
+            }
+
+            // 资源包（整份 Assets 的全量包，不做文件级增量）：仅本地 resource.version 落后时下发
+            if (!string.IsNullOrWhiteSpace(_resourceUrl) && UpdateToken.IsValidSha256(_resourceSha256))
+            {
+                string resToken = UpdateToken.Create(_resourceVersion ?? _remoteVersion, _resourceUrl!, _resourceSha256!, TimeSpan.FromMinutes(30));
+                args += $" --resource=\"{resToken}\"";
+            }
+
+            return args;
         }
     }
 }

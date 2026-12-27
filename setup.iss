@@ -1,7 +1,7 @@
 #define MyAppName "TrustNTE"
 ; 版本号可由命令行 /DAppVersion=x.y.z 覆盖（CI 发布时传入 tag 版本），默认与 csproj 保持一致
 #ifndef AppVersion
-#define AppVersion "0.0.12"
+#define AppVersion "0.0.13"
 #endif
 #define MyAppVersion AppVersion
 #define MyAppExeName "TrustNTE.exe"

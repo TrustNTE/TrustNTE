@@ -32,14 +32,31 @@
         public string? Sha256 { get; init; }
 
         /// <summary>
-        /// 文件级增量清单地址（走增量更新时使用；为空则回退整包下载）。
+        /// 代码差分包地址（notice.json 的 code_diff 且 from 等于当前版本时才填充）。
+        /// 只包含代码侧（非 Assets）的文件；为空表示走完整包。
         /// </summary>
-        public string? ManifestUrl { get; init; }
+        public string? CodeDiffUrl { get; init; }
 
         /// <summary>
-        /// 增量清单的 SHA256，由签名令牌锁定，更新器下载清单后先校验它。
+        /// 代码差分包 SHA256。
         /// </summary>
-        public string? ManifestSha256 { get; init; }
+        public string? CodeDiffSha256 { get; init; }
+
+        /// <summary>
+        /// 资源包地址（notice.json 的 resource，仅资源变化的那一版才有；本地 resource.version 与之不一致时填充）。
+        /// 资源包是整份 Assets 的全量包，不做文件级增量。
+        /// </summary>
+        public string? ResourceUrl { get; init; }
+
+        /// <summary>
+        /// 资源包 SHA256。
+        /// </summary>
+        public string? ResourceSha256 { get; init; }
+
+        /// <summary>
+        /// 资源包对应的资源版本号，下载时写入更新器令牌。
+        /// </summary>
+        public string? ResourceVersion { get; init; }
 
         /// <summary>
         /// 触发本次检查的选项。

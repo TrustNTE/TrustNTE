@@ -39,6 +39,12 @@ namespace TrustNTE.Update
         public static string? TencentUrl { get; private set; }
         public static string? ExpectedSha256 { get; private set; }
         public static string? TargetVersion { get; private set; }
+        // 可选增量包：代码差分包（仅非资源文件）与资源包（整份 Assets）。
+        // 由 notice.json 的 code_diff / resource 字段下发，主程序用签名令牌传入；缺省则只走完整包。
+        public static string? CodeUrl { get; private set; }
+        public static string? CodeSha256 { get; private set; }
+        public static string? ResourceUrl { get; private set; }
+        public static string? ResourceSha256 { get; private set; }
         public static string SelectedUrl { get; set; } = string.Empty;
         public static CancellationToken CancelToken => _cts.Token;
 
@@ -140,6 +146,39 @@ namespace TrustNTE.Update
                 ExpectedSha256 = payload.S;
                 TargetVersion = payload.V;
 #endif
+                // 差分包 / 资源包是加速项：令牌无效或版本对不上只记日志忽略，随后自动走完整包
+                if (!string.IsNullOrWhiteSpace(p.CodeToken))
+                {
+                    if (!UpdateToken.TryParse(p.CodeToken, out var codePayload, out string codeErr))
+                    {
+                        Log("代码差分包令牌无效，回退完整包：" + codeErr);
+                    }
+                    else if (!string.IsNullOrEmpty(TargetVersion)
+                        && !string.Equals(codePayload.V, TargetVersion, StringComparison.OrdinalIgnoreCase))
+                    {
+                        Log($"代码差分包版本({codePayload.V})与目标版本({TargetVersion})不一致，已忽略。");
+                    }
+                    else
+                    {
+                        CodeUrl = codePayload.U;
+                        CodeSha256 = codePayload.S;
+                        Log($"接受代码差分包：版本 {codePayload.V}");
+                    }
+                }
+                if (!string.IsNullOrWhiteSpace(p.ResourceToken))
+                {
+                    if (UpdateToken.TryParse(p.ResourceToken, out var resPayload, out string resErr))
+                    {
+                        ResourceUrl = resPayload.U;
+                        ResourceSha256 = resPayload.S;
+                        Log($"接受资源包：资源版本 {resPayload.V}");
+                    }
+                    else
+                    {
+                        Log("资源包令牌无效，回退完整包：" + resErr);
+                    }
+                }
+
                 SelectedUrl = GithubUrl ?? TencentUrl ?? string.Empty;
 
                 if (string.IsNullOrWhiteSpace(SelectedUrl))
@@ -202,6 +241,24 @@ namespace TrustNTE.Update
                 Directory.CreateDirectory(backupDir);
 
                 string? sourceDir = null;
+
+                // 差分包路线：主程序按 notice.json 的 code_diff / resource 给了小包就走这里，
+                // 只下载代码差分包（几 MB）和/或资源包；任何一步失败都回退到完整包。
+                if (!IsManifestUrl(SelectedUrl) && (CodeUrl != null || ResourceUrl != null))
+                {
+                    bool incrementalDone = await TryApplyIncrementalAsync(win, tempRoot, backupDir, journal);
+                    if (incrementalDone)
+                    {
+                        try { Directory.Delete(tempRoot, true); } catch { }
+                        Log("增量更新完成。备份保留于 " + backupDir);
+                        win.UpdateStatus("更新完成");
+                        win.UpdateProgress(100);
+                        win.ShowDoneState(true, TargetVersion);
+                        return true;
+                    }
+                    // 回退完整包：清掉增量包临时目录，journal 已由增量流程自行回滚清空
+                    try { Directory.Delete(Path.Combine(tempRoot, "parts"), true); } catch { }
+                }
 
                 // 清单令牌（URL 以 .json 结尾）走文件级增量：按清单逐个比对本地哈希，只下载变化的文件。
                 // 清单本身的 SHA256 已由主程序的签名令牌锁定；增量任一步失败都回退到清单里的完整 zip，
@@ -303,6 +360,133 @@ namespace TrustNTE.Update
                 try { if (Directory.Exists(tempRoot)) Directory.Delete(tempRoot, true); } catch { }
                 return false;
             }
+        }
+
+        /// <summary>
+        /// 应用代码差分包与/或资源包：先把所有小包下载、校验、解压完（此阶段不动安装目录），
+        /// 全部成功后再统一替换文件；替换失败则回滚并返回 false，让调用方回退完整包。
+        /// 返回 true 表示增量更新已成功完成；返回 false 表示应回退完整包。
+        /// </summary>
+        private static async Task<bool> TryApplyIncrementalAsync(
+            UpdateWindow win, string tempRoot, string backupDir, List<FileAction> journal)
+        {
+            var parts = new List<(string Label, string Url, string Sha)>();
+            if (!string.IsNullOrWhiteSpace(CodeUrl) && UpdateToken.IsValidSha256(CodeSha256))
+                parts.Add(("代码差分包", CodeUrl!, CodeSha256!));
+            if (!string.IsNullOrWhiteSpace(ResourceUrl) && UpdateToken.IsValidSha256(ResourceSha256))
+                parts.Add(("资源包", ResourceUrl!, ResourceSha256!));
+            if (parts.Count == 0) return false;
+
+            string partsRoot = Path.Combine(tempRoot, "parts");
+            var dirs = new List<string>();
+            bool hasCodePart = false;
+
+            try
+            {
+                for (int i = 0; i < parts.Count; i++)
+                {
+                    var part = parts[i];
+                    string dir = Path.Combine(partsRoot, "part" + (i + 1));
+                    string zip = Path.Combine(partsRoot, $"part{i + 1}.zip");
+                    Directory.CreateDirectory(dir);
+
+                    Log($"增量包[{part.Label}]开始下载：{part.Url}");
+                    await DownloadPartAsync(part.Url, zip, part.Label, i + 1, parts.Count, win, CancelToken);
+
+                    win.UpdateStatus($"正在校验{part.Label}...");
+                    string actual = await Task.Run(() => ComputeFileSha256(zip), CancelToken);
+                    if (!string.Equals(actual, part.Sha, StringComparison.OrdinalIgnoreCase))
+                        throw new Exception($"{part.Label}校验失败，文件可能已损坏。");
+
+                    win.UpdateStatus($"正在解压{part.Label}...");
+                    await Task.Run(() => ValidateZip(zip), CancelToken);
+                    await Task.Run(() => ZipFile.ExtractToDirectory(zip, dir, true), CancelToken);
+                    try { File.Delete(zip); } catch { }
+
+                    string norm = NormalizeExtractRoot(dir);
+                    if (part.Label == "代码差分包")
+                    {
+                        hasCodePart = true;
+                        if (!File.Exists(Path.Combine(norm, "TrustNTE.exe")))
+                            throw new Exception("代码差分包内未找到 TrustNTE.exe，无法替换。");
+                    }
+                    Log($"增量包[{part.Label}]已解压：{norm}");
+                    dirs.Add(norm);
+                }
+
+                if (!hasCodePart && !File.Exists(Path.Combine(AppContext.BaseDirectory, "TrustNTE.exe")))
+                    throw new Exception("安装目录缺少 TrustNTE.exe，无法增量更新。");
+
+                win.UpdateStatus("正在替换程序文件...");
+                win.UpdateProgress(60);
+                bool ok = await Task.Run(() =>
+                {
+                    bool all = true;
+                    foreach (var d in dirs)
+                        all &= ReplaceFiles(d, AppContext.BaseDirectory, backupDir, journal);
+                    return all;
+                }, CancelToken);
+                if (!ok)
+                {
+                    Log("增量包替换部分失败，开始回滚后回退完整包...");
+                    var (rollbackOk, errors) = Rollback(journal, backupDir, AppContext.BaseDirectory);
+                    journal.Clear();
+                    if (!rollbackOk)
+                        throw new Exception("增量包替换失败且回滚不完整：" + string.Join("；", errors) + " 备份保留在：" + backupDir);
+                    Log("增量回滚完成，回退完整包。");
+                    return false;
+                }
+
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                Log("增量更新失败，回退完整包：" + ex);
+                win.UpdateStatus("增量包处理失败，正在切换完整包...");
+                return false;
+            }
+        }
+
+        /// <summary>下载单个增量包，进度按包序号在 0~55% 区间内均分。</summary>
+        private static async Task DownloadPartAsync(
+            string url, string dest, string label, int index, int total, UpdateWindow win, CancellationToken ct)
+        {
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("TrustNTE-Updater/1.0");
+
+            using var resp = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (!resp.IsSuccessStatusCode)
+            {
+                if (resp.StatusCode == System.Net.HttpStatusCode.NotFound)
+                    throw new Exception($"服务器上找不到{label} (404)。");
+                throw new Exception($"下载{label}失败 ({(int)resp.StatusCode})");
+            }
+
+            long? totalBytes = resp.Content.Headers.ContentLength;
+            double basePct = (index - 1) * 55.0 / total;
+            double spanPct = 55.0 / total;
+
+            await using var src = await resp.Content.ReadAsStreamAsync(ct);
+            await using var dst = File.Create(dest);
+            var buffer = new byte[81920];
+            long read = 0;
+            int n;
+            while ((n = await src.ReadAsync(buffer, ct)) > 0)
+            {
+                ct.ThrowIfCancellationRequested();
+                await dst.WriteAsync(buffer.AsMemory(0, n), ct);
+                read += n;
+                if (totalBytes is > 0)
+                {
+                    win.UpdateStatus($"正在下载{label} ({read / 1024 / 1024}MB / {totalBytes / 1024 / 1024}MB)...");
+                    win.UpdateProgress(basePct + spanPct * read / totalBytes.Value);
+                }
+            }
+            Log($"增量包[{label}]下载完成: {dest}（{read / 1024 / 1024}MB）");
         }
 
         private sealed class UpdateManifest
@@ -526,6 +710,8 @@ namespace TrustNTE.Update
             public string? TencentUrl;
             public string? Sha256;
             public string? ManifestToken;
+            public string? CodeToken;
+            public string? ResourceToken;
         }
 
         private static Params ParseArgs(string[] args)
@@ -546,6 +732,10 @@ namespace TrustNTE.Update
                     p.Sha256 = a[(a.IndexOf('=') + 1)..];
                 else if (a.StartsWith("--manifest=", StringComparison.Ordinal))
                     p.ManifestToken = a[(a.IndexOf('=') + 1)..];
+                else if (a.StartsWith("--code=", StringComparison.Ordinal))
+                    p.CodeToken = a[(a.IndexOf('=') + 1)..];
+                else if (a.StartsWith("--resource=", StringComparison.Ordinal))
+                    p.ResourceToken = a[(a.IndexOf('=') + 1)..];
             }
             return p;
         }
@@ -626,7 +816,8 @@ namespace TrustNTE.Update
             foreach (var entry in archive.Entries)
             {
                 count++;
-                if (count > 2000) throw new Exception("更新包条目数过多，已拒绝解压。");
+                // 完整包包含 6400+ 个瓦片地图文件，上限必须高于整套发布目录的文件数
+                if (count > 20000) throw new Exception("更新包条目数过多，已拒绝解压。");
 
                 string full = entry.FullName.Replace('\\', '/');
                 if (full.StartsWith("/", StringComparison.Ordinal) || full.Contains(":"))
