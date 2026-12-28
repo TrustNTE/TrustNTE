@@ -254,6 +254,11 @@ def extract_and_hash(zip_path, extract_dir):
 def git(args, cwd, check=True):
     env = dict(os.environ)
     env["GIT_TERMINAL_PROMPT"] = "0"
+    # 清单通道必须按字节原样托管：禁止 Windows 全局 core.autocrlf 在入库时改写文本文件换行，
+    # 否则玩家下载到的 runtimeconfig 等文本文件哈希与清单不一致会校验失败
+    env["GIT_CONFIG_COUNT"] = "1"
+    env["GIT_CONFIG_KEY_0"] = "core.autocrlf"
+    env["GIT_CONFIG_VALUE_0"] = "false"
     r = subprocess.run(["git"] + args, cwd=cwd, env=env, capture_output=True, text=True)
     if check and r.returncode != 0:
         log(f"git {' '.join(args[:2])} 失败: {r.stderr.strip()[:500]}")
@@ -283,6 +288,12 @@ def open_updates_worktree(token, cnb_repo, work_dir):
         git(["remote", "add", "origin", url], cwd=work_dir)
     git(["config", "user.name", "TrustNTE Bot"], cwd=work_dir)
     git(["config", "user.email", "TrustNTE@users.noreply.github.com"], cwd=work_dir)
+    git(["config", "core.autocrlf", "false"], cwd=work_dir)
+    git(["config", "core.safecrlf", "false"], cwd=work_dir)
+    attrs = os.path.join(work_dir, ".gitattributes")
+    if not os.path.exists(attrs):
+        with open(attrs, "w", encoding="utf-8", newline="\n") as f:
+            f.write("* -text\n")
     return url
 
 
@@ -340,8 +351,8 @@ def build_manifest(upd_dir, extract_dir, files, prev_manifest, version, full_inf
         src = os.path.join(extract_dir, rel.replace("/", os.sep))
         dst = os.path.join(upd_dir, "v" + version, "files", rel.replace("/", os.sep))
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if not os.path.exists(dst):
-            shutil.copy2(src, dst)
+        # 始终覆盖：工作树里的旧副本可能被 autocrlf 改写过换行，必须用完整包里的原始字节
+        shutil.copy2(src, dst)
         entries.append({
             "path": rel,
             "size": size,
@@ -526,6 +537,7 @@ def main():
     git(["clone", "--depth", "1", "--branch", "main", url, main_dir], cwd=None)
     git(["config", "user.name", "TrustNTE Bot"], cwd=main_dir)
     git(["config", "user.email", "TrustNTE@users.noreply.github.com"], cwd=main_dir)
+    git(["config", "core.autocrlf", "false"], cwd=main_dir)
     update_notice(main_dir, version, zip_sha, zip_size, manifest_url, manifest_sha,
                   args.cnb_repo, args.github_repo, release.get("body") or "")
     commit_and_push(main_dir, "main", f"chore: notice.json 更新到 {tag}")
