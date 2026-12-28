@@ -17,7 +17,10 @@ namespace TrustNTE.Services
     {
         private readonly HttpClient _httpClient;
         private readonly IConfigService _configService;
-        private const string NoticeUrl = "https://raw.githubusercontent.com/TrustNTE/TrustNTE/main/notice.json";
+
+        // 主更新源走 CNB 镜像仓库的 main 分支（国内访问稳定），GitHub raw 作为兜底。
+        private const string NoticeUrl = "https://cnb.cool/TrustNTE/TrustNTE/-/git/raw/main/notice.json";
+        private const string NoticeUrlFallback = "https://raw.githubusercontent.com/TrustNTE/TrustNTE/main/notice.json";
 
         // 更新器哈希不再写死在源码里：CI 先编更新器、算哈希，再把哈希作为编译参数
         // (-p:UpdaterSha256) 注入程序集元数据。见 GetPinnedUpdaterHash()。
@@ -82,11 +85,8 @@ namespace TrustNTE.Services
                         ReleaseNote = releaseNote ?? string.Empty,
                         DownloadUrl = downloadUrl,
                         Sha256 = sha256,
-                        CodeDiffUrl = info.CodeDiffUrl,
-                        CodeDiffSha256 = info.CodeDiffSha256,
-                        ResourceUrl = info.ResourceUrl,
-                        ResourceSha256 = info.ResourceSha256,
-                        ResourceVersion = info.ResourceVersion,
+                        ManifestUrl = info.ManifestUrl,
+                        ManifestSha256 = info.ManifestSha256,
                         Option = option,
                         NeedPrompt = false,
                         ShowUpToDateMessage = option.Trigger == UpdateTrigger.Manual
@@ -111,11 +111,8 @@ namespace TrustNTE.Services
                     ReleaseNote = releaseNote ?? string.Empty,
                     DownloadUrl = downloadUrl,
                     Sha256 = sha256,
-                    CodeDiffUrl = info.CodeDiffUrl,
-                    CodeDiffSha256 = info.CodeDiffSha256,
-                    ResourceUrl = info.ResourceUrl,
-                    ResourceSha256 = info.ResourceSha256,
-                    ResourceVersion = info.ResourceVersion,
+                    ManifestUrl = info.ManifestUrl,
+                    ManifestSha256 = info.ManifestSha256,
                     Option = option,
                     NeedPrompt = needPrompt,
                     ShowUpToDateMessage = false
@@ -133,42 +130,37 @@ namespace TrustNTE.Services
             public string? ReleaseNote { get; init; }
             public string? DownloadUrl { get; init; }
             public string? Sha256 { get; init; }
-            public string? CodeDiffUrl { get; init; }
-            public string? CodeDiffSha256 { get; init; }
-            public string? ResourceUrl { get; init; }
-            public string? ResourceSha256 { get; init; }
-            public string? ResourceVersion { get; init; }
+            public string? ManifestUrl { get; init; }
+            public string? ManifestSha256 { get; init; }
         }
 
-        private static string NormalizeVersion(string? v) => (v ?? string.Empty).Trim().TrimStart('v', 'V');
-
-        /// <summary>读取安装目录下的资源版本标记（由完整包/资源包根目录的 resource.version 写入）。</summary>
-        private static string? GetLocalResourceVersion()
-        {
-            try
-            {
-                string path = Path.Combine(AppContext.BaseDirectory, "resource.version");
-                if (!File.Exists(path)) return null;
-                // File.ReadAllText 读完即关闭句柄，不会占用安装目录文件
-                string text = File.ReadAllText(path).Trim().TrimStart('\uFEFF').Trim();
-                return string.IsNullOrWhiteSpace(text) ? null : NormalizeVersion(text);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
-        private static string? GetJsonString(JsonElement obj, string name)
+        private static string GetJsonString(JsonElement obj, string name)
             => obj.TryGetProperty(name, out var prop) && prop.ValueKind == JsonValueKind.String
                 ? prop.GetString()
                 : null;
+
+        /// <summary>优先读取 CNB 镜像的 notice.json，失败时回退 GitHub raw。</summary>
+        private async Task<string> FetchNoticeJsonAsync()
+        {
+            try
+            {
+                return await _httpClient.GetStringAsync(NoticeUrl);
+            }
+            catch (TaskCanceledException)
+            {
+                throw;
+            }
+            catch (Exception)
+            {
+                return await _httpClient.GetStringAsync(NoticeUrlFallback);
+            }
+        }
 
         private async Task<LatestVersionInfo> GetLatestVersionInfoAsync(UpdateOption option, string currentVersion)
         {
             try
             {
-                var response = await _httpClient.GetStringAsync(NoticeUrl);
+                var response = await FetchNoticeJsonAsync();
                 using var doc = JsonDocument.Parse(response);
                 var root = doc.RootElement;
 
@@ -204,42 +196,19 @@ namespace TrustNTE.Services
                     sha256 = versionSha.GetString();
                 }
 
-                // 代码差分包：只对相邻版本有效（from == 当前版本），跨版本仍走完整包。
-                // 老客户端不认识 code_diff / resource 字段，会忽略它们继续走完整包。
-                string? codeDiffUrl = null;
-                string? codeDiffSha256 = null;
-                if (root.TryGetProperty("code_diff", out var codeDiffProp) && codeDiffProp.ValueKind == JsonValueKind.Object)
+                // 清单增量更新：manifest 指向 updates 分支固定 commit 上的 files.json 及其 SHA256。
+                // 客户端只用签名令牌把它交给更新器，更新器逐文件比对后只下载变化文件，失败再回退完整 zip。
+                // 老客户端不认识 manifest 字段会忽略它继续走完整包。
+                string? manifestUrl = null;
+                string? manifestSha256 = null;
+                if (root.TryGetProperty("manifest", out var manifestProp) && manifestProp.ValueKind == JsonValueKind.Object)
                 {
-                    string? from = GetJsonString(codeDiffProp, "from");
-                    string? template = GetJsonString(codeDiffProp, "url_template");
-                    string? diffSha = GetJsonString(codeDiffProp, "sha256");
-                    if (!string.IsNullOrWhiteSpace(template) && UpdateToken.IsValidSha256(diffSha)
-                        && string.Equals(NormalizeVersion(from), currentVersion, StringComparison.OrdinalIgnoreCase))
+                    string? url = GetJsonString(manifestProp, "url");
+                    string? sha = GetJsonString(manifestProp, "sha256");
+                    if (!string.IsNullOrWhiteSpace(url) && UpdateToken.IsValidSha256(sha))
                     {
-                        codeDiffUrl = template!.Replace("{version}", version);
-                        codeDiffSha256 = diffSha;
-                    }
-                }
-
-                // 资源包：notice 只保留最近一次资源变化时的整包信息；本地 resource.version 与之一致就无需下载。
-                // 只有代码差分包可用（相邻版本升级）时才单独下发资源包；跨版本直接走完整包，避免代码与资源版本错配。
-                string? resourceUrl = null;
-                string? resourceSha256 = null;
-                string? resourceVersion = null;
-                if (codeDiffUrl != null && root.TryGetProperty("resource", out var resourceProp) && resourceProp.ValueKind == JsonValueKind.Object)
-                {
-                    string? resTpl = GetJsonString(resourceProp, "url_template");
-                    string? resSha = GetJsonString(resourceProp, "sha256");
-                    string? resVer = NormalizeVersion(GetJsonString(resourceProp, "version"));
-                    if (!string.IsNullOrWhiteSpace(resTpl) && UpdateToken.IsValidSha256(resSha) && !string.IsNullOrWhiteSpace(resVer))
-                    {
-                        string? localResVer = GetLocalResourceVersion();
-                        if (!string.Equals(localResVer, resVer, StringComparison.OrdinalIgnoreCase))
-                        {
-                            resourceVersion = resVer;
-                            resourceUrl = resTpl!.Replace("{version}", resVer);
-                            resourceSha256 = resSha;
-                        }
+                        manifestUrl = url!.Replace("{version}", version);
+                        manifestSha256 = sha!.ToLowerInvariant();
                     }
                 }
 
@@ -249,11 +218,8 @@ namespace TrustNTE.Services
                     ReleaseNote = releaseNote,
                     DownloadUrl = downloadUrl,
                     Sha256 = sha256,
-                    CodeDiffUrl = codeDiffUrl,
-                    CodeDiffSha256 = codeDiffSha256,
-                    ResourceUrl = resourceUrl,
-                    ResourceSha256 = resourceSha256,
-                    ResourceVersion = resourceVersion
+                    ManifestUrl = manifestUrl,
+                    ManifestSha256 = manifestSha256
                 };
             }
             catch (TaskCanceledException)

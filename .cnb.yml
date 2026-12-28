@@ -1,50 +1,45 @@
-# TrustNTE CNB 流水线：把 GitHub 最新 Release 同步到 CNB Releases
+# TrustNTE CNB 流水线：旁路清单式增量发布
+#
+# 单仓库双分支双通道：
+# - main：源码 + notice.json（客户端读取的更新通知，含 manifest 地址与哈希）
+# - updates：orphan 分支，托管 files.json 清单与各版本变化文件（v{version}/files/...）
+# - Releases：只放完整更新包 zip 与安装包 exe，不出现额外文件
 #
 # 触发方式：
-# 1. 每天 04:17 定时自动同步（crontab）
-# 2. CNB 仓库页面上的「运行流水线」按钮（web_trigger_one）
-# 3. API 调用（api_trigger_one）
+# 1. 每天 04:17（Asia/Shanghai）定时自动同步（crontab）
+# 2. CNB 仓库页面上的「运行流水线」按钮（web_trigger_publish）
+# 3. API 调用（api_trigger_publish）
 
 main:
-  # ① 定时：每天 04:17（Asia/Shanghai）自动同步
+  # ① 定时：每天 04:17 自动同步 GitHub 最新 Release 并生成增量清单
   "crontab: 17 4 * * *":
-    - name: 定时同步最新 Release
+    - name: publish-incremental
       docker:
         image: python:3.11
-      imports:
-        - https://cnb.cool/TrustNTE/secret/-/blob/main/env.yml
       stages:
-        - name: 同步
+        - name: sync-and-manifest
           script: |
-            cd .github/workflows
-            pip install -r requirements.txt
-            python sync_release_to_cnb.py --cnb-token $CNB_TOKEN --github-token $GITHUB_TOKEN
-            echo done!
+            pip install requests -q
+            python tools/cnb/publish_incremental.py --cnb-token "$CNB_TOKEN"
 
   # ② 手动：仓库分支页的「运行流水线」按钮
-  web_trigger_one:
-    - docker:
+  web_trigger_publish:
+    - name: publish-incremental
+      docker:
         image: python:3.11
-      imports:
-        - https://cnb.cool/TrustNTE/secret/-/blob/main/env.yml
       stages:
-        - name: 同步最新 Release 到 CNB
+        - name: sync-and-manifest
           script: |
-            cd .github/workflows
-            pip install -r requirements.txt
-            python sync_release_to_cnb.py --cnb-token $CNB_TOKEN --github-token $GITHUB_TOKEN
-            echo done!
+            pip install requests -q
+            python tools/cnb/publish_incremental.py --cnb-token "$CNB_TOKEN"
 
   # ③ API 触发（OpenAPI）
-  api_trigger_one:
-    - docker:
+  api_trigger_publish:
+    - name: publish-incremental
+      docker:
         image: python:3.11
-      imports:
-        - https://cnb.cool/TrustNTE/secret/-/blob/main/env.yml
       stages:
-        - name: API 触发同步
+        - name: sync-and-manifest
           script: |
-            cd .github/workflows
-            pip install -r requirements.txt
-            python sync_release_to_cnb.py --cnb-token $CNB_TOKEN --github-token $GITHUB_TOKEN
-            echo done!
+            pip install requests -q
+            python tools/cnb/publish_incremental.py --cnb-token "$CNB_TOKEN"

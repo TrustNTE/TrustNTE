@@ -17,7 +17,8 @@ namespace TrustNTE.Helpers
         private static readonly string[] AllowedHosts =
         {
             "github.com", "raw.githubusercontent.com", "objects.githubusercontent.com",
-            "release-assets.githubusercontent.com", "mirrorchyan.com", "api.mirrorchyan.com"
+            "release-assets.githubusercontent.com", "mirrorchyan.com", "api.mirrorchyan.com",
+            "cnb.cool"
         };
 
         private static readonly string[] AllowedSuffixes =
