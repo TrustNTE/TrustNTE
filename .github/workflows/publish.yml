@@ -155,9 +155,14 @@ jobs:
               data = json.load(f)
           data['version'] = v
           data.setdefault('sha256', {})[v] = h
-          data['download_url_template'] = 'https://github.com/TrustNTE/TrustNTE/releases/download/v{version}/TrustNTE_v{version}.zip'
+          data['release_note'] = f'版本 v{v} 更新，完整包可从 CNB 下载；v0.0.14 起支持清单增量更新。'
+          # GitHub 兜底 notice 仍会被 v0.0.11~v0.0.13 读取；这些旧版只认 GitHub Release 下载地址，
+          # 但国内直连 release-assets.githubusercontent.com 常失败，故下载地址统一切到 CNB 完整包。
+          # GitHub 构建的 zip 会由 CNB 流水线原样同步到 CNB Release，因此这里写入的 ZIP_SHA256 与 CNB 资产一致。
+          data['download_url_template'] = 'https://cnb.cool/TrustNTE/TrustNTE/-/releases/download/v{version}/TrustNTE_v{version}.zip'
           data['download_urls'] = {
-              'github': 'https://github.com/TrustNTE/TrustNTE/releases/download/v{version}/TrustNTE_v{version}.zip'
+              'github': 'https://github.com/TrustNTE/TrustNTE/releases/download/v{version}/TrustNTE_v{version}.zip',
+              'cnb': 'https://cnb.cool/TrustNTE/TrustNTE/-/releases/download/v{version}/TrustNTE_v{version}.zip'
           }
           data.pop('code_diff', None)
           data.pop('resource', None)
