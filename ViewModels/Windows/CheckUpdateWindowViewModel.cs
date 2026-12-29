@@ -64,25 +64,27 @@ namespace TrustNTE.ViewModels
                 : $"更新内容：\n{finalReleaseNote}";
         }
 
-        // ===== GitHub 更新 =====
+        // ===== 国内 CNB 镜像更新（主渠道）=====
         [RelayCommand]
-        private async Task UpdateFromGithubAsync()
+        private async Task UpdateFromCnbAsync()
         {
-            bool confirmed = await _dialogService.ShowConfirmAsync("警告", "国外服务器下载可能较慢，确定继续吗？");
-            if (!confirmed) return;
             if (string.IsNullOrWhiteSpace(_downloadUrl))
             {
                 await _dialogService.ShowInfoAsync("提示", "未从服务器获取到下载地址，请稍后重试。");
                 return;
             }
             string args;
-            try { args = BuildUpdaterArgs("github"); }
+            try { args = BuildUpdaterArgs("cnb"); }
             catch (Exception ex) { await _dialogService.ShowInfoAsync("错误", ex.Message); return; }
             if (_updateService.TryLaunchUpdater(args, out string? error))
                 CloseApplicationRequested?.Invoke(this, EventArgs.Empty);
             else
                 await _dialogService.ShowInfoAsync("错误", error ?? "启动更新程序失败！");
         }
+
+        // GitHub Releases 只作为浏览器外链入口：完整包由 GitHub 构建，哈希与 CNB 镜像包不同，不走应用内更新器
+        [RelayCommand]
+        private void OpenGithubReleases() => Process.Start(new ProcessStartInfo("https://github.com/TrustNTE/TrustNTE/releases/latest") { UseShellExecute = true });
 
         // ===== Mirror酱 更新：声明 → CDK 输入 → 校验 → 启动更新器 =====
         [RelayCommand]
@@ -134,7 +136,7 @@ namespace TrustNTE.ViewModels
             }
             if (!string.Equals(data.UpdateType, "full", StringComparison.OrdinalIgnoreCase))
             {
-                await _dialogService.ShowInfoAsync("提示", "Mirror酱 当前提供的是增量包，本版本暂不支持，请使用 GitHub 更新。");
+                await _dialogService.ShowInfoAsync("提示", "Mirror酱 当前提供的是增量包，本版本暂不支持，请使用国内 CNB 更新。");
                 return;
             }
 
